@@ -501,8 +501,14 @@
   @apply p-4 text-sm text-center;
 }
 
+/* O td precisa continuar sendo célula de tabela (não flex) para acompanhar a altura
+   da linha e centralizar verticalmente como as outras colunas. O flex fica no wrapper. */
 .table-cell-actions {
-  @apply p-4 text-sm flex items-center justify-center gap-2;
+  @apply p-4 text-sm align-middle;
+}
+
+.table-cell-actions-inner {
+  @apply flex items-center justify-center gap-2;
 }
 
 .loading-container {
