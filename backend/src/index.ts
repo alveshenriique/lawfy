@@ -1,5 +1,5 @@
 import 'express-async-errors';
-import express, { Application, Request, Response } from 'express';
+import express, { Application, Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import { authRoutes } from './routes/authRoutes';
 import { dashboardRoutes } from './routes/dashboardRoutes';
@@ -13,6 +13,16 @@ import { authMiddleware } from './middlewares/authMiddleware';
 import { errorMiddleware } from './middlewares/errorMiddleware';
 
 const app: Application = express();
+
+// Não expõe que o servidor é Express
+app.disable('x-powered-by');
+
+// Cabeçalhos de segurança em todas as respostas da API (inclui preflight, 401 e erros)
+app.use((req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  next();
+});
 
 // Middlewares globais
 const allowedOrigins = process.env.ALLOWED_ORIGINS
