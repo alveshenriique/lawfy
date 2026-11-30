@@ -26,10 +26,16 @@ const supabase = createClient(supabaseUrl, supabaseKey, {
 const DEMO_EMAIL = 'demo@lawfy.com.br';
 const DEMO_PASSWORD = 'COLOQUE_A_SENHA_AQUI';
 
+// Datas relativas ao dia em que o seed roda, para o painel ter parcelas vencendo
+// nos próximos dias e o gráfico dos últimos 6 meses ter dados recentes.
+// Data em horário local e formatada sem toISOString, para não pular de dia por fuso.
 function dataRelativa(meses: number): string {
-  const d = new Date('2026-05-14');
+  const hoje = new Date();
+  const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
   d.setMonth(d.getMonth() + meses);
-  return d.toISOString().split('T')[0];
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const dd = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${mm}-${dd}`;
 }
 
 async function seed() {
@@ -75,7 +81,7 @@ async function seed() {
       email: DEMO_EMAIL,
       password: DEMO_PASSWORD,
       email_confirm: true,
-      user_metadata: { nome: 'Escritório Demo' },
+      user_metadata: { full_name: 'Escritório Demo' },
     });
     if (error) throw error;
     userId = data.user.id;
@@ -405,7 +411,7 @@ async function seed() {
     },
     {
       financeiro: {
-        processo_id: null,
+        processo_id: p['1023456-78.2024.8.26.0100'],
         tipo: 'despesa',
         valor_total: 4800,
         descricao: 'Aluguel do Escritório',
@@ -420,7 +426,7 @@ async function seed() {
     },
     {
       financeiro: {
-        processo_id: null,
+        processo_id: p['1023456-78.2024.8.26.0100'],
         tipo: 'despesa',
         valor_total: 2400,
         descricao: 'Software Jurídico — Assinatura Anual',
