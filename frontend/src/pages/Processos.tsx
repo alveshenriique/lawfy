@@ -186,18 +186,20 @@ export function Processos() {
                       </span>
                     </td>
                     <td className="table-cell-actions">
-                      <button
-                        className="btn-table-edit"
-                        onClick={() => setProcessoToEdit(processo)}
-                      >
-                        Editar
-                      </button>
-                      <button
-                        className="btn-table-delete"
-                        onClick={() => setProcessoToDelete(processo)}
-                      >
-                        Excluir
-                      </button>
+                      <div className="table-cell-actions-inner">
+                        <button
+                          className="btn-table-edit"
+                          onClick={() => setProcessoToEdit(processo)}
+                        >
+                          Editar
+                        </button>
+                        <button
+                          className="btn-table-delete"
+                          onClick={() => setProcessoToDelete(processo)}
+                        >
+                          Excluir
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

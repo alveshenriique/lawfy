@@ -198,26 +198,28 @@ export function Clientes() {
                     {cliente.telefone ? formatTelefone(cliente.telefone) : '—'}
                   </td>
                   <td className="table-cell-actions">
-                    <button className="btn-table-edit" onClick={() => setClienteToEdit(cliente)}>
-                      Editar
-                    </button>
-                    {isOwner(cliente) && (
-                      <button
-                        title={isShared(cliente) ? 'Remover compartilhamento' : 'Compartilhar'}
-                        onClick={() => setClienteToShare(cliente)}
-                        disabled={loadingShare}
-                        className={`p-1.5 rounded transition-colors ${isShared(cliente) ? 'text-slate-400 hover:text-slate-600' : 'text-blue-500 hover:text-blue-700'}`}
-                      >
-                        <Share2 size={15} />
+                    <div className="table-cell-actions-inner">
+                      <button className="btn-table-edit" onClick={() => setClienteToEdit(cliente)}>
+                        Editar
                       </button>
-                    )}
-                    <button
-                      className={`btn-table-delete ${!isOwner(cliente) ? 'opacity-35 cursor-not-allowed' : ''}`}
-                      onClick={() => isOwner(cliente) && setClienteToDelete(cliente)}
-                      title={!isOwner(cliente) ? 'Apenas a responsável pode excluir' : undefined}
-                    >
-                      Excluir
-                    </button>
+                      {isOwner(cliente) && (
+                        <button
+                          title={isShared(cliente) ? 'Remover compartilhamento' : 'Compartilhar'}
+                          onClick={() => setClienteToShare(cliente)}
+                          disabled={loadingShare}
+                          className={`p-1.5 rounded transition-colors ${isShared(cliente) ? 'text-slate-400 hover:text-slate-600' : 'text-blue-500 hover:text-blue-700'}`}
+                        >
+                          <Share2 size={15} />
+                        </button>
+                      )}
+                      <button
+                        className={`btn-table-delete ${!isOwner(cliente) ? 'opacity-35 cursor-not-allowed' : ''}`}
+                        onClick={() => isOwner(cliente) && setClienteToDelete(cliente)}
+                        title={!isOwner(cliente) ? 'Apenas a responsável pode excluir' : undefined}
+                      >
+                        Excluir
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
