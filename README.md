@@ -5,7 +5,7 @@
 <h1 align="center">Lawfy — Sistema de Gestão Jurídica</h1>
 
 <p>
-  <strong>Acesse o projeto em produção:</strong> <a href="https://lawfy.app.br">lawfy.app.br</a>
+  <strong>Acesse o projeto em produção:</strong> <a href="https://www.lawfy.app.br">www.lawfy.app.br</a>
 </p>
 
 Plataforma SaaS desenvolvida para escritórios de advocacia. Centraliza o controle de clientes, processos judiciais e financeiro em uma interface moderna, segura e responsiva.
@@ -20,17 +20,20 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 
 ## Funcionalidades
 
-- **Autenticação** — Cadastro, login com confirmação de e-mail e gerenciamento de sessão via JWT
-- **Gestão de clientes** — Cadastro completo com endereço, busca textual, filtros e ordenação em tempo real
-- **Gestão de processos** — Acompanhamento de ações judiciais com número, partes, tipo, status e vínculo ao cliente
-- **Controle financeiro** — Lançamentos de receitas e despesas com parcelamento automático, quitação individual de parcelas, rastreamento de vencimentos e visualização de múltiplas parcelas simultaneamente
-- **Compartilhamento de clientes** — Compartilhamento de clientes entre advogadas do escritório com controle de acesso por proprietário
+- **Acesso restrito** — Login com e-mail e senha e sessão via JWT emitido pelo Supabase Auth. Não há cadastro aberto: as contas do escritório são criadas pela administração
+- **Gestão de clientes** — Cadastro completo com máscaras de CPF/CNPJ e telefone, autopreenchimento do endereço a partir do CEP, busca textual e ordenação
+- **Gestão de processos** — Número CNJ com máscara, tipo judicial ou extrajudicial detectado automaticamente, partes, status e vínculo ao cliente, com busca e filtro por status
+- **Controle financeiro** — Lançamentos de receitas e despesas com parcelamento automático, quitação e estorno individual de parcelas e filtros por tipo, status e período
+- **Edição de parcelas com reequilíbrio** — Ao alterar o valor de uma parcela, o saldo restante do contrato é redistribuído automaticamente entre as parcelas em aberto
+- **Cascata de datas das parcelas** — Ao editar o vencimento de uma parcela, é possível recalcular as parcelas seguintes em aberto, uma por mês a partir da editada, sem tocar nas já pagas
+- **Modo relatório por período** — Ao informar um período no Financeiro, a listagem passa a exibir as parcelas individuais do intervalo, combinável com o filtro de status
+- **Compartilhamento de clientes** — A responsável por um cliente pode compartilhá-lo com as demais advogadas do escritório, que passam a acessar seus processos e financeiro
 - **Exportação de dados** — Exportação de clientes, processos e financeiro em CSV e PDF com respeito aos filtros e ordenação ativos
 - **Ordenação de tabelas** — Ordenação por múltiplas colunas em todas as listagens, refletida nas exportações
-- **Dashboard executivo** — KPIs clicáveis com navegação direta para listas filtradas, gráfico de evolução financeira mensal e distribuição de processos por status
+- **Dashboard executivo** — KPIs clicáveis com navegação direta para listas filtradas, parcelas vencendo nos próximos 30 dias, gráfico de evolução financeira mensal e distribuição de processos por status
 - **Interface responsiva** — Layout adaptado para dispositivos móveis com navegação inferior dedicada
-- **Perfil do usuário** — Atualização de nome e senha
-- **Google Calendar** — Visualização de eventos da agenda do advogado diretamente no dashboard
+- **Perfil do usuário** — Atualização de nome e troca de senha com confirmação da senha atual
+- **Google Calendar** — Visualização dos próximos compromissos da agenda diretamente no dashboard
 
 ---
 
@@ -44,57 +47,79 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 | Tailwind CSS 4 | Estilização utilitária com design system customizado |
 | React Router 7 | Roteamento client-side com filtros via URL params |
 | React Hook Form + Zod | Formulários com validação declarativa |
+| react-imask | Máscaras de CPF/CNPJ, telefone, CEP e número de processo |
 | Recharts | Gráficos interativos (área e donut chart) |
+| jsPDF + jspdf-autotable | Geração dos relatórios em PDF |
 | Axios | Cliente HTTP com interceptors para auth e erros globais |
+| react-hot-toast | Notificações de sucesso e erro |
+| lucide-react | Ícones |
+| @react-oauth/google | Autorização OAuth para leitura do Google Calendar |
 
 ### Backend
 | Tecnologia | Uso |
 |---|---|
 | Node.js + Express + TypeScript | API REST |
 | Supabase JS SDK | Autenticação e acesso ao banco com suporte a RLS |
-| Zod | Validação de entrada em todas as rotas |
+| Zod | Validação de entrada nas rotas que recebem dados |
 
 ### Infraestrutura
 | Serviço | Uso |
 |---|---|
 | Supabase | Banco PostgreSQL gerenciado, Auth e Row Level Security |
-| Vercel | Hospedagem do frontend |
+| Vercel | Hospedagem do frontend e cabeçalhos de segurança HTTP |
 | Railway | Hospedagem do backend |
 
 ---
 
 ## Arquitetura
 
+No frontend, cada recurso segue a sequência service → hook → página. No backend, cada rota passa por autenticação e validação até um controller que acessa o Supabase com o token da própria usuária, de modo que o isolamento dos dados é garantido pelo RLS do PostgreSQL.
+
 ```
 lawfy/
 ├── backend/
+│   ├── scripts/          # Seed de dados fictícios para ambientes de teste
 │   └── src/
+│       ├── @types/       # Extensão dos tipos do Express
 │       ├── config/       # Clientes Supabase (admin e por usuário)
 │       ├── controllers/  # Lógica de negócio por recurso
+│       ├── errors/       # Erro de aplicação com status HTTP
 │       ├── middlewares/  # Autenticação JWT, validação Zod e erros centralizados
 │       ├── routes/       # Definição dos endpoints
 │       └── schemas/      # Contratos de entrada com Zod
 │
+├── database/             # Políticas de RLS e funções do PostgreSQL
+│
 └── frontend/
+    ├── public/           # Logo, favicon e ícones
+    ├── vercel.json       # Rewrite da SPA e cabeçalhos de segurança
     └── src/
-        ├── components/   # Componentes reutilizáveis (UI + layout)
+        ├── components/   # Componentes reutilizáveis (UI, layout e autenticação)
+        ├── config/       # Configuração da integração com o Google
+        ├── contexts/     # Contexto de autenticação
         ├── hooks/        # Custom hooks com estado e chamadas à API por recurso
         ├── lib/          # Schemas de validação dos formulários
         ├── pages/        # Páginas da aplicação
         ├── services/     # Camada de abstração das chamadas HTTP
-        └── types/        # Interfaces e tipos TypeScript
+        ├── styles/       # Design system em Tailwind
+        ├── types/        # Interfaces e tipos TypeScript
+        └── utils/        # Exportação CSV/PDF e formatadores
 ```
 
 ---
 
 ## Segurança
 
-- Todas as rotas da API exigem JWT válido no header `Authorization: Bearer`
+- Todas as rotas de dados da API exigem JWT válido no header `Authorization: Bearer`; apenas login e health check são públicos
 - O token é validado no Supabase a cada requisição — sem estado local no servidor
-- **Row Level Security (RLS)** habilitado no banco: cada usuário acessa exclusivamente os próprios dados, independentemente da lógica da aplicação
+- **Row Level Security (RLS)** habilitado em todas as tabelas: cada usuário acessa apenas os próprios clientes e os compartilhados com ele, e processos, lançamentos e parcelas herdam esse acesso em cascata
+- A verificação da senha atual na troca de senha usa uma instância Supabase descartável, sem sessão persistida, para que nenhuma autenticação vaze entre requisições de usuárias diferentes
 - Erros são tratados de forma centralizada sem expor stack traces ao cliente
-- Validação de entrada com Zod em todas as rotas que recebem dados
-- CORS restrito ao domínio do frontend via variável de ambiente
+- Validação de entrada com Zod nas rotas que recebem dados
+- CORS restrito aos domínios do frontend via variável de ambiente
+- **Cabeçalhos de segurança HTTP** no frontend: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` bloqueando câmera, microfone e geolocalização
+- **Cabeçalhos de segurança na API**: `X-Frame-Options` e `X-Content-Type-Options` em todas as respostas, e remoção do cabeçalho `X-Powered-By`, que expunha o framework do servidor
+- **Content Security Policy** publicada em modo Report-Only, restringindo scripts, estilos, conexões e frames às origens do próprio app, da API, do ViaCEP e do Google, para validação antes da ativação em modo bloqueante
 
 ---
 
@@ -108,7 +133,9 @@ lawfy/
 
 **Instâncias Supabase isoladas por requisição** — Um cliente administrativo centralizado cuida da autenticação, enquanto cada requisição autenticada cria sua própria instância com o token do usuário para operações no banco. Isso garante que o RLS seja aplicado corretamente para qualquer número de usuários, tornando a arquitetura naturalmente multi-tenant.
 
-**Controle de compartilhamento na camada de aplicação** — A tabela de permissões entre advogadas não utiliza RLS, pois o backend já valida a propriedade do recurso antes de qualquer operação. Isso simplifica a lógica de acesso sem abrir mão da segurança.
+**Compartilhamento gerenciado pelo backend com a chave de serviço** — A tabela de permissões entre advogadas tem RLS habilitado e é consultada pelas políticas das demais tabelas para propagar o acesso compartilhado. As operações de compartilhar e remover acesso, porém, são executadas pelo backend com a chave de serviço do Supabase, que ignora o RLS. Por isso o backend valida, antes de cada operação, que a usuária é a responsável pelo cliente. Compartilhar substitui a lista de acessos numa única função transacional, evitando estados intermediários inconsistentes.
+
+**Edição de parcelas cirúrgica por padrão** — Editar uma parcela altera apenas aquela parcela. A redistribuição de saldo acontece somente quando o valor muda, e a cascata de datas só é aplicada quando solicitada explicitamente. Parcelas pagas preservam valor e vencimento, aceitando apenas ajuste da data de pagamento.
 
 **Skeleton loaders ao invés de spinners** — Reduz a percepção de latência ao preservar a estrutura visual da página durante o carregamento.
 
@@ -117,3 +144,11 @@ lawfy/
 ## Status do Projeto
 
 Em desenvolvimento ativo. O sistema está sendo utilizado em ambiente de produção por um escritório de advocacia.
+
+---
+
+## Licença
+
+Software proprietário. Copyright © 2026 Henrique Alves Campos. Todos os direitos reservados a Henrique Alves Campos.
+
+O código está disponível publicamente apenas para consulta; não é concedida nenhuma permissão de uso, cópia, modificação ou distribuição. Consulte o arquivo [LICENSE](LICENSE).
