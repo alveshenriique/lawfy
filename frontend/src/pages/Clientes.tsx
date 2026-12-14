@@ -241,7 +241,7 @@ export function Clientes() {
       </section>
 
       {/* Modal: Detalhes do Cliente */}
-      <Modal isOpen={!!clienteToView} onClose={() => setClienteToView(null)} title="Detalhes do Cliente">
+      <Modal isOpen={!!clienteToView} onClose={() => setClienteToView(null)} title="Detalhes do Cliente" closeOnOverlayClick>
         {clienteToView && (
           <div className="cliente-detalhes">
             <div className="cliente-detalhe-grupo">

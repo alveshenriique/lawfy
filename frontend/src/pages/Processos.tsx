@@ -10,12 +10,15 @@ import { TableSkeleton } from '../components/ui/TableSkeleton';
 import { EmptyState } from '../components/ui/EmptyState';
 import { useProcessos } from '../hooks/useProcessos';
 import { useClientes } from '../hooks/useClientes';
+import { useDevedores } from '../hooks/useDevedores';
 import type { Processo } from '../types/processo';
+import { partesDoProcesso } from '../utils/processo';
 import type { ProcessoFormData } from '../lib/validations/processo';
 
 export function Processos() {
   const { processos, loading, saving, error, createProcesso, updateProcesso, deleteProcesso } = useProcessos();
   const { clientes } = useClientes();
+  const { devedores, createDevedor, updateDevedor } = useDevedores();
 
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [processoToEdit, setProcessoToEdit] = useState<Processo | null>(null);
@@ -38,10 +41,17 @@ export function Processos() {
 
   const processosFiltrados = useMemo(() => {
     return processos.filter(processo => {
+      const termo = search.toLowerCase();
+      const digitos = search.replace(/\D/g, '');
       const matchSearch = !search.trim() ||
-        processo.nome_partes.toLowerCase().includes(search.toLowerCase()) ||
-        processo.clientes?.nome.toLowerCase().includes(search.toLowerCase()) ||
-        (processo.numero_processo ?? '').toLowerCase().includes(search.toLowerCase());
+        (processo.nome_partes ?? '').toLowerCase().includes(termo) ||
+        processo.clientes?.nome.toLowerCase().includes(termo) ||
+        (processo.numero_processo ?? '').toLowerCase().includes(termo) ||
+        (processo.devedores ?? []).some(d =>
+          d.nome.toLowerCase().includes(termo) ||
+          // CPF/CNPJ só pelos dígitos: "123.456" e "123456" casam igual.
+          (digitos.length > 0 && (d.cpf_cnpj ?? '').replace(/\D/g, '').includes(digitos)),
+        );
 
       const matchStatus = !filtroStatus || processo.status === filtroStatus;
 
@@ -57,7 +67,8 @@ export function Processos() {
       else if (sortField === 'status') cmp = a.status.localeCompare(b.status);
       else if (sortField === 'data') cmp = a.criado_em.localeCompare(b.criado_em);
       else if (sortField === 'tipo') cmp = a.tipo.localeCompare(b.tipo);
-      else if (sortField === 'partes') cmp = a.nome_partes.localeCompare(b.nome_partes, 'pt-BR');
+      // Segue o que a coluna mostra: o primeiro nome exibido (parte contrária ou observação).
+      else if (sortField === 'partes') cmp = (partesDoProcesso(a)[0] ?? '').localeCompare(partesDoProcesso(b)[0] ?? '', 'pt-BR');
       return sortDir === 'asc' ? cmp : -cmp;
     });
   }, [processosFiltrados, sortField, sortDir]);
@@ -173,9 +184,11 @@ export function Processos() {
                       {processo.numero_processo ?? '—'}
                     </td>
                     <td className="table-cell-data">
-                      {processo.nome_partes.split('\n').map((nome, index) => (
-                        <span key={index} className="block">{nome}</span>
-                      ))}
+                      {partesDoProcesso(processo).length > 0
+                        ? partesDoProcesso(processo).map((nome, index) => (
+                          <span key={index} className="block">{nome}</span>
+                        ))
+                        : '—'}
                     </td>
                     <td className="table-cell-secondary">
                       {processo.clientes?.nome ?? '—'}
@@ -228,6 +241,9 @@ export function Processos() {
           onSubmit={handleCreateProcesso}
           isLoading={saving}
           clientes={clientes}
+          devedores={devedores}
+          onCriarDevedor={createDevedor}
+          onEditarDevedor={updateDevedor}
         />
       </Modal>
 
@@ -240,6 +256,9 @@ export function Processos() {
           onSubmit={handleUpdateProcesso}
           isLoading={saving}
           clientes={clientes}
+          devedores={devedores}
+          onCriarDevedor={createDevedor}
+          onEditarDevedor={updateDevedor}
           defaultValues={processoToEdit ?? undefined}
         />
       </Modal>
@@ -249,7 +268,7 @@ export function Processos() {
         onClose={() => setProcessoToDelete(null)}
         onConfirm={handleDeleteProcesso}
         title="Excluir Processo"
-        message={`Tem certeza que deseja excluir o processo "${processoToDelete?.numero_processo ?? processoToDelete?.nome_partes}"? Esta ação não pode ser desfeita.`}
+        message={`Tem certeza que deseja excluir o processo "${processoToDelete?.numero_processo ?? processoToDelete?.nome_partes?.split('\n')[0] ?? `sem número, de ${processoToDelete?.clientes?.nome ?? 'cliente não identificado'}`}"? Esta ação não pode ser desfeita.`}
         isLoading={saving}
       />
     </Layout>
