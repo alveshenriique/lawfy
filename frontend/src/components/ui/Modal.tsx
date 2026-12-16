@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 
 interface ModalProps {
   isOpen: boolean;
@@ -6,9 +6,16 @@ interface ModalProps {
   title: string;
   children: ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  // Fechar ao clicar no fundo. Desligado por padrão: formulários não devem
+  // perder o que foi preenchido por um clique acidental fora do modal.
+  closeOnOverlayClick?: boolean;
 }
 
-export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+export function Modal({ isOpen, onClose, title, children, size = 'md', closeOnOverlayClick = false }: ModalProps) {
+  // Guarda se o clique começou no fundo: arrastar uma seleção de texto de
+  // dentro para fora do modal não pode contar como clique fora.
+  const cliqueComecouNoFundo = useRef(false);
+
   // Bloqueia o scroll do body quando o modal está aberto
   useEffect(() => {
     if (isOpen) {
@@ -30,11 +37,16 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
   }[size];
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className={`modal-container ${sizeClass}`}
-        onClick={e => e.stopPropagation()}
-      >
+    <div
+      className="modal-overlay"
+      onMouseDown={e => { cliqueComecouNoFundo.current = e.target === e.currentTarget; }}
+      onClick={e => {
+        if (closeOnOverlayClick && cliqueComecouNoFundo.current && e.target === e.currentTarget) {
+          onClose();
+        }
+      }}
+    >
+      <div className={`modal-container ${sizeClass}`}>
         <header className="modal-header">
           <h3 className="modal-title">{title}</h3>
           <button className="modal-close" onClick={onClose}>✕</button>

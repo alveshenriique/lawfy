@@ -32,6 +32,8 @@ export function useProcessos() {
         numero_processo: data.numero_processo && data.numero_processo.replace(/\D/g, '').length > 0
           ? data.numero_processo
           : null,
+        // Observação em branco vai como nulo: o backend recusa string vazia.
+        nome_partes: data.nome_partes && data.nome_partes.trim() ? data.nome_partes : null,
       };
       await processosService.create(cleanData);
       await loadProcessos();
@@ -52,6 +54,8 @@ export function useProcessos() {
         numero_processo: data.numero_processo && data.numero_processo.replace(/\D/g, '').length > 0
           ? data.numero_processo
           : null,
+        // Observação em branco vai como nulo: o backend recusa string vazia.
+        nome_partes: data.nome_partes && data.nome_partes.trim() ? data.nome_partes : null,
       };
       await processosService.update(id, cleanData);
       await loadProcessos();

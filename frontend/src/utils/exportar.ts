@@ -4,6 +4,7 @@ import type { Financeiro } from '../types/financeiro';
 import type { Cliente } from '../types/cliente';
 import type { Processo } from '../types/processo';
 import { formatCpfCnpj, formatTelefone } from './formatters';
+import { partesDoProcesso } from './processo';
 
 function formatData(str: string) {
   const [year, month, day] = str.split('-');
@@ -132,7 +133,7 @@ function processosParaLinhas(processos: Processo[]): string[][] {
   return processos.map(p => [
     p.clientes?.nome ?? '—',
     p.numero_processo ?? '—',
-    p.nome_partes,
+    partesDoProcesso(p).join('\n') || '—',
     p.tipo === 'judicial' ? 'Judicial' : 'Extrajudicial',
     p.status.charAt(0).toUpperCase() + p.status.slice(1),
     formatData(p.criado_em.split('T')[0]),

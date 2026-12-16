@@ -4,6 +4,7 @@ import { clienteSchema, type ClienteFormData } from '../../lib/validations/clien
 import { Input } from './Input';
 import { MaskedInput } from './MaskedInput';
 import { Button } from './Button';
+import { buscarEnderecoPorCep } from '../../services/cep';
 
 interface ClienteFormProps {
   onSubmit: (data: ClienteFormData) => Promise<void>;
@@ -18,6 +19,7 @@ export function ClienteForm({ onSubmit, isLoading, defaultValues }: ClienteFormP
     control,
     setValue,
     setError,
+    clearErrors,
     formState: { errors },
   } = useForm<ClienteFormData>({
     resolver: zodResolver(clienteSchema),
@@ -25,22 +27,23 @@ export function ClienteForm({ onSubmit, isLoading, defaultValues }: ClienteFormP
   });
 
   async function buscarCep(cep: string) {
-    const cepLimpo = cep.replace(/\D/g, '');
-    if (cepLimpo.length !== 8) return;
+    // Qualquer alteração no CEP descarta o erro da consulta anterior; sem isso,
+    // um "CEP não encontrado" continuava na tela depois de digitar um CEP válido.
+    clearErrors('cep');
+    if (cep.replace(/\D/g, '').length !== 8) return;
 
     try {
-      const response = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
-      const data = await response.json();
+      const endereco = await buscarEnderecoPorCep(cep);
 
-      if (data.erro) {
+      if (!endereco) {
         setError('cep', { message: 'CEP não encontrado' });
         return;
       }
 
-      setValue('logradouro', data.logradouro);
-      setValue('bairro', data.bairro);
-      setValue('cidade', data.localidade);
-      setValue('estado', data.uf);
+      setValue('logradouro', endereco.logradouro);
+      setValue('bairro', endereco.bairro);
+      setValue('cidade', endereco.cidade);
+      setValue('estado', endereco.estado);
     } catch {
       setError('cep', { message: 'Erro ao buscar CEP' });
     }

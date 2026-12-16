@@ -1,7 +1,7 @@
-import { forwardRef, type TextareaHTMLAttributes, type KeyboardEvent } from 'react';
+import { forwardRef, type TextareaHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 
 interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-  label: string;
+  label: ReactNode;
   error?: string;
 }
 

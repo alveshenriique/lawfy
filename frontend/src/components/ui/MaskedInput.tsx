@@ -1,8 +1,8 @@
-import { forwardRef } from 'react';
+import { forwardRef, type ReactNode } from 'react';
 import { IMaskInput } from 'react-imask';
 
 interface MaskedInputProps {
-  label: string;
+  label: ReactNode;
   mask: string | { mask: string }[];
   value?: string;
   onAccept?: (value: string) => void;
