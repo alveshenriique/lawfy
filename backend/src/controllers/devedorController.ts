@@ -68,12 +68,24 @@ class DevedorController {
         .update({ nome, cpf_cnpj, telefone, cep, logradouro, numero, complemento, bairro, cidade, estado })
         .eq('id', id)
         .select()
-        .single();
+        .maybeSingle();
 
       if (error) throw new AppError(error.message, 400);
 
       if (!data) {
-        throw new AppError("Devedor não encontrado ou sem permissão para editar", 404);
+        // O RLS só deixa editar quem cadastrou: o update não afeta nenhuma linha.
+        // Se a usuária ainda enxerga o registro (vinculado a um processo visível
+        // para ela), é falta de permissão; se não enxerga, não existe para ela.
+        const { data: visivel } = await supabase
+          .from('devedores')
+          .select('id')
+          .eq('id', id)
+          .maybeSingle();
+
+        if (visivel) {
+          throw new AppError('Essa parte contrária foi cadastrada por outra usuária', 403);
+        }
+        throw new AppError('Parte contrária não encontrada', 404);
       }
 
       return res.json({
