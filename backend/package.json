@@ -11,6 +11,7 @@
     "seed:demo:reset": "ts-node-dev --transpile-only scripts/seed-demo.ts -- --reset",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:int": "vitest run --config vitest.int.config.mts",
     "typecheck:test": "tsc -p tsconfig.test.json"
   },
   "keywords": [],

@@ -1,0 +1,36 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { exigirLawfyTest } from './guarda';
+import { createCredentialCheckClient, createUserClient, supabase } from '../../src/config/supabase';
+
+// Guarda também em cada worker: protege mesmo se alguém rodar um arquivo de
+// integração com outra config, sem o globalSetup.
+exigirLawfyTest();
+
+export type Sessao = {
+  db: SupabaseClient; // mesmo cliente que o app usa por requisição: RLS da usuária
+  userId: string;
+};
+
+/**
+ * Loga como a usuária e devolve um cliente escopado por ela, criado pelo mesmo
+ * createUserClient que os controllers usam. Todo acesso ao banco nos testes de
+ * isolamento passa por aqui, nunca pelo cliente admin.
+ */
+export async function clienteComo(email: string, senha: string): Promise<Sessao> {
+  const { data, error } = await createCredentialCheckClient().auth.signInWithPassword({
+    email,
+    password: senha,
+  });
+  if (error || !data.session) {
+    throw new Error(`[clienteComo] login de ${email} falhou: ${error?.message ?? 'sem sessão'}`);
+  }
+  return { db: createUserClient(data.session.access_token), userId: data.user.id };
+}
+
+/** Só para limpeza de dados semeados. Nunca usar em asserções. */
+export const adminParaLimpeza = supabase;
+
+/** CPF de 11 dígitos aleatório: cpf_cnpj é UNIQUE na tabela inteira. */
+export function cpfAleatorio(): string {
+  return String(Math.floor(Math.random() * 1e11)).padStart(11, '0');
+}

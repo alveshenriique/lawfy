@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // Vitest do backend: Node puro, sem DOM.
 //
@@ -10,6 +10,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // Integração (*.int.test.ts) bate no Supabase: fica de fora, roda só no test:int.
+    exclude: [...configDefaults.exclude, '**/*.int.test.ts'],
     // Sem globals: cada teste importa describe/it/expect de 'vitest'.
     globals: false,
   },
