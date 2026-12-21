@@ -7,18 +7,15 @@
 -- CLIENTE_PERMISSOES
 -- Tabela de compartilhamento: relaciona um cliente com usuários que têm acesso
 -- Nota: leitura_propria e select_own são duplicatas — manter apenas select_own
+-- Sem insert_own e update_own desde a migration 005: deixavam uma usuária se
+-- dar acesso a qualquer cliente. Permissões são gravadas só pela função
+-- compartilhar_cliente ou pelo admin.
 -- -----------------------------------------------------------------------------
 
 ALTER TABLE cliente_permissoes ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "select_own" ON cliente_permissoes
   FOR SELECT USING (auth.uid() = user_id);
-
-CREATE POLICY "insert_own" ON cliente_permissoes
-  FOR INSERT WITH CHECK (auth.uid() = user_id);
-
-CREATE POLICY "update_own" ON cliente_permissoes
-  FOR UPDATE USING (auth.uid() = user_id);
 
 CREATE POLICY "delete_own" ON cliente_permissoes
   FOR DELETE USING (auth.uid() = user_id);
