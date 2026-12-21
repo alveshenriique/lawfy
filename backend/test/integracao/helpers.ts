@@ -30,6 +30,13 @@ export async function clienteComo(email: string, senha: string): Promise<Sessao>
 /** Só para limpeza de dados semeados. Nunca usar em asserções. */
 export const adminParaLimpeza = supabase;
 
+/**
+ * Só para RELER o estado real do banco depois de uma tentativa da usuária B,
+ * ignorando o RLS (ex.: a linha da A continua igual?). Nunca para semear nem
+ * para fazer a tentativa em si.
+ */
+export const adminParaConferencia = supabase;
+
 /** CPF de 11 dígitos aleatório: cpf_cnpj é UNIQUE na tabela inteira. */
 export function cpfAleatorio(): string {
   return String(Math.floor(Math.random() * 1e11)).padStart(11, '0');
