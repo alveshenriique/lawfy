@@ -10,7 +10,8 @@
     "seed:demo": "ts-node-dev --transpile-only scripts/seed-demo.ts",
     "seed:demo:reset": "ts-node-dev --transpile-only scripts/seed-demo.ts -- --reset",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "typecheck:test": "tsc -p tsconfig.test.json"
   },
   "keywords": [],
   "author": "",

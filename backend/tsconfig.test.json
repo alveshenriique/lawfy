@@ -1,0 +1,15 @@
+{
+  // Checagem de tipos de src inteiro, testes incluídos. Não gera arquivos.
+  // O tsconfig.json base exclui *.test.ts para os testes não irem para dist/
+  // no build; aqui o exclude é redefinido para trazê-los de volta.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": [
+    "src/**/*"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}
