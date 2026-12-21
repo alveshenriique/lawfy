@@ -53,4 +53,12 @@ export default async function setup() {
     .in('user_id', ids)
     .like('nome', `${MARCADOR}%`);
   if (eFaxina) throw new Error(`[setup] faxina falhou: ${eFaxina.message}`);
+
+  // Devedores não caem em cascata com o cliente: faxina própria.
+  const { error: eFaxinaDev } = await admin
+    .from('devedores')
+    .delete()
+    .in('user_id', ids)
+    .like('nome', `${MARCADOR}%`);
+  if (eFaxinaDev) throw new Error(`[setup] faxina de devedores falhou: ${eFaxinaDev.message}`);
 }

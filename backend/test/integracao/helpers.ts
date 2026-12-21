@@ -37,6 +37,25 @@ export const adminParaLimpeza = supabase;
  */
 export const adminParaConferencia = supabase;
 
+/**
+ * Compartilhamento LEGÍTIMO, como o backend faz depois de conferir a dona:
+ * o admin chama a RPC compartilhar_cliente. Substitui todas as permissões do
+ * cliente pela lista.
+ */
+export async function compartilharPeloAdmin(clienteId: number, userIds: string[]): Promise<void> {
+  const { error } = await supabase.rpc('compartilhar_cliente', {
+    p_cliente_id: clienteId,
+    p_user_ids: userIds,
+  });
+  if (error) throw new Error(`compartilhar pelo admin: ${error.message}`);
+}
+
+/** Mesmo caminho do DELETE /clientes/:id/compartilhamento. */
+export async function descompartilharPeloAdmin(clienteId: number): Promise<void> {
+  const { error } = await supabase.from('cliente_permissoes').delete().eq('cliente_id', clienteId);
+  if (error) throw new Error(`descompartilhar pelo admin: ${error.message}`);
+}
+
 /** CPF de 11 dígitos aleatório: cpf_cnpj é UNIQUE na tabela inteira. */
 export function cpfAleatorio(): string {
   return String(Math.floor(Math.random() * 1e11)).padStart(11, '0');

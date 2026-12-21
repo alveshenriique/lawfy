@@ -1,5 +1,13 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { adminParaConferencia, adminParaLimpeza, clienteComo, cpfAleatorio, type Sessao } from './helpers';
+import {
+  adminParaConferencia,
+  adminParaLimpeza,
+  clienteComo,
+  compartilharPeloAdmin,
+  cpfAleatorio,
+  descompartilharPeloAdmin,
+  type Sessao,
+} from './helpers';
 import { MARCADOR, USUARIA_A, USUARIA_B, senhaDeTeste } from './usuarias';
 
 // Compartilhamento de clientes (cliente_permissoes).
@@ -17,20 +25,6 @@ describe('compartilhamento de clientes', () => {
   const ids = { x: 0, processoX: 0, y: 0 };
 
   // ── Utilitários (admin só arranja e confere; tentativas são da B) ───────────
-
-  const compartilharPeloAdmin = async (clienteId: number, userIds: string[]) => {
-    const { error } = await adminParaConferencia.rpc('compartilhar_cliente', {
-      p_cliente_id: clienteId,
-      p_user_ids: userIds,
-    });
-    if (error) throw new Error(`compartilhar pelo admin: ${error.message}`);
-  };
-
-  // Mesmo caminho do DELETE /clientes/:id/compartilhamento.
-  const descompartilharPeloAdmin = async (clienteId: number) => {
-    const { error } = await adminParaConferencia.from('cliente_permissoes').delete().eq('cliente_id', clienteId);
-    if (error) throw new Error(`descompartilhar pelo admin: ${error.message}`);
-  };
 
   const permissoesReais = async (clienteId: number) =>
     ((await adminParaConferencia.from('cliente_permissoes').select('user_id').eq('cliente_id', clienteId)).data ?? [])
