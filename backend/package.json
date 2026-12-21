@@ -8,7 +8,9 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "seed:demo": "ts-node-dev --transpile-only scripts/seed-demo.ts",
-    "seed:demo:reset": "ts-node-dev --transpile-only scripts/seed-demo.ts -- --reset"
+    "seed:demo:reset": "ts-node-dev --transpile-only scripts/seed-demo.ts -- --reset",
+    "test": "vitest run",
+    "test:watch": "vitest"
   },
   "keywords": [],
   "author": "",
@@ -18,7 +20,8 @@
     "@types/express": "^5.0.0",
     "@types/node": "^20.0.0",
     "ts-node-dev": "^2.0.0",
-    "typescript": "^5.4.5"
+    "typescript": "^5.4.5",
+    "vitest": "^4.1.12"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.40.0",
