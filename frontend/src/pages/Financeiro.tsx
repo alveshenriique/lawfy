@@ -372,7 +372,7 @@ export function Financeiro() {
 
                     {expandedIds.has(item.id) && item.parcelas && (
                       <>
-                        <tr className="bg-gray-50/60 border-t border-gray-100">
+                        <tr className="bg-lawfy-surface-muted/60 border-t border-lawfy-border-soft">
                           <td className="table-cell pl-8 text-xs text-lawfy-text-soft font-medium">Parcela</td>
                           <td className="table-cell text-xs text-lawfy-text-soft font-medium">Vencimento</td>
                           <td className="table-cell text-xs text-lawfy-text-soft font-medium">Pagamento</td>
@@ -384,7 +384,7 @@ export function Financeiro() {
                         {item.parcelas.map((parcela) => {
                           const numeroParcela = parcelasOrdemCronologica.findIndex(p => p.id === parcela.id) + 1;
                           return (
-                            <tr key={parcela.id} className="parcelas-row bg-gray-50/40">
+                            <tr key={parcela.id} className="parcelas-row bg-lawfy-surface-muted/40">
                               <td className="table-cell pl-8 text-lawfy-text-soft">
                                 {numeroParcela}/{item.parcelas!.length}
                               </td>

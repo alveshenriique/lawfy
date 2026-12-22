@@ -21,7 +21,7 @@ export function Button({ children, loading, variant = 'primary', fullWidth = tru
       {...rest}
     >
       {loading ? (
-        <div className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+        <div className="h-5 w-5 animate-spin rounded-full border-2 border-lawfy-on-primary/30 border-t-lawfy-on-primary" />
       ) : (
         children
       )}

@@ -187,7 +187,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
       {selecionados.length > 0 && (
         <ul className="flex flex-col gap-2">
           {selecionados.map(d => (
-            <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-gray-200 bg-white">
+            <li key={d.id} className="flex items-center justify-between gap-3 px-3 py-2 rounded-lg border border-lawfy-border bg-lawfy-surface">
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-lawfy-text truncate">{d.nome}</span>
@@ -200,7 +200,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
                 {d.user_id && user && d.user_id === user.id && (
                   <button
                     type="button"
-                    className="text-gray-400 hover:text-lawfy-primary transition-colors p-1"
+                    className="text-lawfy-text-muted hover:text-lawfy-primary transition-colors p-1"
                     onClick={() => abrirEdicao(d.id)}
                     disabled={disabled}
                     aria-label={`Editar ${d.nome}`}
@@ -216,7 +216,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
                 )}
                 <button
                   type="button"
-                  className="text-gray-400 hover:text-lawfy-error transition-colors p-1"
+                  className="text-lawfy-text-muted hover:text-lawfy-error transition-colors p-1"
                   onClick={() => remover(d.id)}
                   disabled={disabled}
                   aria-label={`Remover ${d.nome}`}
@@ -263,7 +263,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
 
           {/* Estado 2: resultados e opção de cadastrar */}
           {busca.trim() && (
-            <ul className="border border-gray-200 rounded-lg divide-y divide-gray-100 bg-white overflow-hidden">
+            <ul className="border border-lawfy-border rounded-lg divide-y divide-lawfy-border-soft bg-lawfy-surface overflow-hidden">
               {/* Sem correspondência: cadastrar vira a ação principal, no topo. */}
               {resultados.length === 0 && opcaoCadastrar(true)}
 
@@ -271,7 +271,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
                 <li key={d.id}>
                   <button
                     type="button"
-                    className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left hover:bg-gray-50 transition-colors"
+                    className="w-full flex items-center justify-between gap-3 px-3 py-2 text-left hover:bg-lawfy-surface-muted transition-colors"
                     onClick={() => adicionar(d.id)}
                     disabled={disabled}
                   >
