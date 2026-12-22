@@ -2,7 +2,7 @@
   <img src="frontend/public/logo.svg" alt="Lawfy" height="80">
 </p>
 
-<h1 align="center">Lawfy — Sistema de Gestão Jurídica</h1>
+<h1 align="center">Lawfy - Sistema de Gestão Jurídica</h1>
 
 <p>
   <strong>Acesse o projeto em produção:</strong> <a href="https://www.lawfy.app.br">www.lawfy.app.br</a>
