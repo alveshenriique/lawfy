@@ -9,6 +9,7 @@ exigirLawfyTest();
 export type Sessao = {
   db: SupabaseClient; // mesmo cliente que o app usa por requisição: RLS da usuária
   userId: string;
+  token: string; // access_token, para o header Authorization dos testes de rota
 };
 
 /**
@@ -24,7 +25,8 @@ export async function clienteComo(email: string, senha: string): Promise<Sessao>
   if (error || !data.session) {
     throw new Error(`[clienteComo] login de ${email} falhou: ${error?.message ?? 'sem sessão'}`);
   }
-  return { db: createUserClient(data.session.access_token), userId: data.user.id };
+  const token = data.session.access_token;
+  return { db: createUserClient(token), userId: data.user.id, token };
 }
 
 /** Só para limpeza de dados semeados. Nunca usar em asserções. */
