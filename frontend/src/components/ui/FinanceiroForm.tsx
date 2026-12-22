@@ -176,7 +176,7 @@ export function FinanceiroForm({ onSubmit, isLoading, processos, defaultValues }
       {valorParcela > 0 && (
         <div className="financeiro-preview">
           <span className="text-sm text-lawfy-text-soft">Valor por parcela:</span>
-          <span className="text-sm font-semibold text-lawfy-primary">
+          <span className="text-sm font-semibold text-lawfy-primary-strong">
             {new Intl.NumberFormat('pt-BR', {
               style: 'currency',
               currency: 'BRL',

@@ -1,49 +1,151 @@
 @import "tailwindcss";
 
-/* Tokens de cor do tema claro. Componentes usam só estes tokens, nunca a paleta fixa
-   do Tailwind nem hex solto. static: todas as variáveis vão para o CSS, porque os
-   gráficos e o Toaster leem os valores em tempo de execução (hooks/useCoresTema.ts). */
-@theme static {
-  /* Marca */
-  --color-lawfy-primary: #1e3a8a;
-  --color-lawfy-primary-light: #3656a8;
-  --color-lawfy-primary-soft: #e4edff;
-  --color-lawfy-accent: #0f172a;
-  --color-lawfy-on-primary: #fff;
+/* dark: segue a classe .dark no <html>, aplicada pelo script do index.html */
+@custom-variant dark (&:where(.dark, .dark *));
 
-  /* Superfícies */
-  --color-lawfy-bg: #f5f7fa;
-  --color-lawfy-surface: #ffffff;
-  --color-lawfy-surface-muted: oklch(98.5% 0.002 247.839);
-  --color-lawfy-overlay: #000;
-
-  /* Bordas */
-  --color-lawfy-border: oklch(92.8% 0.006 264.531);
-  --color-lawfy-border-soft: oklch(96.7% 0.003 264.542);
-
-  /* Texto */
-  --color-lawfy-text: #0f172a;
-  --color-lawfy-text-soft: #64748b;
-  --color-lawfy-text-muted: oklch(70.7% 0.022 261.325);
-
-  /* Neutro: fundo de chips e botões secundários; o neutral é o skeleton e o hover deles */
-  --color-lawfy-neutral: oklch(92.8% 0.006 264.531);
-  --color-lawfy-neutral-soft: oklch(96.7% 0.003 264.542);
-
-  /* Status: cor cheia, fundo suave e tom forte para texto sobre o suave */
-  --color-lawfy-success: #10b981;
-  --color-lawfy-success-soft: oklch(98.2% 0.018 155.826);
-  --color-lawfy-success-strong: oklch(52.7% 0.154 150.069);
-  --color-lawfy-error: #ef4444;
-  --color-lawfy-error-soft: oklch(97.1% 0.013 17.38);
-  --color-lawfy-error-strong: oklch(50.5% 0.213 27.518);
-  --color-lawfy-warning-soft: oklch(98.7% 0.026 102.212);
-  --color-lawfy-warning-strong: oklch(55.4% 0.135 66.442);
-  --color-lawfy-info: oklch(62.3% 0.214 259.815);
-  --color-lawfy-info-soft: oklch(97% 0.014 254.604);
-  --color-lawfy-info-strong: oklch(48.8% 0.243 264.376);
+/* Tokens de cor. O @theme diz ao Tailwind quais classes existem (bg-lawfy-primary etc.) e
+   aponta cada uma para uma variável --lawfy-*. Os valores ficam em dois blocos: o claro e o
+   escuro. Componentes usam só estes tokens, nunca a paleta fixa do Tailwind nem hex solto.
+   Os gráficos e o Toaster leem os mesmos valores em tempo de execução (hooks/useCoresTema.ts).
+   Texto sobre fundo passa WCAG AA, 4,5:1, nos dois temas. */
+@theme inline {
+  --color-lawfy-primary: var(--lawfy-primary);
+  --color-lawfy-primary-strong: var(--lawfy-primary-strong);
+  --color-lawfy-primary-light: var(--lawfy-primary-light);
+  --color-lawfy-primary-soft: var(--lawfy-primary-soft);
+  --color-lawfy-accent: var(--lawfy-accent);
+  --color-lawfy-on-primary: var(--lawfy-on-primary);
+  --color-lawfy-on-status: var(--lawfy-on-status);
+  --color-lawfy-bg: var(--lawfy-bg);
+  --color-lawfy-surface: var(--lawfy-surface);
+  --color-lawfy-surface-muted: var(--lawfy-surface-muted);
+  --color-lawfy-overlay: var(--lawfy-overlay);
+  --color-lawfy-border: var(--lawfy-border);
+  --color-lawfy-border-soft: var(--lawfy-border-soft);
+  --color-lawfy-text: var(--lawfy-text);
+  --color-lawfy-text-soft: var(--lawfy-text-soft);
+  --color-lawfy-text-muted: var(--lawfy-text-muted);
+  --color-lawfy-neutral: var(--lawfy-neutral);
+  --color-lawfy-neutral-soft: var(--lawfy-neutral-soft);
+  --color-lawfy-success: var(--lawfy-success);
+  --color-lawfy-success-soft: var(--lawfy-success-soft);
+  --color-lawfy-success-strong: var(--lawfy-success-strong);
+  --color-lawfy-error: var(--lawfy-error);
+  --color-lawfy-error-soft: var(--lawfy-error-soft);
+  --color-lawfy-error-strong: var(--lawfy-error-strong);
+  --color-lawfy-warning-soft: var(--lawfy-warning-soft);
+  --color-lawfy-warning-strong: var(--lawfy-warning-strong);
+  --color-lawfy-info: var(--lawfy-info);
+  --color-lawfy-info-soft: var(--lawfy-info-soft);
+  --color-lawfy-info-strong: var(--lawfy-info-strong);
 
   --radius-lawfy: 0.75rem;
+}
+
+/* Tema claro. O login fica sempre no claro, na identidade navy da marca, mesmo com o
+   tema escuro ligado: por isso o login também recebe o bloco claro. */
+:root,
+.dark .auth-page-container {
+  color-scheme: light;
+
+  /* Marca. primary é preenchimento (botão, avatar, barra); primary-strong é texto, link,
+     foco e borda ativa. on-primary é o texto sobre o primary; on-status, sobre a cor
+     cheia de status, como o botão de perigo e os toasts. */
+  --lawfy-primary: #1e3a8a;
+  --lawfy-primary-strong: #1e3a8a;
+  --lawfy-primary-light: #3656a8;
+  --lawfy-primary-soft: #e4edff;
+  --lawfy-accent: #0f172a;
+  --lawfy-on-primary: #fff;
+  --lawfy-on-status: #fff;
+
+  /* Superfícies */
+  --lawfy-bg: #f5f7fa;
+  --lawfy-surface: #ffffff;
+  --lawfy-surface-muted: oklch(98.5% 0.002 247.839);
+  --lawfy-overlay: #000;
+
+  /* Bordas */
+  --lawfy-border: oklch(92.8% 0.006 264.531);
+  --lawfy-border-soft: oklch(96.7% 0.003 264.542);
+
+  /* Texto */
+  --lawfy-text: #0f172a;
+  --lawfy-text-soft: #596b85;
+  --lawfy-text-muted: oklch(70.7% 0.022 261.325);
+
+  /* Neutro: fundo de chips e botões secundários; o neutral é o skeleton e o hover deles */
+  --lawfy-neutral: oklch(92.8% 0.006 264.531);
+  --lawfy-neutral-soft: oklch(96.7% 0.003 264.542);
+
+  /* Status: cor cheia, fundo suave e tom forte para texto sobre o suave */
+  --lawfy-success: #008652;
+  --lawfy-success-soft: oklch(98.2% 0.018 155.826);
+  --lawfy-success-strong: oklch(52.7% 0.154 150.069);
+  --lawfy-error: #d5272e;
+  --lawfy-error-soft: oklch(97.1% 0.013 17.38);
+  --lawfy-error-strong: oklch(50.5% 0.213 27.518);
+  --lawfy-warning-soft: oklch(98.7% 0.026 102.212);
+  --lawfy-warning-strong: oklch(55.4% 0.135 66.442);
+  --lawfy-info: oklch(62.3% 0.214 259.815);
+  --lawfy-info-soft: oklch(97% 0.014 254.604);
+  --lawfy-info-strong: oklch(48.8% 0.243 264.376);
+}
+
+/* o texto herdado volta ao padrão do navegador no claro, como fora do tema escuro */
+.dark .auth-page-container {
+  color: CanvasText;
+}
+
+/* Tema escuro, ligado pela classe .dark no <html>. color-scheme: dark faz campos de data,
+   selects e barras de rolagem seguirem o tema. Cor dessaturada no escuro: o botão é um navy
+   profundo com texto claro e o link é um azul claro de croma baixo. Contraste conferido em
+   WCAG 2 AA e também em APCA. */
+.dark {
+  color-scheme: dark;
+  color: var(--lawfy-text);
+  background-color: var(--lawfy-bg);
+
+  /* Marca */
+  --lawfy-primary: oklch(45% 0.1 265);
+  --lawfy-primary-strong: oklch(80% 0.07 265);
+  --lawfy-primary-light: oklch(51% 0.1 265);
+  --lawfy-primary-soft: oklch(34% 0.085 265);
+  --lawfy-accent: oklch(27.5% 0.1 265);
+  --lawfy-on-primary: oklch(96% 0.01 265);
+  --lawfy-on-status: oklch(19% 0.05 265);
+
+  /* Superfícies */
+  --lawfy-bg: oklch(17% 0.03 265);
+  --lawfy-surface: oklch(21% 0.035 265);
+  --lawfy-surface-muted: oklch(24% 0.038 265);
+  --lawfy-overlay: #000;
+
+  /* Bordas */
+  --lawfy-border: oklch(33% 0.035 265);
+  --lawfy-border-soft: oklch(27.5% 0.032 265);
+
+  /* Texto */
+  --lawfy-text: oklch(95% 0.01 265);
+  --lawfy-text-soft: oklch(76% 0.03 265);
+  --lawfy-text-muted: oklch(60% 0.03 265);
+
+  /* Neutro: fundo de chips e botões secundários; o neutral é o skeleton e o hover deles */
+  --lawfy-neutral: oklch(34% 0.035 265);
+  --lawfy-neutral-soft: oklch(28% 0.035 265);
+
+  /* Status: cor cheia, fundo suave e tom forte para texto sobre o suave */
+  --lawfy-success: oklch(74% 0.15 162);
+  --lawfy-success-soft: oklch(27% 0.045 162);
+  --lawfy-success-strong: oklch(84% 0.12 162);
+  --lawfy-error: oklch(71% 0.16 22);
+  --lawfy-error-soft: oklch(28% 0.06 22);
+  --lawfy-error-strong: oklch(84% 0.09 22);
+  --lawfy-warning-soft: oklch(28% 0.05 85);
+  --lawfy-warning-strong: oklch(86% 0.12 85);
+  --lawfy-info: oklch(70% 0.14 255);
+  --lawfy-info-soft: oklch(28% 0.06 258);
+  --lawfy-info-strong: oklch(84% 0.08 255);
 }
 
 /* ============================= */
@@ -122,11 +224,11 @@
 
 .input-base {
   @apply w-full p-3 bg-lawfy-surface border border-lawfy-border rounded-lawfy
-         text-lawfy-text transition-all outline-none placeholder:text-lawfy-text-muted;
+         text-lawfy-text transition-all outline-none placeholder:text-lawfy-text-soft;
 }
 
 .input-base:focus {
-  @apply border-lawfy-primary ring-2 ring-lawfy-primary/10;
+  @apply border-lawfy-primary-strong ring-2 ring-lawfy-primary-strong/10;
 }
 
 /* ============================= */
@@ -144,7 +246,7 @@
 }
 
 .btn-danger {
-  @apply bg-lawfy-error text-lawfy-on-primary hover:bg-lawfy-error-strong
+  @apply bg-lawfy-error text-lawfy-on-status hover:bg-lawfy-error-strong
          active:scale-[0.97] transition-all duration-200 shadow-md;
 }
 
@@ -163,7 +265,7 @@
 
 .btn-table-edit {
   @apply px-3 py-1.5 text-xs font-semibold rounded-lg
-         bg-lawfy-primary-soft text-lawfy-primary
+         bg-lawfy-primary-soft text-lawfy-primary-strong
          hover:bg-lawfy-primary hover:text-lawfy-on-primary
          transition-all duration-200;
 }
@@ -171,7 +273,7 @@
 .btn-table-delete {
   @apply px-3 py-1.5 text-xs font-semibold rounded-lg
          bg-lawfy-error-soft text-lawfy-error
-         hover:bg-lawfy-error hover:text-lawfy-on-primary
+         hover:bg-lawfy-error hover:text-lawfy-on-status
          transition-all duration-200;
 }
 
@@ -212,11 +314,11 @@
 
 .input-with-prefix {
   @apply w-full pl-9 pr-3 py-3 bg-lawfy-surface border border-lawfy-border rounded-lawfy
-         text-lawfy-text transition-all outline-none placeholder:text-lawfy-text-muted;
+         text-lawfy-text transition-all outline-none placeholder:text-lawfy-text-soft;
 }
 
 .input-with-prefix:focus {
-  @apply border-lawfy-primary ring-2 ring-lawfy-primary/10;
+  @apply border-lawfy-primary-strong ring-2 ring-lawfy-primary-strong/10;
 }
 
 /* ============================= */
@@ -252,7 +354,8 @@
 /* ============================= */
 
 .sidebar-container {
-  @apply hidden md:flex w-64 bg-lawfy-primary text-lawfy-on-primary flex-col p-6;
+  @apply hidden md:flex w-64 bg-lawfy-primary text-lawfy-on-primary flex-col p-6
+         dark:bg-lawfy-accent dark:text-lawfy-text;
 }
 
 .sidebar-nav {
@@ -261,15 +364,15 @@
 
 .nav-link {
   @apply flex items-center gap-3 px-4 py-3.5 rounded-lg
-         text-lawfy-on-primary/70 font-medium transition-all;
+         text-lawfy-on-primary/70 font-medium transition-all dark:text-lawfy-text-soft;
 }
 
 .nav-link:hover {
-  @apply bg-lawfy-on-primary/10 text-lawfy-on-primary;
+  @apply bg-lawfy-on-primary/10 text-lawfy-on-primary dark:bg-lawfy-primary-soft/60 dark:text-lawfy-text;
 }
 
 .nav-link-active {
-  @apply bg-lawfy-on-primary text-lawfy-primary font-semibold;
+  @apply bg-lawfy-on-primary text-lawfy-primary-strong font-semibold dark:bg-lawfy-primary-soft;
 }
 
 /* ============================= */
@@ -327,6 +430,10 @@
          hover:bg-lawfy-surface-muted transition-colors;
 }
 
+.topbar-dropdown-item-icone {
+  @apply flex items-center gap-2;
+}
+
 .topbar-dropdown-item-danger {
   @apply text-lawfy-error hover:bg-lawfy-error-soft;
 }
@@ -357,7 +464,7 @@
 }
 
 .stat-icon-blue  { @apply bg-lawfy-info-soft text-lawfy-info; }
-.stat-icon-teal  { @apply bg-lawfy-primary-soft text-lawfy-primary; }
+.stat-icon-teal  { @apply bg-lawfy-primary-soft text-lawfy-primary-strong; }
 .stat-icon-red   { @apply bg-lawfy-error-soft text-lawfy-error; }
 .stat-icon-green { @apply bg-lawfy-success-soft text-lawfy-success; }
 
@@ -556,7 +663,7 @@
 }
 
 .badge-tipo-judicial {
-  @apply bg-lawfy-primary-soft text-lawfy-primary;
+  @apply bg-lawfy-primary-soft text-lawfy-primary-strong;
 }
 
 .badge-tipo-extrajudicial {
@@ -573,7 +680,7 @@
 
 .modal-container {
   @apply bg-lawfy-surface rounded-xl shadow-xl w-full max-w-xl
-         flex flex-col max-h-[90vh];
+         flex flex-col max-h-[90vh] dark:border dark:border-lawfy-border;
 }
 
 .modal-container.modal-sm { @apply max-w-sm; }
@@ -589,7 +696,7 @@
 }
 
 .modal-close {
-  @apply text-lawfy-text-muted hover:text-lawfy-text-soft transition-colors text-lg shrink-0;
+  @apply text-lawfy-text-soft hover:text-lawfy-text transition-colors text-lg shrink-0;
 }
 
 .modal-body {
@@ -632,11 +739,11 @@
 
 .search-input {
   @apply w-full sm:flex-1 p-2 bg-lawfy-surface border border-lawfy-border rounded-lawfy
-         text-lawfy-text outline-none placeholder:text-lawfy-text-muted transition-all;
+         text-lawfy-text outline-none placeholder:text-lawfy-text-soft transition-all;
 }
 
 .search-input:focus {
-  @apply border-lawfy-primary ring-2 ring-lawfy-primary/10;
+  @apply border-lawfy-primary-strong ring-2 ring-lawfy-primary-strong/10;
 }
 
 .search-filter {
@@ -645,7 +752,7 @@
 }
 
 .search-filter:focus {
-  @apply border-lawfy-primary ring-2 ring-lawfy-primary/10;
+  @apply border-lawfy-primary-strong ring-2 ring-lawfy-primary-strong/10;
 }
 
 .search-results {
@@ -697,11 +804,11 @@
 .processo-tipo-btn {
   @apply block w-full text-center px-4 py-2.5 rounded-lg border border-lawfy-border
          text-sm font-medium text-lawfy-text-soft transition-all duration-200
-         hover:border-lawfy-primary hover:text-lawfy-primary;
+         hover:border-lawfy-primary-strong hover:text-lawfy-primary-strong;
 }
 
 .processo-tipo-btn-active {
-  @apply bg-lawfy-primary-soft border-lawfy-primary text-lawfy-primary font-semibold;
+  @apply bg-lawfy-primary-soft border-lawfy-primary-strong text-lawfy-primary-strong font-semibold;
 }
 
 /* ============================= */
@@ -717,7 +824,7 @@
 }
 
 .parcelas-header-cell {
-  @apply px-6 py-2 text-xs font-semibold text-lawfy-text-muted uppercase tracking-wide;
+  @apply px-6 py-2 text-xs font-semibold text-lawfy-text-soft uppercase tracking-wide;
 }
 
 .parcelas-row {
@@ -734,7 +841,7 @@
 
 .financeiro-preview {
   @apply flex items-center justify-between p-3 bg-lawfy-primary-soft
-         rounded-lg border border-lawfy-primary/20;
+         rounded-lg border border-lawfy-primary-strong/20;
 }
 
 /* ============================= */
@@ -742,7 +849,7 @@
 /* ============================= */
 
 .cliente-nome-btn {
-  @apply text-lawfy-primary font-medium hover:underline cursor-pointer text-left;
+  @apply text-lawfy-primary-strong font-medium hover:underline cursor-pointer text-left;
 }
 
 .cliente-detalhes {
@@ -793,7 +900,7 @@
 }
 
 .perfil-tab-active {
-  @apply text-lawfy-primary border-lawfy-primary;
+  @apply text-lawfy-primary-strong border-lawfy-primary-strong;
 }
 
 .perfil-content {
@@ -813,7 +920,7 @@
 }
 
 .notfound-code {
-  @apply text-8xl font-bold text-lawfy-primary opacity-20;
+  @apply text-8xl font-bold text-lawfy-primary-strong opacity-20;
 }
 
 .notfound-title {
@@ -858,7 +965,7 @@
 }
 
 .calendar-widget-icon {
-  @apply text-lawfy-primary;
+  @apply text-lawfy-primary-strong;
 }
 
 .calendar-widget-title {
@@ -890,7 +997,7 @@
 }
 
 .calendar-event-date {
-  @apply text-xs font-semibold text-lawfy-primary whitespace-nowrap min-w-24;
+  @apply text-xs font-semibold text-lawfy-primary-strong whitespace-nowrap min-w-24;
 }
 
 .calendar-event-info {
@@ -906,5 +1013,5 @@
 }
 
 .calendar-event-link {
-  @apply text-lawfy-text-soft hover:text-lawfy-primary transition-colors shrink-0;
+  @apply text-lawfy-text-soft hover:text-lawfy-primary-strong transition-colors shrink-0;
 }

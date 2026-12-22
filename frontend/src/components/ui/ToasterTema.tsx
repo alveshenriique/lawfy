@@ -12,13 +12,13 @@ export function ToasterTema() {
         success: {
           style: {
             background: cores.success,
-            color: cores.onPrimary,
+            color: cores.onStatus,
           },
         },
         error: {
           style: {
             background: cores.error,
-            color: cores.onPrimary,
+            color: cores.onStatus,
           },
         },
       }}
