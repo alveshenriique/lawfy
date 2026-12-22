@@ -28,7 +28,7 @@ Modelo Testing Trophy, integração de alto valor acima de cobertura de linha. O
 
 ## Migrações
 Idempotentes e em transação. CREATE OR REPLACE, IF EXISTS, IF NOT EXISTS. Valida num Postgres descartável, aplica no banco de teste e roda a integração, só depois em produção pelo SQL editor, e confirma pelo catálogo com query de leitura. Mantém functions.sql e rls_policies.sql em sincronia.
-Estado em producao: a 005 esta aplicada em producao, a mao, confirmada por catalogo em 2026-12-21. Sem runner de migration, registre aqui o que ja foi aplicado, para nao levantar essa duvida a cada sessao.
+Estado em produção: a 005 está aplicada em produção, à mão, confirmada por catálogo em 2026-12-21. Sem runner de migration, registre aqui o que já foi aplicado, para não levantar essa dúvida a cada sessão.
 
 ## Git
 Branch a partir da main. Commits convencionais com descrição em português, sem Co-Authored-By. A main é protegida: entra por PR com os dois jobs de CI verdes. Não commita nem dá push sem o Henrique pedir.
