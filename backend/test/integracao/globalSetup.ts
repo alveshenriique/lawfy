@@ -47,6 +47,15 @@ export default async function setup() {
   }
 
   // 3. Faxina de sobras de execuções interrompidas (só o que os testes semeiam).
+  // Financeiro [int] explícito (as parcelas caem em cascata com ele), além da
+  // cascata cliente → processo → financeiro → parcelas abaixo.
+  const { error: eFaxinaFin } = await admin
+    .from('financeiro')
+    .delete()
+    .in('user_id', ids)
+    .like('descricao', `${MARCADOR}%`);
+  if (eFaxinaFin) throw new Error(`[setup] faxina de financeiro falhou: ${eFaxinaFin.message}`);
+
   const { error: eFaxina } = await admin
     .from('clientes')
     .delete()
