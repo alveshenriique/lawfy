@@ -1,10 +1,10 @@
 @import "tailwindcss";
 
 @theme {
-  --color-lawfy-primary: #294f62;
+  --color-lawfy-primary: #1e3a8a;
   --color-lawfy-primary-light: #3b6b80;
   --color-lawfy-primary-soft: #e6eef2;
-  --color-lawfy-accent: #1f3a4a;
+  --color-lawfy-accent: #0f172a;
   --color-lawfy-bg: #f5f7fa;
   --color-lawfy-surface: #ffffff;
   --color-lawfy-text: #0f172a;
