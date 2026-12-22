@@ -1,0 +1,14 @@
+{
+  "name": "lawfy-demo-gif",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Grava o GIF de demonstração do README com Playwright contra o lawfy-test.",
+  "type": "module",
+  "scripts": {
+    "setup": "npm install && PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install chromium",
+    "gravar": "PLAYWRIGHT_BROWSERS_PATH=0 node gravar.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}
