@@ -187,7 +187,7 @@ export function Clientes() {
                         {cliente.nome}
                       </button>
                       {(!isOwner(cliente) || isShared(cliente)) && (
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 border border-blue-100 font-medium">
+                        <span className="text-xs px-2 py-0.5 rounded-full bg-lawfy-info-soft text-lawfy-info-strong border border-lawfy-info/20 font-medium">
                           Compartilhado
                         </span>
                       )}
@@ -207,7 +207,7 @@ export function Clientes() {
                           title={isShared(cliente) ? 'Remover compartilhamento' : 'Compartilhar'}
                           onClick={() => setClienteToShare(cliente)}
                           disabled={loadingShare}
-                          className={`p-1.5 rounded transition-colors ${isShared(cliente) ? 'text-slate-400 hover:text-slate-600' : 'text-blue-500 hover:text-blue-700'}`}
+                          className={`p-1.5 rounded transition-colors ${isShared(cliente) ? 'text-lawfy-text-muted hover:text-lawfy-text-soft' : 'text-lawfy-info hover:text-lawfy-info-strong'}`}
                         >
                           <Share2 size={15} />
                         </button>

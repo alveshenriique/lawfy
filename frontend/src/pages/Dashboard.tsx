@@ -8,8 +8,7 @@ import { Layout } from '../components/layout/Layout';
 import { useAuth } from '../hooks/useAuth';
 import { useDashboard } from '../hooks/useDashboard';
 import { GoogleCalendarWidget } from '../components/ui/GoogleCalendarWidget';
-
-const PIE_COLORS = ['#10b981', '#ef4444', '#94a3b8'];
+import { useCoresTema } from '../hooks/useCoresTema';
 
 const BRL = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -35,6 +34,9 @@ export function Dashboard() {
   const { user } = useAuth();
   const { resumo, loading } = useDashboard();
   const navigate = useNavigate();
+  const cores = useCoresTema();
+  const coresPizza = [cores.success, cores.error, cores.textMuted];
+  const estiloTooltip = { borderRadius: '10px', border: `1px solid ${cores.border}`, fontSize: 13 };
 
   function getDiasRestantes(dataVencimento: string): number {
     const hoje = new Date();
@@ -141,29 +143,29 @@ export function Dashboard() {
                   >
                     <defs>
                       <linearGradient id="gradReceitas" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#10b981" stopOpacity={0.25} />
-                        <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                        <stop offset="5%" stopColor={cores.success} stopOpacity={0.25} />
+                        <stop offset="95%" stopColor={cores.success} stopOpacity={0} />
                       </linearGradient>
                       <linearGradient id="gradDespesas" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.2} />
-                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                        <stop offset="5%" stopColor={cores.error} stopOpacity={0.2} />
+                        <stop offset="95%" stopColor={cores.error} stopOpacity={0} />
                       </linearGradient>
                     </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                    <XAxis dataKey="mes" tick={{ fontSize: 12, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                    <CartesianGrid strokeDasharray="3 3" stroke={cores.borderSoft} />
+                    <XAxis dataKey="mes" tick={{ fontSize: 12, fill: cores.textSoft }} axisLine={false} tickLine={false} />
                     <YAxis
-                      tick={{ fontSize: 11, fill: '#64748b' }}
+                      tick={{ fontSize: 11, fill: cores.textSoft }}
                       axisLine={false}
                       tickLine={false}
                       tickFormatter={(v) => v === 0 ? '0' : `R$${(v / 1000).toFixed(0)}k`}
                       width={52}
                     />
                     <Tooltip
-                      contentStyle={{ borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: 13 }}
+                      contentStyle={estiloTooltip}
                       formatter={(value, name) => [BRL(Number(value ?? 0)), name]}
                     />
-                    <Area type="monotone" dataKey="receitas" name="Receitas" stroke="#10b981" strokeWidth={2} fill="url(#gradReceitas)" dot={false} />
-                    <Area type="monotone" dataKey="despesas" name="Despesas" stroke="#ef4444" strokeWidth={2} fill="url(#gradDespesas)" dot={false} />
+                    <Area type="monotone" dataKey="receitas" name="Receitas" stroke={cores.success} strokeWidth={2} fill="url(#gradReceitas)" dot={false} />
+                    <Area type="monotone" dataKey="despesas" name="Despesas" stroke={cores.error} strokeWidth={2} fill="url(#gradDespesas)" dot={false} />
                   </AreaChart>
                 </ResponsiveContainer>
               </>
@@ -193,11 +195,11 @@ export function Dashboard() {
                       dataKey="value"
                     >
                       {pieData.map((_, i) => (
-                        <Cell key={i} fill={PIE_COLORS[i]} />
+                        <Cell key={i} fill={coresPizza[i]} />
                       ))}
                     </Pie>
                     <Tooltip
-                      contentStyle={{ borderRadius: '10px', border: '1px solid #e2e8f0', fontSize: 13 }}
+                      contentStyle={estiloTooltip}
                     />
                     <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
                   </PieChart>

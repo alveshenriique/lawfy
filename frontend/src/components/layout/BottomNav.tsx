@@ -10,7 +10,7 @@ const navItems = [
 
 export function BottomNav() {
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-white border-t border-gray-200 flex">
+    <nav className="fixed bottom-0 left-0 right-0 z-40 md:hidden bg-lawfy-surface border-t border-lawfy-border flex">
       {navItems.map(({ to, label, icon: Icon }) => (
         <NavLink
           key={to}

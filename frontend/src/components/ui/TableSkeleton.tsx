@@ -8,7 +8,7 @@ const ROW_WIDTHS = [
 
 export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-gray-100">
+    <div className="divide-y divide-lawfy-border-soft">
       {Array.from({ length: rows }).map((_, i) => {
         const widths = ROW_WIDTHS[i % ROW_WIDTHS.length];
         return (
