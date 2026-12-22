@@ -1,6 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { Moon, Sun } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useTema } from '../../hooks/useTema';
 
 const pageTitles: Record<string, string> = {
   '/': 'Painel de Controle',
@@ -12,6 +14,7 @@ const pageTitles: Record<string, string> = {
 
 export function TopBar() {
   const { user, signOut } = useAuth();
+  const { tema, alternar } = useTema();
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
@@ -70,6 +73,13 @@ export function TopBar() {
               onClick={handlePerfil}
             >
               Meu Perfil
+            </button>
+            <button
+              className="topbar-dropdown-item topbar-dropdown-item-icone"
+              onClick={alternar}
+            >
+              {tema === 'escuro' ? <Sun size={16} /> : <Moon size={16} />}
+              {tema === 'escuro' ? 'Tema claro' : 'Tema escuro'}
             </button>
             <div className="topbar-dropdown-divider" />
             <button

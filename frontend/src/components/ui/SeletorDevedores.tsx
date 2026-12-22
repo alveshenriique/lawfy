@@ -156,7 +156,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
       <li>
         <button
           type="button"
-          className={`w-full flex items-center gap-3 px-3 text-left text-lawfy-primary transition-colors ${
+          className={`w-full flex items-center gap-3 px-3 text-left text-lawfy-primary-strong transition-colors ${
             destaque
               ? 'py-3 bg-lawfy-primary-soft hover:bg-lawfy-primary-soft/70'
               : 'py-2 hover:bg-lawfy-primary-soft'
@@ -200,7 +200,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
                 {d.user_id && user && d.user_id === user.id && (
                   <button
                     type="button"
-                    className="text-lawfy-text-muted hover:text-lawfy-primary transition-colors p-1"
+                    className="text-lawfy-text-muted hover:text-lawfy-primary-strong transition-colors p-1"
                     onClick={() => abrirEdicao(d.id)}
                     disabled={disabled}
                     aria-label={`Editar ${d.nome}`}
@@ -279,7 +279,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
                       <span className="block text-sm text-lawfy-text truncate">{d.nome}</span>
                       <span className="block text-xs text-lawfy-text-soft">{formatCpfCnpj(d.cpf_cnpj)}</span>
                     </span>
-                    <span className="flex items-center gap-1 text-xs font-semibold text-lawfy-primary shrink-0">
+                    <span className="flex items-center gap-1 text-xs font-semibold text-lawfy-primary-strong shrink-0">
                       <Plus size={14} /> adicionar
                     </span>
                   </button>
@@ -389,7 +389,7 @@ function CadastroDevedorInline({ modo, valores, onSalvar, onCancelar, disabled }
   const bloqueado = disabled || salvando;
 
   return (
-    <div className="flex flex-col gap-4 p-4 rounded-lg border border-lawfy-primary/30 bg-lawfy-primary-soft/40" onKeyDown={aoTeclar}>
+    <div className="flex flex-col gap-4 p-4 rounded-lg border border-lawfy-primary-strong/30 bg-lawfy-primary-soft/40" onKeyDown={aoTeclar}>
       <span className="text-sm font-semibold text-lawfy-text">
         {modo === 'editar' ? 'Editar parte contrária' : 'Nova parte contrária'}
       </span>
@@ -422,7 +422,7 @@ function CadastroDevedorInline({ modo, valores, onSalvar, onCancelar, disabled }
 
       <button
         type="button"
-        className="flex items-center gap-2 text-sm font-medium text-lawfy-primary w-fit"
+        className="flex items-center gap-2 text-sm font-medium text-lawfy-primary-strong w-fit"
         onClick={() => setMaisDadosAberto(v => !v)}
         aria-expanded={maisDadosAberto}
       >

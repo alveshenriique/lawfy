@@ -220,7 +220,7 @@ export function Financeiro() {
             />
             {(dataInicio || dataFim) && (
               <button
-                className="text-xs text-lawfy-text-soft hover:text-lawfy-primary transition-colors shrink-0"
+                className="text-xs text-lawfy-text-soft hover:text-lawfy-primary-strong transition-colors shrink-0"
                 onClick={() => { setDataInicio(''); setDataFim(''); }}
               >
                 ✕

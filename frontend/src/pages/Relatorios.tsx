@@ -93,7 +93,7 @@ export function Relatorios() {
         <div className="table-container p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Users size={18} className="text-lawfy-primary" />
+              <Users size={18} className="text-lawfy-primary-strong" />
               <h3 className="text-base font-semibold text-lawfy-text">Clientes</h3>
             </div>
             <div className="flex gap-2">
@@ -150,7 +150,7 @@ export function Relatorios() {
         <div className="table-container p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Scale size={18} className="text-lawfy-primary" />
+              <Scale size={18} className="text-lawfy-primary-strong" />
               <h3 className="text-base font-semibold text-lawfy-text">Processos</h3>
             </div>
             <div className="flex gap-2">
@@ -217,7 +217,7 @@ export function Relatorios() {
         <div className="table-container p-6">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <Wallet size={18} className="text-lawfy-primary" />
+              <Wallet size={18} className="text-lawfy-primary-strong" />
               <h3 className="text-base font-semibold text-lawfy-text">Financeiro</h3>
             </div>
             <div className="flex gap-2">

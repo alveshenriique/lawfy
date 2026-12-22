@@ -35,8 +35,8 @@ export function Dashboard() {
   const { resumo, loading } = useDashboard();
   const navigate = useNavigate();
   const cores = useCoresTema();
-  const coresPizza = [cores.success, cores.error, cores.textMuted];
-  const estiloTooltip = { borderRadius: '10px', border: `1px solid ${cores.border}`, fontSize: 13 };
+  const coresPizza = [cores.success, cores.error, cores.textSoft];
+  const estiloTooltip = { borderRadius: '10px', border: `1px solid ${cores.border}`, backgroundColor: cores.surface, fontSize: 13 };
 
   function getDiasRestantes(dataVencimento: string): number {
     const hoje = new Date();
