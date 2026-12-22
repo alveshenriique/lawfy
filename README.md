@@ -8,6 +8,13 @@
   <strong>Acesse o projeto em produção:</strong> <a href="https://www.lawfy.app.br">www.lawfy.app.br</a>
 </p>
 
+<p>
+  <a href="https://github.com/alveshenriique/lawfy/actions/workflows/ci.yml"><img src="https://github.com/alveshenriique/lawfy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+</p>
+
+<!-- Demonstração do app: descomentar quando o GIF estiver em docs/demo.gif -->
+<!-- <p align="center"><img src="docs/architecture.svg" alt="Demonstração do Lawfy" width="820"></p> -->
+
 Plataforma SaaS desenvolvida para escritórios de advocacia. Centraliza o controle de clientes, processos judiciais e financeiro em uma interface moderna, segura e responsiva.
 
 ---
@@ -75,18 +82,24 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 
 No frontend, cada recurso segue a sequência service → hook → página. No backend, cada rota passa por autenticação e validação até um controller que acessa o Supabase com o token da própria usuária, de modo que o isolamento dos dados é garantido pelo RLS do PostgreSQL.
 
+<p align="center"><img src="docs/architecture.svg" alt="Arquitetura do Lawfy: navegador, SPA no Vercel, API no Railway e Supabase com RLS" width="820"></p>
+
 ```
 lawfy/
+├── .github/
+│   └── workflows/        # Integração contínua (GitHub Actions)
 ├── backend/
-│   ├── scripts/          # Seed de dados fictícios para ambientes de teste
-│   └── src/
-│       ├── @types/       # Extensão dos tipos do Express
-│       ├── config/       # Clientes Supabase (admin e por usuário)
-│       ├── controllers/  # Lógica de negócio por recurso
-│       ├── errors/       # Erro de aplicação com status HTTP
-│       ├── middlewares/  # Autenticação JWT, validação Zod e erros centralizados
-│       ├── routes/       # Definição dos endpoints
-│       └── schemas/      # Contratos de entrada com Zod
+│   ├── scripts/          # Seed de demonstração (não versionado)
+│   ├── src/
+│   │   ├── @types/       # Extensão dos tipos do Express
+│   │   ├── config/       # Clientes Supabase (admin e por usuária)
+│   │   ├── controllers/  # Orquestração por recurso
+│   │   ├── errors/       # Erro de aplicação com status HTTP
+│   │   ├── middlewares/  # Autenticação JWT, validação Zod e erros centralizados
+│   │   ├── routes/       # Definição dos endpoints
+│   │   ├── schemas/      # Contratos de entrada com Zod
+│   │   └── utils/        # Funções puras do domínio financeiro
+│   └── test/             # Testes de integração contra o banco de teste
 │
 ├── database/             # Políticas de RLS e funções do PostgreSQL
 │
@@ -94,6 +107,7 @@ lawfy/
     ├── public/           # Logo, favicon e ícones
     ├── vercel.json       # Rewrite da SPA e cabeçalhos de segurança
     └── src/
+        ├── assets/       # Imagens e recursos estáticos
         ├── components/   # Componentes reutilizáveis (UI, layout e autenticação)
         ├── config/       # Configuração da integração com o Google
         ├── contexts/     # Contexto de autenticação
@@ -120,6 +134,16 @@ lawfy/
 - **Cabeçalhos de segurança HTTP** no frontend: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` bloqueando câmera, microfone e geolocalização
 - **Cabeçalhos de segurança na API**: `X-Frame-Options` e `X-Content-Type-Options` em todas as respostas, e remoção do cabeçalho `X-Powered-By`, que expunha o framework do servidor
 - **Content Security Policy** publicada em modo Report-Only, restringindo scripts, estilos, conexões e frames às origens do próprio app, da API, do ViaCEP e do Google, para validação antes da ativação em modo bloqueante
+
+---
+
+## Qualidade e Testes
+
+A estratégia segue o modelo Testing Trophy: prioriza testes de integração de alto valor em vez de cobertura de linha. O foco é blindar as duas superfícies onde um erro causa dano real, o isolamento de dados entre escritórios e a aritmética financeira. Mais de 120 casos automatizados.
+
+- **Testes de unidade** — A lógica financeira, do rateio de parcelas à conversão de valores e ao cálculo de vencimentos, vive em funções puras, cobertas por testes exaustivos de borda: arredondamento ao centavo, viradas de mês e de ano e entradas inválidas. Rodam offline, sem banco, em menos de um segundo.
+- **Testes de integração contra PostgreSQL real** — As políticas de Row Level Security são testadas contra o banco de verdade, nunca com mocks, autenticando como usuárias reais via JWT. Os testes provam que uma usuária não acessa, edita nem exclui dados de outra, que o compartilhamento propaga o acesso corretamente e que ninguém consegue elevar o próprio acesso.
+- **Integração contínua** — Um workflow no GitHub Actions roda as duas suítes a cada push e pull request, e a branch de produção exige os dois jobs verdes para aceitar merge.
 
 ---
 

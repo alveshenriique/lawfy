@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 312" width="820" height="312" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <rect x="1" y="1" width="818" height="310" rx="18" fill="#FFFFFF" stroke="#E7E5E1"/>
+  <rect x="48" y="138" width="132" height="66" rx="12" fill="#F2F2F0" stroke="#D6D4D0"/>
+  <text x="114" y="171" text-anchor="middle" font-size="16" font-weight="600" fill="#44403C">Navegador</text>
+  <text x="114" y="190" text-anchor="middle" font-size="13" fill="#78736D">advogada</text>
+  <rect x="236" y="138" width="152" height="66" rx="12" fill="#E8F1FB" stroke="#AFD0F2"/>
+  <text x="312" y="171" text-anchor="middle" font-size="16" font-weight="600" fill="#0C447C">SPA React</text>
+  <text x="312" y="190" text-anchor="middle" font-size="13" fill="#2F6FB0">Vercel</text>
+  <rect x="444" y="138" width="162" height="66" rx="12" fill="#E2F4ED" stroke="#99DFC8"/>
+  <text x="525" y="171" text-anchor="middle" font-size="16" font-weight="600" fill="#0F6E56">API Express</text>
+  <text x="525" y="190" text-anchor="middle" font-size="13" fill="#2E8C70">Railway · JWT + Zod</text>
+  <rect x="662" y="60" width="150" height="220" rx="16" fill="#FAF9FE" stroke="#8B82E0" stroke-dasharray="5 4"/>
+  <text x="682" y="86" font-size="14" font-weight="600" fill="#3C3489">Supabase</text>
+  <rect x="680" y="98" width="114" height="60" rx="10" fill="#EEEDFE" stroke="#CAC6F3"/>
+  <text x="737" y="123" text-anchor="middle" font-size="15" font-weight="600" fill="#3C3489">Auth</text>
+  <text x="737" y="142" text-anchor="middle" font-size="12.5" fill="#6B62C4">emite JWT</text>
+  <rect x="680" y="186" width="114" height="74" rx="10" fill="#EEEDFE" stroke="#CAC6F3"/>
+  <text x="737" y="212" text-anchor="middle" font-size="15" font-weight="600" fill="#3C3489">PostgreSQL</text>
+  <text x="737" y="231" text-anchor="middle" font-size="12.5" fill="#6B62C4">Row Level</text>
+  <text x="737" y="246" text-anchor="middle" font-size="12.5" fill="#6B62C4">Security</text>
+  <defs>
+    <marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="none" stroke="#8A857F" stroke-width="1.2"/></marker>
+  </defs>
+  <line x1="180" y1="171" x2="230" y2="171" stroke="#8A857F" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="388" y1="171" x2="438" y2="171" stroke="#8A857F" stroke-width="1.4" marker-end="url(#ah)"/>
+  <text x="413" y="160" text-anchor="middle" font-size="12.5" fill="#6B655E">Bearer JWT</text>
+  <line x1="606" y1="158" x2="676" y2="130" stroke="#8A857F" stroke-width="1.4" marker-end="url(#ah)"/>
+  <line x1="606" y1="184" x2="676" y2="214" stroke="#8A857F" stroke-width="1.4" marker-end="url(#ah)"/>
+</svg>
