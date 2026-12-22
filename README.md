@@ -12,8 +12,7 @@
   <a href="https://github.com/alveshenriique/lawfy/actions/workflows/ci.yml"><img src="https://github.com/alveshenriique/lawfy/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-<!-- Demonstração do app: descomentar quando o GIF estiver em docs/demo.gif -->
-<!-- <p align="center"><img src="docs/architecture.svg" alt="Demonstração do Lawfy" width="820"></p> -->
+<p align="center"><img src="docs/demo.gif" alt="Demonstração do Lawfy" width="900"></p>
 
 Plataforma SaaS desenvolvida para escritórios de advocacia. Centraliza o controle de clientes, processos judiciais e financeiro em uma interface moderna, segura e responsiva.
 
@@ -81,8 +80,6 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 ## Arquitetura
 
 No frontend, cada recurso segue a sequência service → hook → página. No backend, cada rota passa por autenticação e validação até um controller que acessa o Supabase com o token da própria usuária, de modo que o isolamento dos dados é garantido pelo RLS do PostgreSQL.
-
-<p align="center"><img src="docs/architecture.svg" alt="Arquitetura do Lawfy: navegador, SPA no Vercel, API no Railway e Supabase com RLS" width="820"></p>
 
 ```
 lawfy/
