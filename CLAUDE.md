@@ -19,7 +19,7 @@ A solução mais simples e eficiente que resolve, na régua de meio termo do mer
 - Dinheiro em centavos inteiros. Converte reais para centavos ao ler e de volta ao gravar, na borda do banco. Nunca ponto flutuante no meio. Resíduo de rateio vai para a primeira parcela.
 - Datas como texto no formato ano-mês-dia, com aritmética própria e ajuste ao último dia do mês. Nunca o objeto Date para cálculo, por causa de transbordo e fuso. O "hoje" é calculado no fuso de São Paulo.
 - Validação de entrada com Zod nas rotas. Entrada inválida vira erro tipado que o controller transforma em 400, antes de qualquer escrita.
-- Acesso a dado de usuário usa o cliente Supabase criado com o JWT dele, para o RLS aplicar. O service_role nunca serve dado de usuário nem faz asserção de teste, só tarefa administrativa.
+- Acesso a dado de usuário usa o cliente Supabase criado com o JWT dele, para o RLS aplicar. O service_role tem BYPASSRLS, então nunca é usado para afirmar o que uma usuária vê ou deixa de ver, isso daria falso positivo. Ele serve para preparar dados, limpar e conferir o estado real do banco, nunca para a asserção do comportamento de RLS em si.
 
 ## Testes
 Modelo Testing Trophy, integração de alto valor acima de cobertura de linha. O teste decide o done.
@@ -28,6 +28,7 @@ Modelo Testing Trophy, integração de alto valor acima de cobertura de linha. O
 
 ## Migrações
 Idempotentes e em transação. CREATE OR REPLACE, IF EXISTS, IF NOT EXISTS. Valida num Postgres descartável, aplica no banco de teste e roda a integração, só depois em produção pelo SQL editor, e confirma pelo catálogo com query de leitura. Mantém functions.sql e rls_policies.sql em sincronia.
+Estado em producao: a 005 esta aplicada em producao, a mao, confirmada por catalogo em 2026-12-21. Sem runner de migration, registre aqui o que ja foi aplicado, para nao levantar essa duvida a cada sessao.
 
 ## Git
 Branch a partir da main. Commits convencionais com descrição em português, sem Co-Authored-By. A main é protegida: entra por PR com os dois jobs de CI verdes. Não commita nem dá push sem o Henrique pedir.
@@ -43,5 +44,5 @@ O revisor de um diff confere, nesta ordem, e aponta o trecho e o porquê em qual
 2. Segue a arquitetura acima: controller fino, domínio puro, centavos, datas texto, RLS pelo cliente do usuário.
 3. Tem teste cobrindo o comportamento novo e os checks passam.
 4. Simples pela régua de meio termo, sem over nem under-engineering.
-5. Sem regressão de segurança: service_role não serve dado de usuário, guarda intacta, nenhuma credencial exposta.
+5. Sem regressão de segurança: dado de usuário só pelo cliente com JWT, nunca por cliente que ignora o RLS, guarda intacta, nenhuma credencial exposta.
 6. Nomes e estilo coerentes com o resto do projeto.
