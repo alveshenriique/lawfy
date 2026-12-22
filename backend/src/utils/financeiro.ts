@@ -71,3 +71,88 @@ export function somarMeses(dataISO: string, meses: number): string {
     String(novoDia).padStart(2, '0'),
   ].join('-');
 }
+
+/**
+ * Rateia um novo total entre as parcelas na proporção dos valores atuais delas
+ * (os pesos), em centavos inteiros.
+ *
+ * - Cada parcela recebe floor(peso × total / soma dos pesos).
+ * - A soma é exatamente igual a novoTotalCentavos: o resíduo vai inteiro para a
+ *   PRIMEIRA parcela, mesma convenção de ratearEmCentavos.
+ * - Pesos iguais dão o mesmo resultado que ratearEmCentavos(novoTotal, n).
+ *
+ * A conta usa BigInt: peso × total pode passar de Number.MAX_SAFE_INTEGER
+ * (numeric(10,2) chega a ~1e10 centavos).
+ *
+ * Ex.: [10000, 5000, 5000] com novo total 30000 -> [15000, 7500, 7500].
+ */
+export function ratearProporcionalEmCentavos(pesosCentavos: number[], novoTotalCentavos: number): number[] {
+  if (!Array.isArray(pesosCentavos) || pesosCentavos.length === 0) {
+    throw new RangeError('pesosCentavos não pode ser vazio');
+  }
+  for (const peso of pesosCentavos) {
+    if (!Number.isSafeInteger(peso) || peso < 0) {
+      throw new RangeError(`cada peso deve ser um inteiro >= 0, recebido: ${peso}`);
+    }
+  }
+  const somaPesos = pesosCentavos.reduce((acc, p) => acc + p, 0);
+  if (somaPesos <= 0) {
+    throw new RangeError('a soma dos pesos deve ser maior que zero');
+  }
+  if (!Number.isSafeInteger(novoTotalCentavos) || novoTotalCentavos <= 0) {
+    throw new RangeError(`novoTotalCentavos deve ser um inteiro > 0, recebido: ${novoTotalCentavos}`);
+  }
+
+  const total = BigInt(novoTotalCentavos);
+  const soma = BigInt(somaPesos);
+  const resultado = pesosCentavos.map((peso) => Number((BigInt(peso) * total) / soma));
+
+  const residuo = novoTotalCentavos - resultado.reduce((acc, v) => acc + v, 0);
+  resultado[0] += residuo;
+  return resultado;
+}
+
+const FORMATO_DATA_SAO_PAULO = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/**
+ * Data de hoje em America/Sao_Paulo, como texto 'YYYY-MM-DD'.
+ *
+ * Usa formatToParts: as partes vêm por tipo (year, month, day), então a ordem e
+ * os separadores do locale não importam. `agora` é injetável para testes.
+ */
+export function hojeEmSaoPaulo(agora: Date = new Date()): string {
+  if (!(agora instanceof Date) || Number.isNaN(agora.getTime())) {
+    throw new RangeError(`agora deve ser uma data válida, recebido: ${agora}`);
+  }
+  const partes = Object.fromEntries(
+    FORMATO_DATA_SAO_PAULO.formatToParts(agora).map((p) => [p.type, p.value]),
+  );
+  return `${partes.year}-${partes.month}-${partes.day}`;
+}
+
+/**
+ * Reais (número ou texto, como o numeric do banco chega) para centavos inteiros.
+ * Math.round absorve o erro de ponto flutuante: 100.07 * 100 = 10007.000000000002.
+ */
+export function reaisParaCentavos(reais: number | string): number {
+  const ehTextoVazio = typeof reais === 'string' && reais.trim() === '';
+  const valor = typeof reais === 'number' || typeof reais === 'string' ? Number(reais) : Number.NaN;
+  if (ehTextoVazio || !Number.isFinite(valor)) {
+    throw new RangeError(`reais deve ser um valor numérico, recebido: ${reais}`);
+  }
+  // + 0 normaliza -0 para 0.
+  return Math.round(valor * 100) + 0;
+}
+
+/** Centavos inteiros para reais com 2 casas, no formato que o numeric(10,2) grava. */
+export function centavosParaReais(centavos: number): number {
+  if (!Number.isSafeInteger(centavos)) {
+    throw new RangeError(`centavos deve ser um inteiro, recebido: ${centavos}`);
+  }
+  return Number((centavos / 100).toFixed(2));
+}
