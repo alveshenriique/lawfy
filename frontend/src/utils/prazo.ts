@@ -1,6 +1,6 @@
 import { isAxiosError } from 'axios';
-import type { NovoPrazo, PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
-import type { PrazoValidado } from '../lib/validations/prazo';
+import type { EdicaoDePrazo, NovoPrazo, PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
+import type { PrazoFormData, PrazoValidado } from '../lib/validations/prazo';
 import { formatarDataIso } from './formatters';
 import { seloDoPrazo } from './intimacao';
 
@@ -13,6 +13,25 @@ export function paraNovoPrazo(dados: PrazoValidado): NovoPrazo {
     tipoContagem: dados.tipoContagem,
     ...(dados.descricao ? { descricao: dados.descricao } : {}),
     ...(dados.responsavel ? { responsavel: dados.responsavel } : {}),
+  };
+}
+
+export function paraEdicaoDePrazo(dados: PrazoValidado): EdicaoDePrazo {
+  return {
+    dias: dados.dias,
+    tipoContagem: dados.tipoContagem,
+    descricao: dados.descricao || null,
+    responsavel: dados.responsavel || null,
+  };
+}
+
+// O prazo como valores iniciais do form de editar.
+export function valoresDoPrazo(prazo: PrazoDaIntimacao): PrazoFormData {
+  return {
+    dias: String(prazo.dias),
+    tipoContagem: prazo.tipo_contagem,
+    descricao: prazo.descricao ?? '',
+    responsavel: prazo.responsavel ?? '',
   };
 }
 
@@ -139,4 +158,54 @@ export function erroAoAbrirPrazo(resposta: RespostaDeErro): ErroAoAbrirPrazo {
     return { mensagem: 'O vencimento não pôde ser calculado com segurança agora. O prazo não foi aberto; tente de novo em instantes.', campos: {} };
   }
   return { mensagem: 'Não foi possível abrir o prazo. Tente de novo.', campos: {} };
+}
+
+// Erro de PATCH /prazos/:id na edição, em mensagem legível, nunca o corpo cru.
+// Editar é idempotente: repetir o mesmo corpo dá o mesmo prazo, então tentar de
+// novo é seguro mesmo quando a resposta se perdeu. O 500 dos guards e o 503 do
+// calendário barram antes de gravar.
+export function erroAoEditarPrazo(resposta: RespostaDeErro): ErroAoAbrirPrazo {
+  if (!resposta || resposta.status === 0 || (resposta.status >= 500 && resposta.status !== 500 && resposta.status !== 503)) {
+    return { mensagem: 'Não foi possível confirmar a edição agora. Tente de novo.', campos: {} };
+  }
+  const { status, corpo } = resposta;
+  const texto = textoDoErro(corpo);
+  if (status === 400) {
+    const campos: ErroAoAbrirPrazo['campos'] = {};
+    for (const campo of camposDoErro(corpo)) {
+      if (ehCampoDoPrazo(campo)) campos[campo] = MENSAGEM_DO_CAMPO[campo];
+    }
+    if (Object.keys(campos).length) {
+      return { mensagem: 'O prazo não foi alterado. Confira os campos destacados.', campos };
+    }
+    return { mensagem: 'O prazo não foi alterado: o servidor recusou os dados. Confira e tente de novo.', campos: {} };
+  }
+  if (status === 401) {
+    return { mensagem: 'Sua sessão expirou. Entre de novo para editar o prazo.', campos: {} };
+  }
+  if (status === 404) {
+    return { mensagem: 'Este prazo não foi encontrado. Ele pode ter sido excluído; recarregue a página.', campos: {} };
+  }
+  const anoSemCalendario = /Calendário de (\d{4})/.exec(texto)?.[1];
+  if (status === 503 && anoSemCalendario) {
+    return {
+      mensagem: `O calendário de feriados de ${anoSemCalendario} ainda não foi cadastrado, então o novo vencimento não pode ser calculado. O prazo não foi alterado.`,
+      campos: {},
+    };
+  }
+  if (status === 500) {
+    return { mensagem: 'O novo vencimento não pôde ser calculado com segurança agora. O prazo não foi alterado; tente de novo em instantes.', campos: {} };
+  }
+  return { mensagem: 'Não foi possível editar o prazo. Tente de novo.', campos: {} };
+}
+
+// Erro de DELETE /prazos/:id em mensagem legível, nunca o corpo cru. Repetir é
+// seguro: se a primeira tentativa já apagou, a segunda dá 404 e nada mais some.
+export function erroAoRemoverPrazo(resposta: RespostaDeErro): string {
+  if (!resposta || resposta.status === 0 || resposta.status >= 500) {
+    return 'Não foi possível confirmar a exclusão agora. Tente de novo.';
+  }
+  if (resposta.status === 401) return 'Sua sessão expirou. Entre de novo para excluir o prazo.';
+  if (resposta.status === 404) return 'Este prazo não foi encontrado. Ele pode já ter sido excluído; recarregue a página.';
+  return 'Não foi possível excluir o prazo. Tente de novo.';
 }

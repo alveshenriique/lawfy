@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { prazosService } from '../../services/prazos';
@@ -7,7 +7,9 @@ import { erroAoMarcarPrazo } from '../../utils/agenda';
 import { formatarDataIso } from '../../utils/formatters';
 import { numeroDoProcesso } from '../../utils/intimacao';
 import { respostaDoErro, resumoDoPrazo, situacaoDoPrazo } from '../../utils/prazo';
+import { AcoesDoPrazo } from './AcoesDoPrazo';
 import { Button } from './Button';
+import { ConfirmacaoDoPrazo } from './ConfirmacaoDoPrazo';
 import { SeloDoCalendario } from './SeloDoCalendario';
 
 export type Conclusao = 'cumprido' | 'perdido';
@@ -23,12 +25,18 @@ interface PrazoDaAgendaItemProps {
   focarAoMontar?: boolean;
   // Já gravado: a agenda tira o prazo dos abertos e avisa a mudança.
   onAtualizado: (prazo: PrazoDaIntimacao, conclusao: Conclusao) => void;
+  // Editado: o anterior e o que o servidor devolveu, com as datas recalculadas.
+  onEditado: (anterior: PrazoDaAgenda, atualizado: PrazoDaIntimacao) => void;
+  // Já apagado: a agenda tira o prazo da lista e avisa.
+  onRemovido: (prazo: PrazoDaAgenda) => void;
 }
 
-// Um prazo da agenda: vencimento, situação, o contexto da intimação e, se
-// aberto, as ações de marcar cumprido ou perdido, com confirmação no lugar.
-export function PrazoDaAgendaItem({ prazo, hoje, focarAoMontar = false, onAtualizado }: PrazoDaAgendaItemProps) {
-  const idPergunta = useId();
+// Um prazo da agenda: vencimento, situação, o contexto da intimação, as ações
+// de editar e excluir e, se aberto, as de marcar cumprido ou perdido, com
+// confirmação no lugar.
+export function PrazoDaAgendaItem({
+  prazo, hoje, focarAoMontar = false, onAtualizado, onEditado, onRemovido,
+}: PrazoDaAgendaItemProps) {
   const itemRef = useRef<HTMLLIElement>(null);
 
   const [confirmando, setConfirmando] = useState<Conclusao | null>(null);
@@ -130,67 +138,46 @@ export function PrazoDaAgendaItem({ prazo, hoje, focarAoMontar = false, onAtuali
         )}
       </div>
 
-      {prazo.status === 'aberto' && !confirmando && (
-        <div className="agenda-acoes">
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth={false}
-            autoFocus={focarBotao === 'cumprido'}
-            onClick={() => abrirConfirmacao('cumprido')}
-          >
-            Marcar cumprido
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            fullWidth={false}
-            autoFocus={focarBotao === 'perdido'}
-            onClick={() => abrirConfirmacao('perdido')}
-          >
-            Marcar perdido
-          </Button>
-        </div>
-      )}
-
-      {confirmando && (
-        <div
-          className="agenda-confirmacao"
-          role="group"
-          aria-labelledby={idPergunta}
-          onKeyDown={e => { if (e.key === 'Escape') cancelar(); }}
-        >
-          <p id={idPergunta} className="text-sm font-semibold text-lawfy-text">
-            Marcar como {ROTULO[confirmando]} o prazo que vence em {vencimento}?
-          </p>
-          <p className="text-xs text-lawfy-text-soft">
-            Ele sai dos prazos abertos e passa para {DESTINO[confirmando]}.
-          </p>
-          {erro && <div className="alert-error mb-0" role="alert">{erro}</div>}
-          <div className="agenda-acoes">
-            {/* aria-disabled em vez de disabled: o botão desabilitado perderia o foco. */}
-            <Button type="button" variant="secondary" fullWidth={false} aria-disabled={enviando} autoFocus onClick={cancelar}>
-              Cancelar
+      <AcoesDoPrazo
+        prazo={prazo}
+        oculto={confirmando !== null}
+        onEditado={atualizado => onEditado(prazo, atualizado)}
+        onRemovido={() => onRemovido(prazo)}
+        outrasAcoes={prazo.status === 'aberto' && (
+          <>
+            <Button
+              type="button"
+              variant="secondary"
+              fullWidth={false}
+              autoFocus={focarBotao === 'cumprido'}
+              onClick={() => abrirConfirmacao('cumprido')}
+            >
+              Marcar cumprido
             </Button>
             <Button
               type="button"
-              variant={confirmando === 'perdido' ? 'danger' : 'primary'}
+              variant="secondary"
               fullWidth={false}
-              aria-disabled={enviando}
-              onClick={confirmar}
+              autoFocus={focarBotao === 'perdido'}
+              onClick={() => abrirConfirmacao('perdido')}
             >
-              <span className="inline-flex items-center gap-2">
-                {enviando && (
-                  <span
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-current/30 border-t-current"
-                    aria-hidden="true"
-                  />
-                )}
-                {enviando ? 'Salvando…' : `Sim, marcar ${ROTULO[confirmando]}`}
-              </span>
+              Marcar perdido
             </Button>
-          </div>
-        </div>
+          </>
+        )}
+      />
+
+      {confirmando && (
+        <ConfirmacaoDoPrazo
+          pergunta={`Marcar como ${ROTULO[confirmando]} o prazo que vence em ${vencimento}?`}
+          detalhe={`Ele sai dos prazos abertos e passa para ${DESTINO[confirmando]}.`}
+          rotuloConfirmar={`Sim, marcar ${ROTULO[confirmando]}`}
+          perigo={confirmando === 'perdido'}
+          enviando={enviando}
+          erro={erro}
+          onCancelar={cancelar}
+          onConfirmar={confirmar}
+        />
       )}
     </li>
   );

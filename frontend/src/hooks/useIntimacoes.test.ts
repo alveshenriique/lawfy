@@ -102,3 +102,36 @@ describe('useIntimacoes: carregarMais', () => {
     expect(ids()).toEqual(['a', 'b', 'c', 'd']);
   });
 });
+
+describe('useIntimacoes: prazo editado e removido', () => {
+  beforeEach(() => {
+    listar.mockReset();
+  });
+  afterEach(() => {
+    const montado = root;
+    root = null;
+    if (montado) act(() => montado.unmount());
+  });
+
+  it('o editado entra no lugar do antigo, só na intimação dele', async () => {
+    await montarComPrimeiraPagina(['a', 'b']);
+    act(() => hook.adicionarPrazo('a', prazo));
+    act(() => hook.adicionarPrazo('a', { ...prazo, id: 'p2' }));
+
+    const editado = { ...prazo, dias: 30, data_fim: '2027-02-10', calendario_confirmado: true };
+    act(() => hook.atualizarPrazo('a', editado));
+
+    expect(hook.intimacoes[0].prazos).toEqual([editado, { ...prazo, id: 'p2' }]);
+    expect(hook.intimacoes[1].prazos).toEqual([]);
+  });
+
+  it('o removido sai da intimação dele', async () => {
+    await montarComPrimeiraPagina(['a', 'b']);
+    act(() => hook.adicionarPrazo('a', prazo));
+    act(() => hook.adicionarPrazo('a', { ...prazo, id: 'p2' }));
+
+    act(() => hook.removerPrazo('a', 'p1'));
+
+    expect(hook.intimacoes[0].prazos.map(p => p.id)).toEqual(['p2']);
+  });
+});

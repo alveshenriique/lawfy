@@ -89,11 +89,15 @@ export interface GrupoDeUrgencia {
 // último prazo carregado, a fronteira. Os grupos inteiros antes dela estão
 // completos. O que contém a fronteira e os seguintes podem ter prazo além do
 // corte, inclusive na própria data da fronteira, então ficam incompletos.
-export function agruparPorUrgencia(prazos: PrazoDaAgenda[], hoje: string, truncada = false): GrupoDeUrgencia[] {
+//
+// fronteiraDaApi é a do que a API entregou (fronteiraDaPagina). Sem ela, vale a
+// da lista: marcar um prazo na tela não muda a data dele, mas editar e excluir
+// mudam, e a fronteira não pode andar para além do corte real.
+export function agruparPorUrgencia(
+  prazos: PrazoDaAgenda[], hoje: string, truncada = false, fronteiraDaApi?: string | null,
+): GrupoDeUrgencia[] {
   const abertos = prazos.filter(p => p.status === 'aberto');
-  // A fronteira usa a lista carregada inteira: marcar um prazo na tela não
-  // muda o que veio da API.
-  const fronteira = prazos.reduce<string | null>((maior, p) => (maior === null || p.data_fim > maior ? p.data_fim : maior), null);
+  const fronteira = fronteiraDaApi !== undefined ? fronteiraDaApi : fronteiraDaPagina(prazos);
   const ordem = (u: Urgencia) => URGENCIAS.findIndex(g => g.urgencia === u);
   const ordemDaFronteira = fronteira === null ? 0 : ordem(urgenciaDoPrazo(fronteira, hoje));
   return URGENCIAS.map(({ urgencia, titulo, vazio }) => {
@@ -106,6 +110,16 @@ export function agruparPorUrgencia(prazos: PrazoDaAgenda[], hoje: string, trunca
       prazos: abertos.filter(p => urgenciaDoPrazo(p.data_fim, hoje) === urgencia),
     };
   });
+}
+
+// Maior vencimento de uma lista, ou null se vazia.
+export function fronteiraDaPagina(prazos: { data_fim: string }[], atual: string | null = null): string | null {
+  return prazos.reduce<string | null>((maior, p) => (maior === null || p.data_fim > maior ? p.data_fim : maior), atual);
+}
+
+// Ordem da API: data_fim crescente, depois id.
+export function ordemDaAgenda(a: { data_fim: string; id: string }, b: { data_fim: string; id: string }): number {
+  return a.data_fim.localeCompare(b.data_fim) || a.id.localeCompare(b.id);
 }
 
 // Contagem do grupo: exata quando completo; com "+" quando pode haver mais.

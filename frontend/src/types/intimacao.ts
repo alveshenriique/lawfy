@@ -56,6 +56,15 @@ export interface NovoPrazo {
   responsavel?: string;
 }
 
+// Corpo de PATCH /prazos/:id na edição. Vai tudo: o backend só recalcula as
+// datas se dias ou contagem mudarem. Texto vazio vai como null, para apagar.
+export interface EdicaoDePrazo {
+  dias: number;
+  tipoContagem: TipoContagem;
+  descricao: string | null;
+  responsavel: string | null;
+}
+
 // Formato de GET /prazos (backend/src/controllers/prazoController.ts): o prazo
 // com o contexto da intimação dele.
 export interface IntimacaoDoPrazo {

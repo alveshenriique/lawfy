@@ -33,7 +33,7 @@ async function montar(dados: PrazoDaAgenda = prazo) {
   root = montado;
   onAtualizado = vi.fn<(prazo: PrazoDaIntimacao, conclusao: Conclusao) => void>();
   await act(async () => montado.render(
-    createElement(MemoryRouter, null, createElement(PrazoDaAgendaItem, { prazo: dados, hoje: '2026-12-23', onAtualizado })),
+    createElement(MemoryRouter, null, createElement(PrazoDaAgendaItem, { prazo: dados, hoje: '2026-12-23', onAtualizado, onEditado: vi.fn(), onRemovido: vi.fn() })),
   ));
 }
 
@@ -155,13 +155,23 @@ describe('PrazoDaAgendaItem: marcar cumprido ou perdido', () => {
     await montar();
     expect(container.querySelector('.badge-calendario-preliminar')?.textContent).toBe('Prazo preliminar');
     act(() => root!.render(createElement(MemoryRouter, null,
-      createElement(PrazoDaAgendaItem, { prazo: { ...prazo, calendario_confirmado: true }, hoje: '2026-12-23', onAtualizado }))));
+      createElement(PrazoDaAgendaItem, {
+        prazo: { ...prazo, calendario_confirmado: true }, hoje: '2026-12-23', onAtualizado, onEditado: vi.fn(), onRemovido: vi.fn(),
+      }))));
     expect(container.querySelector('.badge-calendario-confirmado')?.textContent).toBe('Prazo confirmado');
     expect(container.querySelector('.badge-calendario-preliminar')).toBeNull();
   });
 
-  it('prazo já concluído não tem ações de marcar', async () => {
+  it('prazo já concluído não tem ações de marcar, só editar e excluir', async () => {
     await montar({ ...prazo, status: 'cumprido' });
-    expect(container.querySelectorAll('button')).toHaveLength(0);
+    expect([...container.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Editar', 'Excluir']);
+  });
+
+  it('prazo aberto: marcar, editar e excluir na mesma linha; a confirmação de marcar esconde as outras', async () => {
+    await montar();
+    expect([...container.querySelectorAll('button')].map(b => b.textContent))
+      .toEqual(['Marcar cumprido', 'Marcar perdido', 'Editar', 'Excluir']);
+    await clicar('Marcar cumprido');
+    expect([...container.querySelectorAll('button')].map(b => b.textContent)).toEqual(['Cancelar', 'Sim, marcar cumprido']);
   });
 });

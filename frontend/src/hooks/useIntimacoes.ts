@@ -74,6 +74,20 @@ export function useIntimacoes() {
     )));
   }, []);
 
+  // Prazo editado: as datas e o selo recalculados entram no lugar do antigo.
+  const atualizarPrazo = useCallback((intimacaoId: string, prazo: PrazoDaIntimacao) => {
+    setIntimacoes(atuais => atuais.map(i => (
+      i.id === intimacaoId ? { ...i, prazos: i.prazos.map(p => (p.id === prazo.id ? prazo : p)) } : i
+    )));
+  }, []);
+
+  // Prazo apagado sai da intimação, e o selo da linha se atualiza.
+  const removerPrazo = useCallback((intimacaoId: string, prazoId: string) => {
+    setIntimacoes(atuais => atuais.map(i => (
+      i.id === intimacaoId ? { ...i, prazos: i.prazos.filter(p => p.id !== prazoId) } : i
+    )));
+  }, []);
+
   useEffect(() => {
     carregarPrimeiraPagina();
   }, [carregarPrimeiraPagina]);
@@ -90,5 +104,7 @@ export function useIntimacoes() {
     refresh: carregarPrimeiraPagina,
     carregarMais,
     adicionarPrazo,
+    atualizarPrazo,
+    removerPrazo,
   };
 }
