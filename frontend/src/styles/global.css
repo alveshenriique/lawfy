@@ -1015,3 +1015,103 @@
 .calendar-event-link {
   @apply text-lawfy-text-soft hover:text-lawfy-primary-strong transition-colors shrink-0;
 }
+/* ============================= */
+/* 20. INTIMAÇÕES */
+/* ============================= */
+
+.intimacoes-lista {
+  @apply w-full bg-lawfy-surface rounded-xl border border-lawfy-border shadow-sm overflow-hidden
+         divide-y divide-lawfy-border-soft;
+  animation: fade-in-up 0.3s ease both;
+}
+
+/* Resumo clicável: abre e fecha o detalhe. O foco de teclado fica por dentro da borda. */
+.intimacao-resumo {
+  @apply w-full flex items-start gap-3 p-4 text-left cursor-pointer transition-colors
+         hover:bg-lawfy-surface-muted
+         focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+
+.intimacao-numero {
+  @apply block mt-1.5 font-mono text-sm text-lawfy-text wrap-anywhere;
+}
+
+.intimacao-cliente {
+  @apply block mt-0.5 text-sm text-lawfy-text-soft wrap-anywhere;
+}
+
+.intimacao-detalhe {
+  @apply flex flex-col gap-4 px-4 pb-5 pt-1 bg-lawfy-surface-muted border-t border-lawfy-border-soft;
+}
+
+.intimacao-detalhe-campos {
+  @apply grid gap-3 pt-3 sm:grid-cols-2;
+}
+
+/* Texto do DJEN, já sanitizado: marcações simples, no tamanho e nas cores do app. */
+.intimacao-texto {
+  @apply text-sm leading-relaxed text-lawfy-text wrap-anywhere;
+}
+/* Texto sem marcação nenhuma: o \n vira quebra, como o <br>. Só aqui, porque
+   no texto com HTML a quebra de formatação entre tags viraria linha em branco. */
+.intimacao-texto-puro {
+  @apply whitespace-pre-line;
+}
+.intimacao-texto p,
+.intimacao-texto div,
+.intimacao-texto ul,
+.intimacao-texto ol,
+.intimacao-texto blockquote,
+.intimacao-texto pre,
+.intimacao-texto table {
+  @apply mb-2;
+}
+.intimacao-texto ul { @apply list-disc pl-5; }
+.intimacao-texto ol { @apply list-decimal pl-5; }
+.intimacao-texto pre { @apply whitespace-pre-wrap font-mono text-xs; }
+.intimacao-texto table { @apply block max-w-full overflow-x-auto border-collapse; }
+.intimacao-texto th,
+.intimacao-texto td { @apply border border-lawfy-border px-2 py-1 align-top; }
+/* Só link com href: um <a> que perdeu o href na sanitização vira texto comum. */
+.intimacao-texto a[href] {
+  @apply text-lawfy-primary-strong underline
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong rounded-sm;
+}
+
+.intimacao-link {
+  @apply self-start inline-flex items-center gap-1.5 text-sm font-semibold text-lawfy-primary-strong
+         hover:underline rounded-sm
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+
+.badge-prazo {
+  @apply px-2 py-0.5 text-xs font-semibold rounded-md whitespace-nowrap;
+}
+.badge-prazo-aberto { @apply bg-lawfy-warning-soft text-lawfy-warning-strong; }
+.badge-prazo-cumprido { @apply bg-lawfy-success-soft text-lawfy-success-strong; }
+.badge-prazo-perdido { @apply bg-lawfy-error-soft text-lawfy-error-strong; }
+/* Aberto com a data_fim já passada: alerta cheio, distinto do perdido. */
+.badge-prazo-vencido { @apply bg-lawfy-error text-lawfy-on-status; }
+
+.intimacoes-rodape {
+  @apply flex flex-col items-center gap-3 mt-4;
+}
+
+.btn-carregar-mais {
+  @apply w-auto px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong
+         aria-disabled:opacity-50 aria-disabled:cursor-not-allowed
+         aria-disabled:hover:bg-lawfy-neutral-soft aria-disabled:active:scale-100;
+}
+.intimacoes-fim {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+/* Repetir uma leitura que falhou, dentro do alerta de erro. */
+.btn-repetir {
+  @apply inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg
+         border border-lawfy-error/40 text-lawfy-error transition-colors
+         hover:bg-lawfy-error hover:text-lawfy-on-status
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-error
+         aria-disabled:opacity-50 aria-disabled:cursor-not-allowed
+         aria-disabled:hover:bg-transparent aria-disabled:hover:text-lawfy-error;
+}

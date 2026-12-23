@@ -1,11 +1,12 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Scale, Wallet } from 'lucide-react';
+import { LayoutDashboard, Users, Scale, Wallet, Inbox } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/clientes', label: 'Clientes', icon: Users },
   { to: '/processos', label: 'Processos', icon: Scale },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
+  { to: '/intimacoes', label: 'Intimações', icon: Inbox },
 ];
 
 export function BottomNav() {

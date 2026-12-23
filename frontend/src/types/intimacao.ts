@@ -1,0 +1,46 @@
+// Formato de GET /intimacoes (backend/src/controllers/intimacaoController.ts).
+
+export type StatusPrazo = 'aberto' | 'cumprido' | 'perdido';
+
+export interface PrazoDaIntimacao {
+  id: string;
+  descricao: string | null;
+  dias: number;
+  tipo_contagem: 'uteis' | 'corridos';
+  data_inicio: string;
+  data_fim: string;
+  status: StatusPrazo;
+  responsavel: string | null;
+}
+
+export interface Intimacao {
+  id: string;
+  oab_id: string;
+  numero_processo: string | null;
+  numero_processo_mascara: string | null;
+  sigla_tribunal: string | null;
+  nome_orgao: string | null;
+  tipo_comunicacao: string | null;
+  tipo_documento: string | null;
+  nome_classe: string | null;
+  // 'YYYY-MM-DD', ou nulo quando o DJEN não informa.
+  data_disponibilizacao: string | null;
+  // HTML do DJEN: só vai para a tela depois de sanitizado (components/ui/TextoDjen.tsx).
+  texto: string | null;
+  link: string | null;
+  processo_id: number | null;
+  // Processo vinculado pelo job de sincronização, quando a dona o enxerga.
+  processos: {
+    id: number;
+    numero_processo: string | null;
+    clientes: { nome: string } | null;
+  } | null;
+  prazos: PrazoDaIntimacao[];
+}
+
+export interface PaginaDeIntimacoes {
+  dados: Intimacao[];
+  pagina: number;
+  porPagina: number;
+  temMais: boolean;
+}
