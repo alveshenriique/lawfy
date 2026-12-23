@@ -25,3 +25,27 @@ export function formatTelefone(value: string): string {
 
   return value;
 }
+
+// 'YYYY-MM-DD' para 'DD/MM/AAAA' só com texto, sem Date: sem fuso nem
+// transbordo de dia. Valor fora do formato volta como veio.
+export function formatarDataIso(data: string): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(data);
+  return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : data;
+}
+
+const FORMATO_DATA_SAO_PAULO = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+// Hoje em America/Sao_Paulo, como texto 'YYYY-MM-DD', no mesmo molde do
+// backend. As partes vêm por tipo, então a ordem do locale não importa.
+// `agora` é injetável para testes.
+export function hojeEmSaoPaulo(agora: Date = new Date()): string {
+  const partes = Object.fromEntries(
+    FORMATO_DATA_SAO_PAULO.formatToParts(agora).map(p => [p.type, p.value]),
+  );
+  return `${partes.year}-${partes.month}-${partes.day}`;
+}

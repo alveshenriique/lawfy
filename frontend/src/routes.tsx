@@ -5,6 +5,7 @@ import { Dashboard } from './pages/Dashboard';
 import { Clientes } from './pages/Clientes'; 
 import { Processos } from './pages/Processos'; 
 import { Financeiro } from './pages/Financeiro';
+import { Intimacoes } from './pages/Intimacoes';
 import { NotFound } from './pages/NotFound';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 
@@ -31,6 +32,10 @@ export function Routes() {
 
       <Route path="/financeiro" element={
         <PrivateRoute><Financeiro /></PrivateRoute>
+      } />
+
+      <Route path="/intimacoes" element={
+        <PrivateRoute><Intimacoes /></PrivateRoute>
       } />
 
       <Route path="*" element={<NotFound />} />
