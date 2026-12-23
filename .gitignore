@@ -32,3 +32,6 @@ backend/scripts/seed-demo.ts
 # Tooling local, fora do versionamento
 CLAUDE.md
 .claude/
+
+# Pranchas e capturas locais
+/imagens/

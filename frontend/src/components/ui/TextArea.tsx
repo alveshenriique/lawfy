@@ -6,7 +6,10 @@ interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
 }
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
-  ({ label, error, onKeyDown, ...rest }, ref) => {
+  ({ label, error, onKeyDown, id, ...rest }, ref) => {
+    // Mesma regra do Input: id próprio quando vier, e erro ligado ao campo.
+    const campoId = id ?? rest.name;
+    const erroId = campoId ? `${campoId}-erro` : undefined;
 
     function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
       if (e.key === 'Enter') {
@@ -17,20 +20,22 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
     return (
       <div className="flex flex-col gap-2 w-full text-left">
-        <label className="input-label" htmlFor={rest.name}>
+        <label className="input-label" htmlFor={campoId}>
           {label}
         </label>
 
         <textarea
           ref={ref}
-          id={rest.name}
+          id={campoId}
           className={`input-base input-textarea ${error ? 'input-error' : ''}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? erroId : undefined}
           onKeyDown={handleKeyDown}
           {...rest}
         />
 
         {error && (
-          <span className="input-error-msg">{error}</span>
+          <span id={erroId} className="input-error-msg">{error}</span>
         )}
       </div>
     );

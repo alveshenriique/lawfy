@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
 import { ChevronDown, ExternalLink } from 'lucide-react';
-import type { Intimacao } from '../../types/intimacao';
+import type { Intimacao, PrazoDaIntimacao } from '../../types/intimacao';
 import { formatarDataIso } from '../../utils/formatters';
 import { linkSeguro, numeroDoProcesso, seloDoPrazo } from '../../utils/intimacao';
+import { PrazosDaIntimacao } from './PrazosDaIntimacao';
 import { TextoDjen } from './TextoDjen';
 
 interface IntimacaoItemProps {
@@ -11,11 +12,15 @@ interface IntimacaoItemProps {
   hoje: string;
   // Recebe o foco ao montar: a primeira intimação de um "carregar mais".
   focarAoMontar?: boolean;
+  onPrazoCriado: (prazo: PrazoDaIntimacao) => void;
 }
 
 // Uma intimação da lista: o resumo é um botão que abre e fecha o detalhe logo abaixo.
-export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false }: IntimacaoItemProps) {
+export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false, onPrazoCriado }: IntimacaoItemProps) {
   const [aberta, setAberta] = useState(false);
+  // O detalhe monta na primeira abertura e depois só se esconde: um prazo em
+  // envio, com a trava e o erro dele, sobrevive a fechar e reabrir a intimação.
+  const [jaAbriu, setJaAbriu] = useState(false);
   const idDetalhe = useId();
 
   const numero = numeroDoProcesso(intimacao);
@@ -32,7 +37,7 @@ export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false }: Intima
         aria-expanded={aberta}
         aria-controls={idDetalhe}
         autoFocus={focarAoMontar}
-        onClick={() => setAberta(a => !a)}
+        onClick={() => { setAberta(a => !a); setJaAbriu(true); }}
       >
         <span className="block flex-1 min-w-0">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -69,8 +74,8 @@ export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false }: Intima
         />
       </button>
 
-      {aberta && (
-        <div id={idDetalhe} className="intimacao-detalhe">
+      {jaAbriu && (
+        <div id={idDetalhe} className="intimacao-detalhe" hidden={!aberta}>
           <dl className="intimacao-detalhe-campos">
             <div className="cliente-detalhe-grupo">
               <dt className="cliente-detalhe-label">Processo vinculado</dt>
@@ -114,6 +119,8 @@ export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false }: Intima
               <span className="sr-only">(abre em nova aba)</span>
             </a>
           )}
+
+          <PrazosDaIntimacao intimacao={intimacao} hoje={hoje} onPrazoCriado={onPrazoCriado} />
         </div>
       )}
     </li>

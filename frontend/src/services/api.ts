@@ -1,6 +1,14 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 
+declare module 'axios' {
+  interface AxiosRequestConfig {
+    // Para a tela que mostra o próprio erro inline: o interceptor não dispara
+    // o toast global. A limpeza da sessão no 401 continua valendo.
+    semToastDeErro?: boolean;
+  }
+}
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
 
 export const api = axios.create({
@@ -24,12 +32,15 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     const isLoginRoute = error.config?.url?.includes('/auth/login');
+    const semToast = error.config?.semToastDeErro === true;
 
     if (error.response?.status === 401 && !isLoginRoute) {
       localStorage.removeItem('@Lawfy:token');
       localStorage.removeItem('@Lawfy:user');
       window.location.href = '/';
-      toast.error('Sessão expirada. Faça login novamente.');
+      if (!semToast) toast.error('Sessão expirada. Faça login novamente.');
+    } else if (semToast) {
+      // Quem chamou mostra o erro.
     } else if (error.response?.status === 500) {
       toast.error('Erro interno do servidor. Tente novamente.');
     } else if (error.response?.status === 404) {

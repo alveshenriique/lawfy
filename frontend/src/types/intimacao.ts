@@ -1,12 +1,13 @@
 // Formato de GET /intimacoes (backend/src/controllers/intimacaoController.ts).
 
 export type StatusPrazo = 'aberto' | 'cumprido' | 'perdido';
+export type TipoContagem = 'uteis' | 'corridos';
 
 export interface PrazoDaIntimacao {
   id: string;
   descricao: string | null;
   dias: number;
-  tipo_contagem: 'uteis' | 'corridos';
+  tipo_contagem: TipoContagem;
   data_inicio: string;
   data_fim: string;
   status: StatusPrazo;
@@ -43,4 +44,12 @@ export interface PaginaDeIntimacoes {
   pagina: number;
   porPagina: number;
   temMais: boolean;
+}
+
+// Corpo de POST /intimacoes/:id/prazo. Descrição e responsável vazios não vão.
+export interface NovoPrazo {
+  dias: number;
+  tipoContagem: TipoContagem;
+  descricao?: string;
+  responsavel?: string;
 }
