@@ -8,6 +8,7 @@ import { formatarDataIso } from '../../utils/formatters';
 import { numeroDoProcesso } from '../../utils/intimacao';
 import { respostaDoErro, resumoDoPrazo, situacaoDoPrazo } from '../../utils/prazo';
 import { Button } from './Button';
+import { SeloDoCalendario } from './SeloDoCalendario';
 
 export type Conclusao = 'cumprido' | 'perdido';
 
@@ -88,6 +89,7 @@ export function PrazoDaAgendaItem({ prazo, hoje, focarAoMontar = false, onAtuali
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="prazo-vencimento">{resumo.vencimento}</span>
         <span className={`badge-prazo badge-prazo-${situacao.tipo}`}>{situacao.rotulo}</span>
+        <SeloDoCalendario confirmado={prazo.calendario_confirmado} />
       </span>
       <span className="prazo-detalhe">{resumo.detalhe}</span>
       {prazo.descricao && <span className="prazo-texto">{prazo.descricao}</span>}

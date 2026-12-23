@@ -21,7 +21,7 @@ function intimacao(id: string): Intimacao {
 
 const prazo: PrazoDaIntimacao = {
   id: 'p1', descricao: null, dias: 15, tipo_contagem: 'uteis',
-  data_inicio: '2026-12-02', data_fim: '2026-12-22', status: 'aberto', responsavel: null,
+  data_inicio: '2026-12-02', data_fim: '2026-12-22', status: 'aberto', responsavel: null, calendario_confirmado: false,
 };
 
 function pagina(ids: string[], numero: number, temMais: boolean): PaginaDeIntimacoes {

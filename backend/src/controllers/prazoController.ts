@@ -8,6 +8,7 @@ import { faixaDaPagina, fecharPagina } from '../utils/paginacao';
 // (migration 007) limita cada uma aos prazos das intimações das próprias OABs.
 const CAMPOS_DA_AGENDA = `
   id, intimacao_id, descricao, dias, tipo_contagem, data_inicio, data_fim, status, responsavel, criado_em,
+  calendario_confirmado,
   intimacao(id, numero_processo, numero_processo_mascara, sigla_tribunal, nome_orgao, tipo_comunicacao,
     data_disponibilizacao, processos(id, numero_processo, clientes(nome)))
 `;

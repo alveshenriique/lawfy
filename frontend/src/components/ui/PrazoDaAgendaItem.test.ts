@@ -15,7 +15,7 @@ import { PrazoDaAgendaItem, type Conclusao } from './PrazoDaAgendaItem';
 
 const prazo: PrazoDaAgenda = {
   id: 'p1', intimacao_id: 'i1', criado_em: '2026-12-01T12:00:00Z', descricao: 'Réplica', dias: 5,
-  tipo_contagem: 'uteis', data_inicio: '2026-12-15', data_fim: '2026-12-22', status: 'aberto', responsavel: null,
+  tipo_contagem: 'uteis', data_inicio: '2026-12-15', data_fim: '2026-12-22', status: 'aberto', responsavel: null, calendario_confirmado: false,
   intimacao: {
     id: 'i1', numero_processo: null, numero_processo_mascara: '1004567-89.2026.4.06.0000', sigla_tribunal: 'TRF6',
     nome_orgao: null, tipo_comunicacao: 'Intimação', data_disponibilizacao: '2026-12-15', processos: null,
@@ -149,6 +149,15 @@ describe('PrazoDaAgendaItem: marcar cumprido ou perdido', () => {
   it('com a intimação, o link leva à caixa com o id dela', async () => {
     await montar();
     expect(container.querySelector('a')?.getAttribute('href')).toBe('/intimacoes?intimacao=i1');
+  });
+
+  it('mostra o selo do calendário do prazo', async () => {
+    await montar();
+    expect(container.querySelector('.badge-calendario-preliminar')?.textContent).toBe('Prazo preliminar');
+    act(() => root!.render(createElement(MemoryRouter, null,
+      createElement(PrazoDaAgendaItem, { prazo: { ...prazo, calendario_confirmado: true }, hoje: '2026-12-23', onAtualizado }))));
+    expect(container.querySelector('.badge-calendario-confirmado')?.textContent).toBe('Prazo confirmado');
+    expect(container.querySelector('.badge-calendario-preliminar')).toBeNull();
   });
 
   it('prazo já concluído não tem ações de marcar', async () => {

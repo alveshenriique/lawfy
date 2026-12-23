@@ -12,6 +12,8 @@ export interface PrazoDaIntimacao {
   data_fim: string;
   status: StatusPrazo;
   responsavel: string | null;
+  // Calendário oficial do tribunal em todos os anos do prazo, na criação (migration 008).
+  calendario_confirmado: boolean;
 }
 
 export interface Intimacao {

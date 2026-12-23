@@ -1,8 +1,8 @@
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { app } from '../../src/app';
 import { sincronizarIntimacoes } from '../../src/jobs/sincronizarIntimacoes';
-import { calcularPrazo, DIAS_MAXIMOS, janelaDoCalendario, montarNaoUteis } from '../../src/utils/prazo';
+import { calcularPrazo, DIAS_MAXIMOS, janelaDoCalendario, montarNaoUteis, normalizarTribunal } from '../../src/utils/prazo';
 import { respostaDjenOab483MG, respostaJson } from '../fixtures/djen';
 import { adminParaConferencia, adminParaLimpeza, clienteComo, cpfAleatorio, type Sessao } from './helpers';
 import { MARCADOR, USUARIA_A, USUARIA_B, senhaDeTeste } from './usuarias';
@@ -15,8 +15,8 @@ import { MARCADOR, USUARIA_A, USUARIA_B, senhaDeTeste } from './usuarias';
 // B semeia a OAB B. O job, com o DJEN falso, entrega as comunicações 1 e 0 à
 // OAB A, nessa ordem, a mais antiga primeiro, para a ordenação da listagem não
 // coincidir com a de inserção; e a comunicação 2 à OAB B. Depois do job, A
-// grava uma intimação sem data de disponibilização e duas OABs com UF digitada
-// fora do padrão.
+// grava uma intimação sem data de disponibilização, uma OAB com UF fora do
+// padrão e intimações de vários tribunais.
 //
 // Essas linhas vão pelo JWT da A, e não pelo admin, por convenção dos
 // helpers: adminParaConferencia nunca semeia direto; só roda o job e relê o
@@ -41,9 +41,11 @@ describe('rotas de intimações e prazos', () => {
   let a: Sessao;
   let b: Sessao;
   const ids = {
-    oabA: '', oabB: '', oabUfMinuscula: '', oabUfInvalida: '', cliente: 0, intimacao0: '', intimacao1: '', intimacaoB: '',
-    intimacaoSemData: '', intimacaoFimDaSemente: '', intimacaoUfMinuscula: '', intimacaoUfInvalida: '', prazoA: '', prazoB: '',
+    oabA: '', oabB: '', oabUfInvalida: '', cliente: 0, intimacao0: '', intimacao1: '', intimacaoB: '',
+    intimacaoSemData: '', intimacaoFimDaSemente: '', intimacaoUfInvalida: '', prazoA: '', prazoB: '',
   };
+  // Intimações do calendário por tribunal (migration 008), por chave 'sigla|data'.
+  const porTribunal = new Map<string, string>();
 
   const como = (s: Sessao) => ({
     get: (url: string) => request(app).get(url).set('Authorization', `Bearer ${s.token}`),
@@ -57,13 +59,15 @@ describe('rotas de intimações e prazos', () => {
     return data;
   };
 
-  // O cálculo esperado: o motor com o calendário lido pela própria usuária.
-  const prazoDoMotor = async (s: Sessao, disponibilizacao: string, dias: number, tipo: 'uteis' | 'corridos') => {
+  // O cálculo esperado: o motor com o calendário do tribunal lido pela própria usuária.
+  const prazoDoMotor = async (
+    s: Sessao, disponibilizacao: string, dias: number, tipo: 'uteis' | 'corridos', sigla: string | null = 'TJMG',
+  ) => {
     const janela = janelaDoCalendario(disponibilizacao, dias);
-    const { data, error } = await s.db.from('feriado').select('data, abrangencia, uf, confirmado')
+    const { data, error } = await s.db.from('feriado').select('data, abrangencia, tribunal, confirmado')
       .gte('data', janela.inicio).lte('data', janela.fim);
     if (error) throw new Error(`ler feriados: ${error.message}`);
-    return calcularPrazo(disponibilizacao, dias, tipo, montarNaoUteis(data, 'MG'));
+    return calcularPrazo(disponibilizacao, dias, tipo, montarNaoUteis(data, normalizarTribunal(sigla)));
   };
 
   beforeAll(async () => {
@@ -111,24 +115,32 @@ describe('rotas de intimações e prazos', () => {
     ids.intimacaoB = await idDe(b, ids.oabB, fixture.items[2].hash as string);
 
     // Depois do job, para ele não consultar o DJEN com essas OABs.
-    const gravarIntimacao = async (oabId: string, hash: string, dataDisponibilizacao: string | null) => {
+    const gravarIntimacao = async (oabId: string, hash: string, dataDisponibilizacao: string | null, sigla: string | null = null) => {
       const { data, error } = await a.db.from('intimacao')
-        .insert([{ oab_id: oabId, hash: `${MARCADOR} ${hash}`, data_disponibilizacao: dataDisponibilizacao }])
+        .insert([{ oab_id: oabId, hash: `${MARCADOR} ${hash}`, data_disponibilizacao: dataDisponibilizacao, sigla_tribunal: sigla }])
         .select('id').single();
       if (error) throw new Error(`semear intimação ${hash}: ${error.message}`);
       return data.id as string;
     };
     ids.intimacaoSemData = await gravarIntimacao(ids.oabA, 'sem data', null);
     ids.intimacaoFimDaSemente = await gravarIntimacao(ids.oabA, 'perto do fim da semente', '2031-10-06');
-    ids.oabUfMinuscula = await cadastrarOab(a, '999013', ' mg ');
-    ids.intimacaoUfMinuscula = await gravarIntimacao(ids.oabUfMinuscula, 'uf minúscula', '2026-12-11');
     ids.oabUfInvalida = await cadastrarOab(a, '999014', 'XX');
     ids.intimacaoUfInvalida = await gravarIntimacao(ids.oabUfInvalida, 'uf inválida', '2026-12-11');
+    // Mesmas disponibilizações em tribunais diferentes. 'TRT3', 'Tribunal
+    // Qualquer' e 'TRF 6a Regiao' ficam fora do calendário: a lista de siglas é
+    // conservadora (normalizarTribunal).
+    const pares = [
+      ...['TJMG', 'TRF-6'].flatMap((sigla) => ['2026-02-10', '2026-06-01', '2026-08-05'].map((data) => [sigla, data])),
+      ...['TRT3', 'Tribunal Qualquer', 'TRF 6a Regiao'].map((sigla) => [sigla, '2026-02-10']),
+    ];
+    for (const [sigla, data] of pares) {
+      porTribunal.set(`${sigla}|${data}`, await gravarIntimacao(ids.oabA, `tribunal ${sigla} ${data}`, data, sigla));
+    }
   });
 
   afterAll(async () => {
     // A OAB leva intimações e prazos em cascata; o cliente leva o processo.
-    const oabs = [ids.oabA, ids.oabB, ids.oabUfMinuscula, ids.oabUfInvalida].filter(Boolean);
+    const oabs = [ids.oabA, ids.oabB, ids.oabUfInvalida].filter(Boolean);
     if (oabs.length) await adminParaLimpeza.from('oab_monitorada').delete().in('id', oabs);
     if (ids.cliente) await adminParaLimpeza.from('clientes').delete().eq('id', ids.cliente);
   });
@@ -248,7 +260,11 @@ describe('rotas de intimações e prazos', () => {
         responsavel: 'Fulana',
       });
       expect(resposta.body).toMatchObject({ data_inicio: '2026-12-15', data_fim: '2027-02-04' });
-      expect(await prazosReais(ids.intimacao0)).toEqual([expect.objectContaining({ id: ids.prazoA })]);
+      // TJMG, mas o prazo encosta em 2027, ano sem calendário oficial: preliminar.
+      expect(resposta.body).toMatchObject({ tribunal: 'TJMG', calendario_confirmado: false });
+      expect(await prazosReais(ids.intimacao0)).toEqual([
+        expect.objectContaining({ id: ids.prazoA, tribunal: 'TJMG', calendario_confirmado: false }),
+      ]);
     });
 
     it('conta em dias corridos quando pedido', async () => {
@@ -258,14 +274,17 @@ describe('rotas de intimações e prazos', () => {
       // Act
       const resposta = await como(a).post(`/intimacoes/${ids.intimacao1}/prazo`, { dias: 10, tipoContagem: 'corridos' });
 
-      // Assert: publicação 04/12, sexta; início 07/12, segunda; dia 10 em 16/12
+      // Assert: publicação 04/12, sexta; 07/12 e 08/12 fecham o TJMG, início
+      // 09/12, quarta; dia 10 em 18/12. Todo em 2026, com calendário oficial.
       expect(resposta.status).toBe(201);
       expect(resposta.body).toMatchObject({
         tipo_contagem: 'corridos',
         data_inicio: esperado.dataInicio,
         data_fim: esperado.dataVencimento,
       });
-      expect(resposta.body).toMatchObject({ data_inicio: '2026-12-07', data_fim: '2026-12-16' });
+      expect(resposta.body).toMatchObject({
+        data_inicio: '2026-12-09', data_fim: '2026-12-18', tribunal: 'TJMG', calendario_confirmado: true,
+      });
     });
 
     it('intimação sem data de disponibilização responde 400, sem gravar', async () => {
@@ -311,23 +330,61 @@ describe('rotas de intimações e prazos', () => {
       expect(resposta.body.data_fim.slice(0, 4)).toBe('2031');
     });
 
-    it('UF da OAB digitada em minúscula e com espaços é normalizada', async () => {
-      // Act
-      const resposta = await como(a).post(`/intimacoes/${ids.intimacaoUfMinuscula}/prazo`, { dias: 15 });
-
-      // Assert: mesma disponibilização da comunicação 0, mesmas datas
-      expect(resposta.status).toBe(201);
-      expect(resposta.body).toMatchObject({ data_inicio: '2026-12-15', data_fim: '2027-02-04' });
-    });
-
-    it('UF da OAB que não é uma das 27 responde 400 com mensagem clara, sem gravar', async () => {
-      // Act
+    it('UF da OAB fora do padrão não impede o prazo: o cálculo é pelo tribunal', async () => {
+      // Act: OAB com UF 'XX', intimação sem sigla de tribunal
       const resposta = await como(a).post(`/intimacoes/${ids.intimacaoUfInvalida}/prazo`, { dias: 15 });
 
-      // Assert
-      expect(resposta.status).toBe(400);
-      expect(resposta.body.erro).toMatch(/UF da OAB/);
-      expect(await prazosReais(ids.intimacaoUfInvalida)).toEqual([]);
+      // Assert: mesma disponibilização da comunicação 0, mesmas datas; sem
+      // tribunal, só com o nacional e preliminar
+      expect(resposta.status).toBe(201);
+      expect(resposta.body).toMatchObject({
+        data_inicio: '2026-12-15', data_fim: '2027-02-04', tribunal: null, calendario_confirmado: false,
+      });
+      expect(await prazosReais(ids.intimacaoUfInvalida)).toHaveLength(1);
+    });
+
+    // ── Calendário forense por tribunal (migration 008) ──
+    it.each([
+      { data: '2026-06-01', tjmg: '2026-06-09', trf6: '2026-06-11', caso: 'Corpus Christi (04/06) fecha só o TRF6' },
+      { data: '2026-08-05', tjmg: '2026-08-13', trf6: '2026-08-17', caso: '11/08 fecha só o TRF6' },
+      { data: '2026-02-10', tjmg: '2026-02-23', trf6: '2026-02-23', caso: 'Cinzas (18/02) fecha os dois' },
+    ])('TJMG e TRF6, 5 dias úteis a partir de $data: $caso', async ({ data, tjmg, trf6 }) => {
+      // Act
+      const noTjmg = await como(a).post(`/intimacoes/${porTribunal.get(`TJMG|${data}`)}/prazo`, { dias: 5 });
+      const noTrf6 = await como(a).post(`/intimacoes/${porTribunal.get(`TRF-6|${data}`)}/prazo`, { dias: 5 });
+
+      // Assert: todo em 2026, com o calendário oficial de cada um
+      expect(noTjmg.status).toBe(201);
+      expect(noTrf6.status).toBe(201);
+      expect(noTjmg.body).toMatchObject({ data_fim: tjmg, tribunal: 'TJMG', calendario_confirmado: true });
+      expect(noTrf6.body).toMatchObject({ data_fim: trf6, tribunal: 'TRF6', calendario_confirmado: true });
+      expect(noTjmg.body.data_fim).toBe((await prazoDoMotor(a, data, 5, 'uteis', 'TJMG')).dataVencimento);
+      expect(noTrf6.body.data_fim).toBe((await prazoDoMotor(a, data, 5, 'uteis', 'TRF6')).dataVencimento);
+      expect(await prazosReais(porTribunal.get(`TRF-6|${data}`)!)).toEqual([
+        expect.objectContaining({ id: noTrf6.body.id, tribunal: 'TRF6', calendario_confirmado: true }),
+      ]);
+    });
+
+    it.each(['TRT3', 'Tribunal Qualquer', 'TRF 6a Regiao'])('sigla %j fora do calendário: conta só com o nacional, preliminar, com aviso no log', async (sigla) => {
+      // Arrange: 10/02/2026, Carnaval e Cinzas no meio; só com o nacional, 16, 17 e 18/02 contam
+      const intimacaoId = porTribunal.get(`${sigla}|2026-02-10`)!;
+      const aviso = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+      // Act
+      const resposta = await como(a).post(`/intimacoes/${intimacaoId}/prazo`, { dias: 5 });
+      const avisos = aviso.mock.calls.map(([mensagem]) => String(mensagem));
+      aviso.mockRestore();
+
+      // Assert: o log leva a sigla crua, para saber o que o DJEN manda
+      expect(avisos).toContainEqual(expect.stringContaining(`siglaTribunal sem calendário forense: ${JSON.stringify(sigla)}`));
+
+      // Assert: vence antes do TJMG (23/02), o lado seguro, e grava tribunal nulo
+      expect(resposta.status).toBe(201);
+      expect(resposta.body).toMatchObject({ data_fim: '2026-02-18', tribunal: null, calendario_confirmado: false });
+      expect(resposta.body.data_fim < '2026-02-23').toBe(true);
+      expect(await prazosReais(intimacaoId)).toEqual([
+        expect.objectContaining({ tribunal: null, calendario_confirmado: false }),
+      ]);
     });
 
     it('a outra usuária recebe 404 na intimação da dona e nada é gravado', async () => {
@@ -378,7 +435,7 @@ describe('rotas de intimações e prazos', () => {
 
       // Assert
       const intimacao = body.dados.find((i: { id: string }) => i.id === ids.intimacao0);
-      expect(intimacao.prazos).toEqual([expect.objectContaining({ id: ids.prazoA, status: 'aberto' })]);
+      expect(intimacao.prazos).toEqual([expect.objectContaining({ id: ids.prazoA, status: 'aberto', calendario_confirmado: false })]);
     });
   });
 
@@ -400,6 +457,7 @@ describe('rotas de intimações e prazos', () => {
       expect(vencimentos).toEqual([...vencimentos].sort());
 
       const daIntimacao1 = dados.find((p: { intimacao_id: string }) => p.intimacao_id === ids.intimacao1);
+      expect(daIntimacao1.calendario_confirmado).toBe(true);
       expect(daIntimacao1.intimacao).toMatchObject({
         id: ids.intimacao1,
         data_disponibilizacao: '2026-12-03',

@@ -21,7 +21,7 @@ import { VAZIO_INCOMPLETO } from '../utils/agenda';
 function prazo(id: string, dataFim: string): PrazoDaAgenda {
   return {
     id, intimacao_id: `int-${id}`, criado_em: '2026-12-01T12:00:00Z', descricao: `Prazo ${id}`, dias: 5,
-    tipo_contagem: 'uteis', data_inicio: '2026-12-01', data_fim: dataFim, status: 'aberto', responsavel: null,
+    tipo_contagem: 'uteis', data_inicio: '2026-12-01', data_fim: dataFim, status: 'aberto', responsavel: null, calendario_confirmado: false,
     intimacao: {
       id: `int-${id}`, numero_processo: null, numero_processo_mascara: `000${id}-00.2026.8.13.0024`, sigla_tribunal: 'TJMG',
       nome_orgao: null, tipo_comunicacao: 'Intimação', data_disponibilizacao: '2026-12-01', processos: null,

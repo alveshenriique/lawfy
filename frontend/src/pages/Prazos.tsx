@@ -108,13 +108,6 @@ function AgendaDoFiltro({ filtro }: { filtro: StatusPrazo }) {
     <>
       {filtro === 'aberto' && (
         <>
-          <p className="prazo-aviso mb-4">
-            <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
-            <span>
-              Vencimentos preliminares: consideram só os feriados nacionais confirmados. Os feriados
-              forenses dependem de confirmação no calendário.
-            </span>
-          </p>
           {/* Sempre montado e visível ao leitor de tela, para anunciar quando o texto muda. */}
           <p className={marcado ? 'agenda-aviso-marcado' : undefined} role="status">{marcado?.texto}</p>
         </>

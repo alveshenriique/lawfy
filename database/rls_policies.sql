@@ -250,6 +250,17 @@ CREATE POLICY "leitura_autenticada" ON feriado
   FOR SELECT TO authenticated USING (true);
 
 -- -----------------------------------------------------------------------------
+-- CALENDARIO_COBERTURA (migration 008)
+-- Dado de referência, como feriado: leitura por qualquer usuária autenticada.
+-- Sem política de escrita: só migração ou admin gravam.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE calendario_cobertura ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "leitura_autenticada" ON calendario_cobertura
+  FOR SELECT TO authenticated USING (true);
+
+-- -----------------------------------------------------------------------------
 -- PRAZO (migration 007)
 -- Acesso herdado da OAB: só a dona da OAB da intimação vê e gerencia o prazo.
 -- -----------------------------------------------------------------------------

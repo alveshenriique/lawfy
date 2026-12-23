@@ -8,7 +8,7 @@ import { hojeEmSaoPaulo } from './formatters';
 function prazo(id: string, dataFim: string, status: StatusPrazo = 'aberto'): PrazoDaAgenda {
   return {
     id, intimacao_id: `int-${id}`, criado_em: '2026-12-01T12:00:00Z', descricao: null, dias: 15,
-    tipo_contagem: 'uteis', data_inicio: '2026-12-01', data_fim: dataFim, status, responsavel: null, intimacao: null,
+    tipo_contagem: 'uteis', data_inicio: '2026-12-01', data_fim: dataFim, status, responsavel: null, calendario_confirmado: false, intimacao: null,
   };
 }
 
