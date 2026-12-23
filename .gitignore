@@ -28,3 +28,7 @@ backend/scripts/seed-demo.ts
 .DS_Store
 *.suo
 *.sw?
+
+# Tooling local, fora do versionamento
+CLAUDE.md
+.claude/
