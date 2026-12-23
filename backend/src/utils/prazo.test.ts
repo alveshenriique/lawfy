@@ -10,28 +10,44 @@ import {
   ehRecesso,
   anosSemFeriadoNacional,
   janelaDoCalendario,
-  feriadosForenses,
   feriadosNacionais,
   montarNaoUteis,
-  normalizarUf,
+  anosSemCoberturaForense,
+  normalizarTribunal,
   pascoa,
   proximoDiaUtil,
   proximoDiaUtilEstrito,
   somarDiasUteis,
-  type FeriadoCalculado,
+  type FeriadoDoCalendario,
 } from './prazo';
 
 const VAZIO: ReadonlySet<string> = new Set();
 const ANOS = [2026, 2027, 2028, 2029];
 
-/** Linhas no formato da semente da 007, para MG, de 2026 a 2029: nacionais e forenses a confirmar. */
-const LINHAS_MG: FeriadoCalculado[] = ANOS.flatMap((ano) => [...feriadosNacionais(ano), ...feriadosForenses(ano, 'MG')]);
+/**
+ * Calendário forense FICTÍCIO e denso, só para exercitar a mecânica do motor
+ * em vários anos: Carnaval (inclusive em fevereiro bissexto), Quinta e Sexta
+ * Santa, Corpus Christi, 08/12 e fórum fechado de 20/12 a 06/01, com a virada
+ * de ano. Não é dado de tribunal; o calendário real é o da migration 008.
+ */
+function forenseFicticio(ano: number): FeriadoDoCalendario[] {
+  const domingoDePascoa = pascoa(ano);
+  const doAno = (mesDia: string) => `${ano}-${mesDia}`;
+  const datas = [
+    somarDias(domingoDePascoa, -48), somarDias(domingoDePascoa, -47), somarDias(domingoDePascoa, -3),
+    somarDias(domingoDePascoa, -2), somarDias(domingoDePascoa, 60), doAno('12-08'),
+    ...[1, 2, 3, 4, 5, 6].map((dia) => doAno(`01-0${dia}`)),
+    ...Array.from({ length: 12 }, (_, i) => doAno(`12-${20 + i}`)),
+  ];
+  return datas.map((data) => ({ data, abrangencia: 'forense', tribunal: 'TJMG', confirmado: true }));
+}
 
-/** O calendário real do v1: só o confirmado, que são os nacionais por lei federal. */
-const CONFIRMADOS: ReadonlySet<string> = montarNaoUteis(LINHAS_MG, 'MG');
+/** Só os nacionais por lei federal, de 2026 a 2029. */
+const CONFIRMADOS: ReadonlySet<string> = montarNaoUteis(ANOS.flatMap((ano) => feriadosNacionais(ano)), 'TJMG');
 
-/** Simula a advogada confirmando todo o calendário forense de MG. */
-const MG_TUDO_CONFIRMADO: ReadonlySet<string> = montarNaoUteis(LINHAS_MG.map((f) => ({ ...f, confirmado: true })), 'MG');
+/** Os nacionais e o forense fictício, de 2026 a 2029. */
+const COM_FORENSE_FICTICIO: ReadonlySet<string> = montarNaoUteis(
+  ANOS.flatMap((ano) => [...feriadosNacionais(ano), ...forenseFicticio(ano)]), 'TJMG');
 
 describe('diaDaSemana', () => {
   it.each([
@@ -65,11 +81,11 @@ describe('ehDiaUtil', () => {
     { data: '2026-12-20', naoUteis: VAZIO, esperado: false, caso: 'domingo' },
     { data: '2026-12-25', naoUteis: CONFIRMADOS, esperado: false, caso: 'Natal' },
     { data: '2028-02-29', naoUteis: CONFIRMADOS, esperado: true, caso: '29 de fevereiro que é Carnaval não confirmado' },
-    { data: '2028-02-29', naoUteis: MG_TUDO_CONFIRMADO, esperado: false, caso: '29 de fevereiro que é Carnaval confirmado' },
+    { data: '2028-02-29', naoUteis: COM_FORENSE_FICTICIO, esperado: false, caso: '29 de fevereiro que é Carnaval confirmado' },
     { data: '2026-12-21', naoUteis: CONFIRMADOS, esperado: true, caso: 'fórum fechado ainda não confirmado' },
-    { data: '2026-12-21', naoUteis: MG_TUDO_CONFIRMADO, esperado: false, caso: 'fórum fechado confirmado' },
+    { data: '2026-12-21', naoUteis: COM_FORENSE_FICTICIO, esperado: false, caso: 'fórum fechado confirmado' },
     // A suspensão do art. 220 não fecha o fórum: de 07/01 a 20/01 há expediente.
-    { data: '2027-01-15', naoUteis: MG_TUDO_CONFIRMADO, esperado: true, caso: 'dia suspenso com expediente' },
+    { data: '2027-01-15', naoUteis: COM_FORENSE_FICTICIO, esperado: true, caso: 'dia suspenso com expediente' },
   ])('$data: $caso', ({ data, naoUteis, esperado }) => {
     // Arrange: dados vêm da tabela
 
@@ -90,11 +106,11 @@ describe('proximoDiaUtil e proximoDiaUtilEstrito', () => {
     { data: '2026-12-15', naoUteis: VAZIO, proximo: '2026-12-15', estrito: '2026-12-16', caso: 'dia útil' },
     { data: '2026-12-18', naoUteis: VAZIO, proximo: '2026-12-18', estrito: '2026-12-21', caso: 'sexta pula o fim de semana' },
     { data: '2026-12-19', naoUteis: VAZIO, proximo: '2026-12-21', estrito: '2026-12-21', caso: 'sábado' },
-    { data: '2026-12-18', naoUteis: MG_TUDO_CONFIRMADO, proximo: '2026-12-18', estrito: '2027-01-07', caso: 'sexta antes do fórum fechado confirmado' },
-    { data: '2028-12-29', naoUteis: MG_TUDO_CONFIRMADO, proximo: '2029-01-08', estrito: '2029-01-08', caso: 'fórum fechado até 06/01, com 07/01 num domingo' },
+    { data: '2026-12-18', naoUteis: COM_FORENSE_FICTICIO, proximo: '2026-12-18', estrito: '2027-01-07', caso: 'sexta antes do fórum fechado confirmado' },
+    { data: '2028-12-29', naoUteis: COM_FORENSE_FICTICIO, proximo: '2029-01-08', estrito: '2029-01-08', caso: 'fórum fechado até 06/01, com 07/01 num domingo' },
     { data: '2026-12-31', naoUteis: CONFIRMADOS, proximo: '2026-12-31', estrito: '2027-01-04', caso: 'virada de ano com 1º de janeiro numa sexta' },
-    { data: '2026-04-01', naoUteis: MG_TUDO_CONFIRMADO, proximo: '2026-04-01', estrito: '2026-04-06', caso: 'quarta antes da Quinta e da Sexta-feira Santa' },
-    { data: '2028-02-25', naoUteis: MG_TUDO_CONFIRMADO, proximo: '2028-02-25', estrito: '2028-03-01', caso: 'Carnaval em 28 e 29 de fevereiro' },
+    { data: '2026-04-01', naoUteis: COM_FORENSE_FICTICIO, proximo: '2026-04-01', estrito: '2026-04-06', caso: 'quarta antes da Quinta e da Sexta-feira Santa' },
+    { data: '2028-02-25', naoUteis: COM_FORENSE_FICTICIO, proximo: '2028-02-25', estrito: '2028-03-01', caso: 'Carnaval em 28 e 29 de fevereiro' },
     { data: '2026-02-28', naoUteis: VAZIO, proximo: '2026-03-02', estrito: '2026-03-02', caso: 'virada de fevereiro comum num sábado' },
   ])('$data: $caso', ({ data, naoUteis, proximo, estrito }) => {
     // Arrange: dados vêm da tabela
@@ -116,9 +132,9 @@ describe('somarDiasUteis', () => {
     { inicio: '2026-12-21', n: 5, naoUteis: VAZIO, esperado: '2026-12-28', caso: 'semana cheia' },
     { inicio: '2026-12-21', n: 5, naoUteis: CONFIRMADOS, esperado: '2026-12-29', caso: 'pula o Natal' },
     { inicio: '2026-12-30', n: 2, naoUteis: CONFIRMADOS, esperado: '2027-01-04', caso: 'virada de ano' },
-    { inicio: '2026-12-07', n: 1, naoUteis: MG_TUDO_CONFIRMADO, esperado: '2026-12-09', caso: 'pula o Dia da Justiça confirmado' },
+    { inicio: '2026-12-07', n: 1, naoUteis: COM_FORENSE_FICTICIO, esperado: '2026-12-09', caso: 'pula o Dia da Justiça confirmado' },
     { inicio: '2026-12-07', n: 1, naoUteis: CONFIRMADOS, esperado: '2026-12-08', caso: 'Dia da Justiça não confirmado conta' },
-    { inicio: '2028-02-25', n: 1, naoUteis: MG_TUDO_CONFIRMADO, esperado: '2028-03-01', caso: 'Carnaval na virada de fevereiro bissexto' },
+    { inicio: '2028-02-25', n: 1, naoUteis: COM_FORENSE_FICTICIO, esperado: '2028-03-01', caso: 'Carnaval na virada de fevereiro bissexto' },
     { inicio: '2028-02-28', n: 1, naoUteis: VAZIO, esperado: '2028-02-29', caso: 'passa pelo 29 de fevereiro' },
   ])('$inicio + $n: $caso', ({ inicio, n, naoUteis, esperado }) => {
     // Arrange: dados vêm da tabela
@@ -198,170 +214,93 @@ describe('feriadosNacionais', () => {
   });
 });
 
-describe('feriadosForenses', () => {
-  const de2026 = feriadosForenses(2026, 'MG');
-
-  it('todos rotulados com a UF, forenses e a confirmar, em ordem de data', () => {
-    // Arrange: calendário forense de MG em 2026
-
-    // Act
-    const datas = de2026.map((f) => f.data);
-
-    // Assert
-    expect(de2026.every((f) => f.abrangencia === 'forense' && f.uf === 'MG' && !f.confirmado && f.fonte)).toBe(true);
-    expect(datas).toEqual([...datas].sort());
-    expect(new Set(datas).size).toBe(datas.length);
-  });
-
-  it.each([
-    { data: '2026-02-16', descricao: 'Carnaval, segunda-feira' },
-    { data: '2026-02-17', descricao: 'Carnaval, terça-feira' },
-    { data: '2026-04-02', descricao: 'Quinta-feira Santa' },
-    { data: '2026-04-03', descricao: 'Sexta-feira Santa' },
-    { data: '2026-06-04', descricao: 'Corpus Christi' },
-    { data: '2026-12-08', descricao: 'Dia da Justiça' },
-  ])('$descricao em $data', ({ data, descricao }) => {
-    expect(de2026.find((f) => f.data === data)?.descricao).toBe(descricao);
-  });
-
-  it('fórum fechado de 01/01 a 06/01 e de 20/12 a 31/12', () => {
-    // Arrange: calendário forense de MG em 2026
-
-    // Act
-    const fechado = de2026.filter((f) => f.descricao === 'Fórum fechado de fim de ano').map((f) => f.data);
-
-    // Assert
-    expect(fechado).toEqual([
-      '2026-01-01', '2026-01-02', '2026-01-03', '2026-01-04', '2026-01-05', '2026-01-06',
-      '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25',
-      '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31',
-    ]);
-  });
-
-  it('Quarta-feira de Cinzas fica fora: expediente reduzido não é modelado', () => {
-    // Arrange: Cinzas de 2026 é 18/02 e de 2028 é 01/03
-
-    // Act
-    const datas = [...de2026, ...feriadosForenses(2028, 'MG')].map((f) => f.data);
-
-    // Assert
-    expect(datas).not.toContain('2026-02-18');
-    expect(datas).not.toContain('2028-03-01');
-    expect([...de2026, ...feriadosForenses(2028, 'MG')].some((f) => /cinzas/i.test(f.descricao))).toBe(false);
-  });
-
-  it('cada dia cita só a própria fonte: Corpus Christi não vem da Lei 5.010/1966', () => {
-    // Arrange
-    const fonteDe = (descricao: string) => de2026.find((f) => f.descricao === descricao)?.fonte ?? '';
-
-    // Act
-    const corpus = fonteDe('Corpus Christi');
-
-    // Assert
-    expect(corpus).not.toContain('5.010');
-    expect(corpus).toContain('9.093');
-    expect(fonteDe('Carnaval, segunda-feira')).toContain('art. 62, III');
-    expect(fonteDe('Quinta-feira Santa')).toContain('art. 62, II');
-    expect(fonteDe('Dia da Justiça')).toContain('art. 62, IV');
-  });
-
-  it('2028: Carnaval em 28 e 29 de fevereiro', () => {
-    // Arrange
-    const ano = 2028;
-
-    // Act
-    const carnaval = feriadosForenses(ano, 'MG').filter((f) => f.descricao.startsWith('Carnaval')).map((f) => f.data);
-
-    // Assert
-    expect(carnaval).toEqual(['2028-02-28', '2028-02-29']);
-  });
-
-  it.each(['mg', 'MGX', '', 'M1'])('rejeita uf %j com RangeError', (uf) => {
-    expect(() => feriadosForenses(2026, uf)).toThrow(RangeError);
-  });
-});
-
 describe('montarNaoUteis', () => {
-  const linha = (data: string, abrangencia: string, uf: string | null, confirmado: boolean) =>
-    ({ data, abrangencia, uf, confirmado });
+  const linha = (data: string, abrangencia: string, tribunal: string | null, confirmado: boolean) =>
+    ({ data, abrangencia, tribunal, confirmado });
 
   it('só entra feriado confirmado', () => {
     // Arrange
     const feriados = [
       linha('2026-12-25', 'nacional', null, true),
-      linha('2026-12-08', 'forense', 'MG', false),
+      linha('2026-12-08', 'forense', 'TJMG', false),
     ];
 
     // Act
-    const naoUteis = montarNaoUteis(feriados, 'MG');
+    const naoUteis = montarNaoUteis(feriados, 'TJMG');
 
     // Assert
     expect([...naoUteis]).toEqual(['2026-12-25']);
   });
 
-  it('forense e estadual só valem para a própria UF; nacional vale para todas', () => {
-    // Arrange
+  it('o forense só vale para o próprio tribunal; o nacional vale para todos', () => {
+    // Arrange: Corpus Christi fecha o TRF6 e não o TJMG; Cinzas fecha os dois
     const feriados = [
       linha('2026-12-25', 'nacional', null, true),
-      linha('2026-12-08', 'forense', 'MG', true),
-      linha('2026-07-09', 'estadual', 'SP', true),
+      linha('2026-02-18', 'forense', 'TJMG', true),
+      linha('2026-02-18', 'forense', 'TRF6', true),
+      linha('2026-06-04', 'forense', 'TRF6', true),
     ];
 
     // Act
-    const deMG = montarNaoUteis(feriados, 'MG');
-    const deSP = montarNaoUteis(feriados, 'SP');
+    const doTjmg = montarNaoUteis(feriados, 'TJMG');
+    const doTrf6 = montarNaoUteis(feriados, 'TRF6');
 
     // Assert
-    expect([...deMG].sort()).toEqual(['2026-12-08', '2026-12-25']);
-    expect([...deSP].sort()).toEqual(['2026-07-09', '2026-12-25']);
+    expect([...doTjmg].sort()).toEqual(['2026-02-18', '2026-12-25']);
+    expect([...doTrf6].sort()).toEqual(['2026-02-18', '2026-06-04', '2026-12-25']);
   });
 
-  it('com a semente de MG, só os nacionais por lei entram enquanto nada for confirmado', () => {
-    // Arrange: linhas como a 007 grava
+  it('tribunal fora do calendário (null) conta só com o nacional', () => {
+    // Arrange
+    const feriados = [linha('2026-12-25', 'nacional', null, true), linha('2026-02-18', 'forense', 'TJMG', true)];
 
     // Act
-    const naoUteis = CONFIRMADOS;
+    const naoUteis = montarNaoUteis(feriados, null);
 
     // Assert
-    expect(naoUteis.size).toBe(ANOS.length * 9);
-    expect(naoUteis.has('2026-12-25')).toBe(true);
-    expect(naoUteis.has('2026-12-08')).toBe(false);
-    expect(naoUteis.has('2026-04-03')).toBe(false); // Sexta-feira Santa, a confirmar
+    expect([...naoUteis]).toEqual(['2026-12-25']);
+  });
+
+  it('estadual não entra: o calendário é nacional mais o forense do tribunal', () => {
+    // Arrange: a tabela aceita estadual, mas nenhum tem tribunal
+    const feriados = [linha('2026-12-25', 'nacional', null, true), linha('2026-07-09', 'estadual', null, true)];
+
+    // Act
+    const naoUteis = montarNaoUteis(feriados, 'TJMG');
+
+    // Assert
+    expect([...naoUteis]).toEqual(['2026-12-25']);
   });
 
   it('sem linhas, conjunto vazio', () => {
-    expect(montarNaoUteis([], 'MG').size).toBe(0);
-  });
-
-  it.each(['mg', 'MGX', ''])('rejeita uf %j com RangeError', (uf) => {
-    expect(() => montarNaoUteis([], uf)).toThrow(RangeError);
+    expect(montarNaoUteis([], 'TJMG').size).toBe(0);
+    expect(montarNaoUteis([], null).size).toBe(0);
   });
 });
 
 describe('semente da migration 007', () => {
-  it('bate exatamente com feriadosNacionais e feriadosForenses de MG, de 2026 a 2031', () => {
-    // Arrange: as linhas do INSERT da 007, uma tupla por linha
+  it('os nacionais batem exatamente com feriadosNacionais, de 2026 a 2031', () => {
+    // Arrange: as linhas nacionais do INSERT da 007. O forense dela era palpite
+    // por UF e a 008 o apaga; não é mais conferido aqui.
     const sql = readFileSync(path.join(__dirname, '../../../database/007_prazos.sql'), 'utf8');
     const valores = sql.slice(sql.indexOf('INSERT INTO public.feriado'), sql.indexOf('ON CONFLICT ON CONSTRAINT'));
-    const tuplas = valores.split('\n').filter((l) => /^\s*\(/.test(l));
-    const linha = /^\s*\('(\d{4}-\d{2}-\d{2})', '(\w+)', (NULL|'[A-Z]{2}'), '([^']*)', (true|false)\),?$/gm;
-    const daSemente = [...valores.matchAll(linha)]
-      .map(([, data, abrangencia, uf, descricao, confirmado]) =>
-        [data, abrangencia, uf === 'NULL' ? null : uf.slice(1, -1), descricao, confirmado === 'true'].join('|'))
-      .sort();
+    const tuplas = valores.split('\n').filter((l) => /^\s*\('[^']*', 'nacional'/.test(l));
+    const linha = /^\s*\('(\d{4}-\d{2}-\d{2})', 'nacional', NULL, '([^']*)', true\),?$/gm;
+    const daSemente = [...valores.matchAll(linha)].map(([, data, descricao]) => `${data}|${descricao}`).sort();
 
     // Act
     const dasFuncoes = [2026, 2027, 2028, 2029, 2030, 2031]
-      .flatMap((ano) => [...feriadosNacionais(ano), ...feriadosForenses(ano, 'MG')])
-      .map((f) => [f.data, f.abrangencia, f.uf, f.descricao, f.confirmado].join('|'))
+      .flatMap((ano) => feriadosNacionais(ano))
+      .map((f) => `${f.data}|${f.descricao}`)
       .sort();
 
-    // Assert: toda tupla do INSERT casou, para uma linha malformada não passar batida
+    // Assert: toda tupla nacional do INSERT casou, para uma linha malformada não passar batida
     expect(daSemente).toHaveLength(tuplas.length);
-    expect(daSemente).toHaveLength(198);
+    expect(daSemente).toHaveLength(54);
     expect(daSemente).toEqual(dasFuncoes);
   });
 });
+
 
 describe('ehRecesso, a suspensão do art. 220', () => {
   it.each([
@@ -453,28 +392,18 @@ describe('calcularPrazo: regras isoladas', () => {
 
     // Act
     const soConfirmados = calcularPrazo('2026-02-13', 5, 'uteis', CONFIRMADOS);
-    const carnavalConfirmado = calcularPrazo('2026-02-13', 5, 'uteis', MG_TUDO_CONFIRMADO);
+    const carnavalConfirmado = calcularPrazo('2026-02-13', 5, 'uteis', COM_FORENSE_FICTICIO);
 
     // Assert
     expect(soConfirmados).toEqual({ dataPublicacao: '2026-02-16', dataInicio: '2026-02-17', dataVencimento: '2026-02-23' });
     expect(carnavalConfirmado).toEqual({ dataPublicacao: '2026-02-18', dataInicio: '2026-02-19', dataVencimento: '2026-02-25' });
   });
 
-  it('Quarta-feira de Cinzas conta como dia útil no meio da contagem', () => {
-    // Arrange: início em 2026-02-12; Carnaval confirmado em 16 e 17/02; Cinzas em 18/02
-
-    // Act
-    const prazo = calcularPrazo('2026-02-10', 5, 'uteis', MG_TUDO_CONFIRMADO);
-
-    // Assert: 12, 13, 18, 19, 20. Com Cinzas fechada, venceria em 23/02, um dia útil depois.
-    expect(prazo).toEqual({ dataPublicacao: '2026-02-11', dataInicio: '2026-02-12', dataVencimento: '2026-02-20' });
-  });
-
   it('fórum fechado confirmado adia a publicação para o primeiro dia útil a partir de 07/01', () => {
     // Arrange: disponibilização na segunda 2026-12-21
 
     // Act
-    const confirmado = calcularPrazo('2026-12-21', 5, 'uteis', MG_TUDO_CONFIRMADO);
+    const confirmado = calcularPrazo('2026-12-21', 5, 'uteis', COM_FORENSE_FICTICIO);
     const naoConfirmado = calcularPrazo('2026-12-21', 5, 'uteis', CONFIRMADOS);
 
     // Assert: a publicação muda; início e vencimento não, por causa da suspensão do art. 220
@@ -486,7 +415,7 @@ describe('calcularPrazo: regras isoladas', () => {
     // Arrange: disponibilização em 2028-12-29; 07/01/2029 é domingo
 
     // Act
-    const prazo = calcularPrazo('2028-12-29', 5, 'uteis', MG_TUDO_CONFIRMADO);
+    const prazo = calcularPrazo('2028-12-29', 5, 'uteis', COM_FORENSE_FICTICIO);
 
     // Assert: 21/01/2029 também é domingo, e o início vai para 22/01
     expect(prazo).toEqual({ dataPublicacao: '2029-01-08', dataInicio: '2029-01-22', dataVencimento: '2029-01-26' });
@@ -496,7 +425,7 @@ describe('calcularPrazo: regras isoladas', () => {
     // Arrange: 2027-01-15 é sexta, suspenso, com o fórum aberto
 
     // Act
-    const prazo = calcularPrazo('2027-01-15', 1, 'uteis', MG_TUDO_CONFIRMADO);
+    const prazo = calcularPrazo('2027-01-15', 1, 'uteis', COM_FORENSE_FICTICIO);
 
     // Assert
     expect(prazo).toEqual({ dataPublicacao: '2027-01-18', dataInicio: '2027-01-21', dataVencimento: '2027-01-21' });
@@ -528,7 +457,7 @@ describe('calcularPrazo: regras isoladas', () => {
     // Arrange: publicação em 2026-12-04, início em 07/12
 
     // Act
-    const confirmado = calcularPrazo('2026-12-03', 3, 'uteis', MG_TUDO_CONFIRMADO);
+    const confirmado = calcularPrazo('2026-12-03', 3, 'uteis', COM_FORENSE_FICTICIO);
     const naoConfirmado = calcularPrazo('2026-12-03', 3, 'uteis', CONFIRMADOS);
 
     // Assert
@@ -540,7 +469,7 @@ describe('calcularPrazo: regras isoladas', () => {
     // Arrange: 2026-06-02 é terça; Corpus Christi confirmado em 04/06
 
     // Act
-    const prazo = calcularPrazo('2026-06-02', 1, 'uteis', MG_TUDO_CONFIRMADO);
+    const prazo = calcularPrazo('2026-06-02', 1, 'uteis', COM_FORENSE_FICTICIO);
 
     // Assert
     expect(prazo).toEqual({ dataPublicacao: '2026-06-03', dataInicio: '2026-06-05', dataVencimento: '2026-06-05' });
@@ -560,7 +489,7 @@ describe('calcularPrazo: regras isoladas', () => {
     // Arrange: início em 2026-12-02; 7 dias corridos terminam em 08/12, Dia da Justiça
 
     // Act
-    const confirmado = calcularPrazo('2026-11-30', 7, 'corridos', MG_TUDO_CONFIRMADO);
+    const confirmado = calcularPrazo('2026-11-30', 7, 'corridos', COM_FORENSE_FICTICIO);
     const naoConfirmado = calcularPrazo('2026-11-30', 7, 'corridos', CONFIRMADOS);
 
     // Assert
@@ -631,10 +560,7 @@ describe('janelaDoCalendario', () => {
   it('o vencimento cai dentro da janela mesmo com todo o calendário de MG confirmado', () => {
     // Arrange: pior caso, com o forense confirmado, de 2026 a 2045, para cobrir até o teto
     const anos = Array.from({ length: 20 }, (_, i) => 2026 + i);
-    const naoUteis = montarNaoUteis(
-      anos.flatMap((ano) => [...feriadosNacionais(ano), ...feriadosForenses(ano, 'MG')]).map((f) => ({ ...f, confirmado: true })),
-      'MG',
-    );
+    const naoUteis = montarNaoUteis(anos.flatMap((ano) => [...feriadosNacionais(ano), ...forenseFicticio(ano)]), 'TJMG');
     const disponibilizacoes = Array.from({ length: 53 }, (_, i) => somarDias('2026-01-02', i * 7)) // sextas de 2026
       .concat(['2026-12-18', '2026-12-19', '2026-12-31', '2027-01-06', '2027-01-20']);
     const prazos = [1, 2, 5, 15, 30, 60, 100, 365, 1000, DIAS_MAXIMOS];
@@ -681,9 +607,9 @@ describe('anosSemFeriadoNacional', () => {
   });
 
   it('forense ou nacional não confirmado não conta como ano cadastrado', () => {
-    // Arrange: 2026 só com forense de MG, 2027 com nacionais não confirmados
+    // Arrange: 2026 só com o forense confirmado da 008, 2027 com nacionais não confirmados
     const feriados = [
-      ...feriadosForenses(2026, 'MG').map((f) => ({ ...f, confirmado: true })),
+      ...sementeDa008(),
       ...feriadosNacionais(2027).map((f) => ({ ...f, confirmado: false })),
     ];
 
@@ -709,7 +635,7 @@ describe('anosSemFeriadoNacional', () => {
     // Arrange: a janela com folga já toca 2032, mas o vencimento fica em 2031
     const semente = nacionaisDe(2026, 2027, 2028, 2029, 2030, 2031);
     const janela = janelaDoCalendario('2031-10-06', 15);
-    const { dataVencimento } = calcularPrazo('2031-10-06', 15, 'uteis', montarNaoUteis(semente, 'MG'));
+    const { dataVencimento } = calcularPrazo('2031-10-06', 15, 'uteis', montarNaoUteis(semente, 'TJMG'));
 
     // Act
     const faltando = anosSemFeriadoNacional({ inicio: '2031-10-06', fim: dataVencimento }, semente);
@@ -725,34 +651,143 @@ describe('anosSemFeriadoNacional', () => {
   });
 });
 
-describe('normalizarUf', () => {
-  it.each([
-    { uf: 'MG', esperado: 'MG' },
-    { uf: 'mg', esperado: 'MG' },
-    { uf: ' Sp ', esperado: 'SP' },
-    { uf: 'MGX', esperado: null },
-    { uf: 'XX', esperado: null },
-    { uf: 'BR', esperado: null },
-    { uf: 'df', esperado: 'DF' },
-    { uf: 'M', esperado: null },
-    { uf: 'M1', esperado: null },
-    { uf: '', esperado: null },
-    { uf: null, esperado: null },
-    { uf: undefined, esperado: null },
-    { uf: 'M G', esperado: null },
-  ])('$uf -> $esperado', ({ uf, esperado }) => {
-    expect(normalizarUf(uf)).toBe(esperado);
+// ── Calendário forense por tribunal (migration 008) ──────────────────────────
+
+/** As linhas de forense do INSERT da 008, lidas do próprio arquivo. */
+function sementeDa008(): FeriadoDoCalendario[] {
+  const sql = readFileSync(path.join(__dirname, '../../../database/008_calendario_forense.sql'), 'utf8');
+  const valores = sql.slice(sql.indexOf('INSERT INTO public.feriado'), sql.indexOf('ON CONFLICT ON CONSTRAINT feriado_'));
+  const tuplas = valores.split('\n').filter((l) => /^\s*\(/.test(l));
+  const linha = /^\s*\('(\d{4}-\d{2}-\d{2})', 'forense', 'MG', '(TJMG|TRF6)', '[^']*', true, '[^']+'\),?$/gm;
+  const linhas = [...valores.matchAll(linha)].map(([, data, tribunal]) => ({ data, abrangencia: 'forense', tribunal, confirmado: true }));
+  // Toda tupla do INSERT casou, para uma linha malformada não passar batida.
+  expect(linhas).toHaveLength(tuplas.length);
+  return linhas;
+}
+
+describe('semente da migration 008', () => {
+  // As datas de 2026 do pedido, conferidas nas portarias; aqui, o oráculo.
+  const TJMG = ['01-02', '01-05', '01-06', '02-16', '02-17', '02-18', '04-01', '04-02', '04-03', '04-20', '10-30',
+    '12-07', '12-08', '12-20', '12-21', '12-22', '12-23', '12-24', '12-28', '12-29', '12-30', '12-31'];
+  const TRF6 = ['01-02', '01-05', '01-06', '02-16', '02-17', '02-18', '04-01', '04-02', '04-03', '04-20', '06-04', '06-05',
+    '08-10', '08-11', '10-30', '12-07', '12-08', '12-20', '12-21', '12-22', '12-23', '12-24', '12-28', '12-29', '12-30', '12-31'];
+  const datasDe = (tribunal: string) => sementeDa008().filter((f) => f.tribunal === tribunal).map((f) => f.data.slice(5)).sort();
+
+  it('o TJMG tem exatamente as datas da Portaria Conjunta 1.798/PR/2026', () => {
+    expect(datasDe('TJMG')).toEqual(TJMG);
   });
 
-  it('aceita as 27 UFs', () => {
-    // Arrange
-    const ufs = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
-      'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+  it('o TRF6 tem exatamente as datas da Portaria PRESI 1/2026', () => {
+    expect(datasDe('TRF6')).toEqual(TRF6);
+  });
 
+  it('só 2026, e sem os dias de comarca ou subseção', () => {
+    const semente = sementeDa008();
+    expect(semente.every((f) => f.data.startsWith('2026-'))).toBe(true);
+    const tjmg = new Set(datasDe('TJMG'));
+    const trf6 = new Set(datasDe('TRF6'));
+    expect(tjmg.has('06-04')).toBe(false); // Corpus Christi no TJMG é de comarca
+    expect(tjmg.has('08-15') || trf6.has('08-15')).toBe(false);
+    expect(trf6.has('02-13')).toBe(false);
+    expect(tjmg.has('01-07')).toBe(false); // não confirmado como suspensão; já cai no art. 220
+  });
+});
+
+describe('prazo com o calendário do tribunal (semente da 008)', () => {
+  const linhas: FeriadoDoCalendario[] = [...feriadosNacionais(2026), ...feriadosNacionais(2027), ...sementeDa008()];
+  const doTjmg = montarNaoUteis(linhas, 'TJMG');
+  const doTrf6 = montarNaoUteis(linhas, 'TRF6');
+
+  it.each([
+    { disponibilizacao: '2026-06-01', tjmg: '2026-06-09', trf6: '2026-06-11', caso: 'Corpus Christi (04/06) e 05/06 fecham só o TRF6' },
+    { disponibilizacao: '2026-08-05', tjmg: '2026-08-13', trf6: '2026-08-17', caso: '10/08 e 11/08 fecham só o TRF6' },
+  ])('5 dias úteis: $caso', ({ disponibilizacao, tjmg, trf6 }) => {
     // Act
-    const normalizadas = ufs.map((uf) => normalizarUf(uf.toLowerCase()));
+    const noTjmg = calcularPrazo(disponibilizacao, 5, 'uteis', doTjmg);
+    const noTrf6 = calcularPrazo(disponibilizacao, 5, 'uteis', doTrf6);
 
     // Assert
-    expect(normalizadas).toEqual(ufs);
+    expect(noTjmg.dataVencimento).toBe(tjmg);
+    expect(noTrf6.dataVencimento).toBe(trf6);
+  });
+
+  it('a Quarta-feira de Cinzas (18/02) fecha os dois: mesmo vencimento', () => {
+    // Arrange: início em 12/02; Carnaval 16 e 17/02 e Cinzas 18/02 fechados nos dois
+    // Act
+    const noTjmg = calcularPrazo('2026-02-10', 5, 'uteis', doTjmg);
+    const noTrf6 = calcularPrazo('2026-02-10', 5, 'uteis', doTrf6);
+    const soNacional = calcularPrazo('2026-02-10', 5, 'uteis', montarNaoUteis(linhas, null));
+
+    // Assert: 12, 13, 19, 20, 23. Só com o nacional, 16, 17 e 18 contariam.
+    expect(noTjmg.dataVencimento).toBe('2026-02-23');
+    expect(noTrf6.dataVencimento).toBe('2026-02-23');
+    expect(soNacional.dataVencimento).toBe('2026-02-18');
+  });
+
+  it('lado seguro: tirar qualquer dia forense do calendário nunca atrasa o vencimento', () => {
+    // Arrange: cada disponibilização de 2026, de 3 em 3 dias, com prazos curtos e longos
+    const violacoes: string[] = [];
+    for (const tribunal of ['TJMG', 'TRF6']) {
+      const completo = montarNaoUteis(linhas, tribunal);
+      const forenses = sementeDa008().filter((f) => f.tribunal === tribunal);
+      for (let d = '2026-01-01'; d <= '2026-12-31'; d = somarDias(d, 3)) {
+        for (const dias of [1, 5, 15]) {
+          for (const tipo of ['uteis', 'corridos'] as const) {
+            const base = calcularPrazo(d, dias, tipo, completo).dataVencimento;
+            for (const omitido of forenses) {
+              // Act: o mesmo prazo com um dia forense a menos
+              const semUm = new Set(completo);
+              semUm.delete(omitido.data);
+              const venc = calcularPrazo(d, dias, tipo, semUm).dataVencimento;
+              if (venc > base) violacoes.push(`${tribunal} ${d} ${dias} ${tipo} sem ${omitido.data}: ${venc} > ${base}`);
+            }
+          }
+        }
+      }
+    }
+
+    // Assert
+    expect(violacoes).toEqual([]);
+  });
+});
+
+describe('anosSemCoberturaForense', () => {
+  const cobertura = [{ tribunal: 'TJMG', ano: 2026 }, { tribunal: 'TRF6', ano: 2026 }];
+
+  it('prazo todo em ano coberto: nenhum ano faltando', () => {
+    expect(anosSemCoberturaForense({ inicio: '2026-03-02', fim: '2026-03-20' }, 'TJMG', cobertura)).toEqual([]);
+  });
+
+  it('prazo que encosta em 2027: aponta 2027', () => {
+    expect(anosSemCoberturaForense({ inicio: '2026-12-11', fim: '2027-02-04' }, 'TJMG', cobertura)).toEqual([2027]);
+  });
+
+  it('a cobertura de outro tribunal não vale', () => {
+    expect(anosSemCoberturaForense({ inicio: '2026-03-02', fim: '2026-03-20' }, 'TRT3', cobertura)).toEqual([2026]);
+  });
+
+  it('tribunal fora do calendário (null): todos os anos do intervalo', () => {
+    expect(anosSemCoberturaForense({ inicio: '2026-12-11', fim: '2027-02-04' }, null, cobertura)).toEqual([2026, 2027]);
+  });
+
+  it('rejeita intervalo com data inválida', () => {
+    expect(() => anosSemCoberturaForense({ inicio: '2026-02-30', fim: '2026-12-31' }, 'TJMG', [])).toThrow(RangeError);
+  });
+});
+
+describe('normalizarTribunal', () => {
+  it.each([
+    ['TJMG', 'TJMG'], ['tjmg', 'TJMG'], [' TJ-MG ', 'TJMG'], ['TJ MG', 'TJMG'], ['TJ/MG', 'TJMG'], ['TJ.MG', 'TJMG'],
+    ['TRF6', 'TRF6'], ['trf6', 'TRF6'], ['TRF-6', 'TRF6'], ['TRF 6', 'TRF6'],
+  ])('%j vira %j', (sigla, esperado) => {
+    expect(normalizarTribunal(sigla)).toBe(esperado);
+  });
+
+  // Lista conservadora: casar demais aplica o calendário do tribunal errado.
+  it.each([
+    'TRF6A', 'TRF 6a Regiao', 'TRF 6ª Região', 'TRF06', 'TRF6 REGIAO', 'TRF6 SJMG', 'TJMG2', 'TJMGX',
+    'TRT3', 'TJSP', 'TRF1', 'TRF16', 'TRF60', 'STJ', 'TRF', '', '   ', null, undefined,
+  ])('%j fica fora do calendário (null)', (sigla) => {
+    expect(normalizarTribunal(sigla)).toBeNull();
   });
 });

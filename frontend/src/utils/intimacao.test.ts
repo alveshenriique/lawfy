@@ -155,7 +155,7 @@ describe('sanitizarTextoDjen: rebaixa os títulos do DJEN', () => {
 function prazo(data_fim: string, status: StatusPrazo): PrazoDaIntimacao {
   return {
     id: `${data_fim}-${status}`, descricao: null, dias: 15, tipo_contagem: 'uteis',
-    data_inicio: '2026-01-01', data_fim, status, responsavel: null,
+    data_inicio: '2026-01-01', data_fim, status, responsavel: null, calendario_confirmado: false,
   };
 }
 

@@ -8,7 +8,7 @@ import {
 function prazo(extra: Partial<PrazoDaIntimacao> = {}): PrazoDaIntimacao {
   return {
     id: 'p1', descricao: null, dias: 15, tipo_contagem: 'uteis',
-    data_inicio: '2026-12-22', data_fim: '2027-01-29', status: 'aberto', responsavel: null,
+    data_inicio: '2026-12-22', data_fim: '2027-01-29', status: 'aberto', responsavel: null, calendario_confirmado: false,
     ...extra,
   };
 }

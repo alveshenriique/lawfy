@@ -6,8 +6,9 @@ import { respostaDjenOab483MG, respostaJson } from '../fixtures/djen';
 import { adminParaConferencia, adminParaConstraint, adminParaLimpeza, clienteComo, type Sessao } from './helpers';
 import { DESCRICAO_FERIADO_DE_TESTE, MARCADOR, USUARIA_A, USUARIA_B, senhaDeTeste } from './usuarias';
 
-// Migration 007 no banco real do lawfy-test: feriado (dado de referência) e
-// prazo (da dona da OAB da intimação).
+// Migrations 007 e 008 no banco real do lawfy-test: feriado e
+// calendario_cobertura (dado de referência) e prazo (da dona da OAB da
+// intimação).
 //
 // Cada usuária cadastra a própria OAB pelo JWT. As intimações chegam pelo
 // caminho normal: o job de sincronização, com o DJEN trocado por um fetch
@@ -34,7 +35,7 @@ const fetchFalso = (async (entrada: string | URL | Request) => {
   return respostaJson({ status: 'success', message: 'Sucesso', count: items.length, items });
 }) as typeof fetch;
 
-describe('feriados e prazos (migration 007)', () => {
+describe('feriados e prazos (migrations 007 e 008)', () => {
   let a: Sessao;
   let b: Sessao;
   const ids = { oabA: '', oabB: '', intimacaoA: '', intimacaoB: '', prazo: '' };
@@ -81,34 +82,58 @@ describe('feriados e prazos (migration 007)', () => {
     const oabs = [ids.oabA, ids.oabB].filter(Boolean);
     if (oabs.length) await adminParaLimpeza.from('oab_monitorada').delete().in('id', oabs);
     await adminParaLimpeza.from('feriado').delete().eq('descricao', DESCRICAO_FERIADO_DE_TESTE);
+    await adminParaLimpeza.from('calendario_cobertura').delete().eq('fonte', DESCRICAO_FERIADO_DE_TESTE);
   });
 
   // ── Feriado ─────────────────────────────────────────────────────────────────
 
-  it('o calendário lido pela usuária é exatamente o dos feriados nacionais por lei', async () => {
-    // Arrange: os nacionais por lei federal, os únicos confirmados
+  it('o calendário lido pela usuária: os nacionais por lei e o forense oficial de 2026 do TJMG e do TRF6', async () => {
+    // Arrange: os nacionais por lei federal
     const nacionais = [2026, 2027, 2028].flatMap((ano) => feriadosNacionais(ano)).map((f) => f.data).sort();
 
     // Act
-    const { data, error } = await a.db.from('feriado').select('data, abrangencia, uf, confirmado')
+    const { data, error } = await a.db.from('feriado').select('data, abrangencia, tribunal, confirmado')
       .gte('data', '2026-01-01').lte('data', '2028-12-31');
-    const naoUteis = montarNaoUteis(data ?? [], 'MG');
+    const linhas = data ?? [];
+    const forenseDe = (tribunal: string) => linhas.filter((f) => f.abrangencia === 'forense' && f.tribunal === tribunal);
 
-    // Assert
+    // Assert: fora do calendário, só o nacional; o forense é de 2026 e confirmado
     expect(error).toBeNull();
-    expect([...naoUteis].sort()).toEqual(nacionais);
+    expect([...montarNaoUteis(linhas, null)].sort()).toEqual(nacionais);
+    expect(forenseDe('TJMG')).toHaveLength(22);
+    expect(forenseDe('TRF6')).toHaveLength(26);
+    expect(linhas.filter((f) => f.abrangencia === 'forense').every((f) => f.confirmado && f.data.startsWith('2026-'))).toBe(true);
+    // Corpus Christi fecha o TRF6 e não o TJMG; Cinzas fecha os dois
+    expect(montarNaoUteis(linhas, 'TRF6').has('2026-06-04')).toBe(true);
+    expect(montarNaoUteis(linhas, 'TJMG').has('2026-06-04')).toBe(false);
+    expect(montarNaoUteis(linhas, 'TJMG').has('2026-02-18') && montarNaoUteis(linhas, 'TRF6').has('2026-02-18')).toBe(true);
   });
 
-  it('nenhum feriado não nacional está confirmado', async () => {
-    // Arrange: forense e estadual só contam depois de a advogada confirmar
-
+  it('não sobra forense a confirmar sem tribunal, o palpite por UF da 007', async () => {
     // Act
-    const { data, error } = await a.db.from('feriado').select('data, abrangencia, uf')
-      .neq('abrangencia', 'nacional').eq('confirmado', true);
+    const { data, error } = await a.db.from('feriado').select('data, tribunal, confirmado')
+      .eq('abrangencia', 'forense').or('tribunal.is.null,confirmado.eq.false');
 
     // Assert
     expect(error).toBeNull();
     expect(data).toEqual([]);
+  });
+
+  it('a cobertura do calendário tem 2026 do TJMG e do TRF6, e a usuária não a altera', async () => {
+    // Act
+    const leitura = await a.db.from('calendario_cobertura').select('tribunal, ano').order('tribunal');
+    const insercao = await a.db.from('calendario_cobertura').insert([{ tribunal: 'TRT3', ano: 2026, fonte: DESCRICAO_FERIADO_DE_TESTE }]);
+    const alteracao = await a.db.from('calendario_cobertura').update({ ano: 2027 }).eq('tribunal', 'TJMG').select();
+    const exclusao = await a.db.from('calendario_cobertura').delete().eq('tribunal', 'TRF6').select();
+
+    // Assert: sem política de escrita; o admin relê que nada mudou
+    expect(leitura.error).toBeNull();
+    expect(leitura.data).toEqual([{ tribunal: 'TJMG', ano: 2026 }, { tribunal: 'TRF6', ano: 2026 }]);
+    expect(insercao.error).toMatchObject(recusaDoRls('calendario_cobertura'));
+    expect(alteracao).toMatchObject({ error: null, data: [] });
+    expect(exclusao).toMatchObject({ error: null, data: [] });
+    const { data: real } = await adminParaConferencia.from('calendario_cobertura').select('tribunal, ano').order('tribunal');
+    expect(real).toEqual([{ tribunal: 'TJMG', ano: 2026 }, { tribunal: 'TRF6', ano: 2026 }]);
   });
 
   it('a usuária não grava, não altera e não apaga feriado', async () => {
@@ -117,7 +142,7 @@ describe('feriados e prazos (migration 007)', () => {
 
     // Act
     const insercao = await a.db.from('feriado')
-      .insert([{ data: '2030-07-15', abrangencia: 'forense', uf: 'MG', descricao: DESCRICAO_FERIADO_DE_TESTE }]);
+      .insert([{ data: '2030-07-15', abrangencia: 'forense', uf: 'MG', tribunal: 'TJMG', descricao: DESCRICAO_FERIADO_DE_TESTE }]);
     const alteracao = await a.db.from('feriado').update({ confirmado: true }).eq('data', '2026-12-08').select();
     const exclusao = await a.db.from('feriado').delete().eq('data', natal).eq('abrangencia', 'nacional').select();
 
@@ -136,10 +161,40 @@ describe('feriados e prazos (migration 007)', () => {
 
     // Act
     const { error } = await adminParaConstraint.from('feriado')
-      .insert([{ data: '2030-07-16', abrangencia: 'forense', uf: 'mg', descricao: DESCRICAO_FERIADO_DE_TESTE }]);
+      .insert([{ data: '2030-07-16', abrangencia: 'forense', uf: 'mg', tribunal: 'TJMG', descricao: DESCRICAO_FERIADO_DE_TESTE }]);
 
     // Assert: 23514 é violação de CHECK
     expect(error?.code).toBe('23514');
+  });
+
+  it('o banco recusa forense sem tribunal e nacional com tribunal', async () => {
+    // Arrange: constraint, não RLS; pelo admin, que é quem grava feriado
+
+    // Act
+    const resultados = await Promise.all([
+      adminParaConstraint.from('feriado')
+        .insert([{ data: '2030-07-17', abrangencia: 'forense', uf: 'MG', descricao: DESCRICAO_FERIADO_DE_TESTE, confirmado: true }]),
+      adminParaConstraint.from('feriado')
+        .insert([{ data: '2030-07-17', abrangencia: 'nacional', tribunal: 'TJMG', descricao: DESCRICAO_FERIADO_DE_TESTE, confirmado: true }]),
+    ]);
+
+    // Assert: 23514 é violação de CHECK; nada gravado
+    expect(resultados.map((r) => r.error?.code)).toEqual(['23514', '23514']);
+    const { data } = await adminParaConferencia.from('feriado').select('id').eq('data', '2030-07-17');
+    expect(data).toEqual([]);
+  });
+
+  it('o mesmo dia fecha o TJMG e o TRF6 em linhas separadas, sem duplicar o mesmo tribunal', async () => {
+    // Act
+    const { data: cinzas } = await adminParaConferencia.from('feriado').select('tribunal')
+      .eq('data', '2026-02-18').eq('abrangencia', 'forense').order('tribunal');
+    const { error } = await adminParaConstraint.from('feriado').insert([{
+      data: '2026-02-18', abrangencia: 'forense', uf: 'MG', tribunal: 'TJMG', descricao: DESCRICAO_FERIADO_DE_TESTE, confirmado: true,
+    }]);
+
+    // Assert: 23505 é violação de unicidade
+    expect(cinzas).toEqual([{ tribunal: 'TJMG' }, { tribunal: 'TRF6' }]);
+    expect(error?.code).toBe('23505');
   });
 
   // ── Prazo ───────────────────────────────────────────────────────────────────
@@ -150,17 +205,17 @@ describe('feriados e prazos (migration 007)', () => {
     // linhas sem erro. Um ano a partir da disponibilização cobre com folga 15
     // dias úteis, mesmo atravessando a suspensão do art. 220.
     const disponibilizacao = '2026-12-11';
-    const { data: feriados, error: eFeriados } = await a.db.from('feriado').select('data, abrangencia, uf, confirmado')
+    const { data: feriados, error: eFeriados } = await a.db.from('feriado').select('data, abrangencia, tribunal, confirmado')
       .gte('data', disponibilizacao).lte('data', somarDias(disponibilizacao, 365));
     expect(eFeriados).toBeNull();
-    const { dataInicio, dataVencimento } = calcularPrazo(disponibilizacao, 15, 'uteis', montarNaoUteis(feriados ?? [], 'MG'));
+    const { dataInicio, dataVencimento } = calcularPrazo(disponibilizacao, 15, 'uteis', montarNaoUteis(feriados ?? [], 'TJMG'));
 
     // Act
     const { data, error } = await a.db.from('prazo')
       .insert([{ intimacao_id: ids.intimacaoA, descricao: `${MARCADOR} manifestação`, data_inicio: dataInicio, dias: 15, data_fim: dataVencimento }])
       .select().single();
 
-    // Assert
+    // Assert: sem tribunal e calendario_confirmado no insert, os padrões da 008
     expect(error).toBeNull();
     ids.prazo = data.id;
     expect(data).toMatchObject({
@@ -168,6 +223,8 @@ describe('feriados e prazos (migration 007)', () => {
       data_fim: '2027-02-04',
       tipo_contagem: 'uteis',
       status: 'aberto',
+      tribunal: null,
+      calendario_confirmado: false,
     });
   });
 

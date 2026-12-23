@@ -3,7 +3,9 @@ import { createUserClient } from '../config/supabase';
 import { AppError } from '../errors/appError';
 import { criarPrazoSchema, listarIntimacoesSchema } from '../schemas/intimacaoSchema';
 import { faixaDaPagina, fecharPagina } from '../utils/paginacao';
-import { anosSemFeriadoNacional, calcularPrazo, janelaDoCalendario, montarNaoUteis, normalizarUf } from '../utils/prazo';
+import {
+  anosSemCoberturaForense, anosSemFeriadoNacional, calcularPrazo, janelaDoCalendario, montarNaoUteis, normalizarTribunal,
+} from '../utils/prazo';
 
 // Intimações e abertura de prazo. Tudo pelo cliente com o JWT da usuária: o RLS
 // de intimacao e prazo (migrations 006 e 007) limita cada uma às intimações das
@@ -12,7 +14,7 @@ const CAMPOS_DA_LISTAGEM = `
   id, oab_id, numero_processo, numero_processo_mascara, sigla_tribunal, nome_orgao,
   tipo_comunicacao, tipo_documento, nome_classe, data_disponibilizacao, texto, link,
   processo_id, processos(id, numero_processo, clientes(nome)),
-  prazos:prazo(id, descricao, dias, tipo_contagem, data_inicio, data_fim, status, responsavel)
+  prazos:prazo(id, descricao, dias, tipo_contagem, data_inicio, data_fim, status, responsavel, calendario_confirmado)
 `;
 
 class IntimacaoController {
@@ -44,11 +46,11 @@ class IntimacaoController {
       const supabase = createUserClient(req.token!);
       const { params, body } = criarPrazoSchema.parse({ params: req.params, body: req.body });
 
-      // 1. A intimação e a UF da OAB dela. Se não for da usuária, o RLS não a
+      // 1. A intimação e o tribunal dela. Se não for da usuária, o RLS não a
       //    enxerga e vira 404.
       const { data: intimacao, error: erroIntimacao } = await supabase
         .from('intimacao')
-        .select('id, data_disponibilizacao, oab_monitorada(uf_oab)')
+        .select('id, data_disponibilizacao, sigla_tribunal')
         .eq('id', params.id)
         .maybeSingle();
 
@@ -58,29 +60,32 @@ class IntimacaoController {
         throw new AppError('A intimação não tem data de disponibilização; o prazo não pode ser calculado', 400);
       }
 
-      // Escopo do v1: a UF do calendário é a da OAB. O certo é a do tribunal da
-      // intimação, que fica para o trabalho de forense por tribunal. Hoje só os
-      // feriados nacionais estão confirmados, e eles não dependem de UF, então
-      // nenhum prazo muda por isso.
-      // A uf_oab é digitada pela usuária e a tabela não valida o formato.
-      const uf = normalizarUf((intimacao.oab_monitorada as unknown as { uf_oab: string | null }).uf_oab);
-      if (!uf) {
-        throw new AppError('A UF da OAB desta intimação é inválida; corrija o cadastro da OAB para calcular o prazo', 400);
+      // O calendário forense é o do tribunal da intimação: 'TJMG', 'TRF6' ou
+      // null, que conta só com o nacional e deixa o prazo preliminar.
+      const tribunal = normalizarTribunal(intimacao.sigla_tribunal);
+      if (!tribunal) {
+        // A sigla crua, para saber o que o DJEN manda de fato.
+        console.warn(
+          `[prazos] siglaTribunal sem calendário forense: ${JSON.stringify(intimacao.sigla_tribunal)}; `
+          + `prazo preliminar, só com o nacional (intimação ${intimacao.id})`,
+        );
       }
 
       // 2. Feriados confirmados na janela que o cálculo pode consultar, só os
-      //    nacionais e os da UF: os das outras UFs não entram e não fazem a
-      //    leitura crescer rumo ao corte de linhas. uf já validada contra as 27.
-      //    Sem teste próprio: montarNaoUteis também descarta as outras UFs.
-      //    O filtro só limita o número de linhas lidas.
+      //    nacionais e os do tribunal: os outros não entram e não fazem a
+      //    leitura crescer rumo ao corte de linhas. tribunal vem da lista
+      //    fechada de normalizarTribunal. O filtro só limita o número de
+      //    linhas lidas; montarNaoUteis descarta os outros tribunais de novo.
       const janela = janelaDoCalendario(intimacao.data_disponibilizacao, body.dias);
-      const { data: feriados, error: erroFeriados, count } = await supabase
+      const leitura = supabase
         .from('feriado')
-        .select('data, abrangencia, uf, confirmado', { count: 'exact' })
+        .select('data, abrangencia, tribunal, confirmado', { count: 'exact' })
         .eq('confirmado', true)
-        .or(`uf.is.null,uf.eq.${uf}`)
         .gte('data', janela.inicio)
         .lte('data', janela.fim);
+      const { data: feriados, error: erroFeriados, count } = tribunal
+        ? await leitura.or(`abrangencia.eq.nacional,tribunal.eq.${tribunal}`)
+        : await leitura.eq('abrangencia', 'nacional');
 
       if (erroFeriados) throw new AppError(erroFeriados.message, 500);
       // Calendário cortado pelo limite de linhas daria um prazo errado sem aviso.
@@ -88,7 +93,7 @@ class IntimacaoController {
         throw new AppError('O calendário de feriados veio incompleto; o prazo não foi calculado', 500);
       }
       // 3. O cálculo, no domínio puro. Só é exato com o vencimento dentro da janela lida.
-      const calculado = calcularPrazo(intimacao.data_disponibilizacao, body.dias, body.tipoContagem, montarNaoUteis(feriados, uf));
+      const calculado = calcularPrazo(intimacao.data_disponibilizacao, body.dias, body.tipoContagem, montarNaoUteis(feriados, tribunal));
       if (calculado.dataVencimento > janela.fim) {
         throw new AppError('O vencimento passou da janela do calendário; o prazo não foi calculado', 500);
       }
@@ -96,12 +101,26 @@ class IntimacaoController {
       // feriado. Confere da disponibilização ao vencimento calculado, que é
       // exato. A semente vai até 2031; cada ano seguinte precisa estar
       // cadastrado antes de o primeiro prazo alcançá-lo (ver anosSemFeriadoNacional).
-      const anosFaltando = anosSemFeriadoNacional(
-        { inicio: intimacao.data_disponibilizacao, fim: calculado.dataVencimento },
-        feriados,
-      );
+      const intervalo = { inicio: intimacao.data_disponibilizacao, fim: calculado.dataVencimento };
+      const anosFaltando = anosSemFeriadoNacional(intervalo, feriados);
       if (anosFaltando.length) {
         throw new AppError(`Calendário de ${anosFaltando[0]} não cadastrado; o prazo não foi calculado`, 503);
+      }
+
+      // Confirmado só com o calendário oficial do tribunal em cada ano da
+      // disponibilização ao vencimento. Forense descoberto não recusa: o prazo
+      // já foi calculado com o nacional, que no máximo adianta o vencimento, e
+      // fica preliminar.
+      let calendarioConfirmado = false;
+      if (tribunal) {
+        const { data: cobertura, error: erroCobertura } = await supabase
+          .from('calendario_cobertura')
+          .select('tribunal, ano')
+          .eq('tribunal', tribunal)
+          .gte('ano', Number(intervalo.inicio.slice(0, 4)))
+          .lte('ano', Number(intervalo.fim.slice(0, 4)));
+        if (erroCobertura) throw new AppError(erroCobertura.message, 500);
+        calendarioConfirmado = anosSemCoberturaForense(intervalo, tribunal, cobertura).length === 0;
       }
 
       // 4. Grava. O WITH CHECK do RLS confere de novo que a intimação é da usuária.
@@ -115,6 +134,8 @@ class IntimacaoController {
           tipo_contagem: body.tipoContagem,
           data_inicio: calculado.dataInicio,
           data_fim: calculado.dataVencimento,
+          tribunal,
+          calendario_confirmado: calendarioConfirmado,
         }])
         .select()
         .single();

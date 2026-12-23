@@ -15,7 +15,7 @@ function prazo(n: number, status: StatusPrazo = 'aberto'): PrazoDaAgenda {
   return {
     id: `p${n}`, intimacao_id: `i${n}`, criado_em: '2026-12-01T12:00:00Z', descricao: null, dias: 15,
     tipo_contagem: 'uteis', data_inicio: '2026-12-01', data_fim: `2027-01-${String(n).padStart(2, '0')}`,
-    status, responsavel: null, intimacao: null,
+    status, responsavel: null, calendario_confirmado: false, intimacao: null,
   };
 }
 
@@ -102,7 +102,7 @@ describe('usePrazos', () => {
     await montar('aberto');
     const linha: PrazoDaIntimacao = {
       id: 'p1', descricao: null, dias: 15, tipo_contagem: 'uteis',
-      data_inicio: '2026-12-01', data_fim: '2027-01-01', status: 'perdido', responsavel: null,
+      data_inicio: '2026-12-01', data_fim: '2027-01-01', status: 'perdido', responsavel: null, calendario_confirmado: false,
     };
     act(() => hook.atualizarPrazo(linha));
     expect(hook.prazos[0].status).toBe('perdido');

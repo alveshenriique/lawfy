@@ -3,9 +3,9 @@
 //
 // O motor só conta. O calendário de dias sem expediente é dado, validado por
 // uma advogada na tabela feriado, e não regra cravada no código: prazo errado é
-// responsabilidade civil. Só feriado com confirmado = true afeta a contagem;
-// todo feriado forense ou religioso nasce com confirmado = false e fica
-// guardado para revisão, sem mudar nenhum prazo até ser confirmado.
+// responsabilidade civil. Só feriado com confirmado = true afeta a contagem.
+// O forense é do tribunal da intimação (migration 008), com o calendário
+// oficial de cada tribunal e ano registrado em calendario_cobertura.
 //
 // Dois conjuntos diferentes de dias, que não podem ser confundidos:
 //   - naoUteis: dias sem expediente forense já confirmados, montados por
@@ -17,36 +17,37 @@
 //     há expediente e a publicação vale normalmente; o início fica para depois
 //     de 20/01.
 //
-// Fora do v1: expediente reduzido, como o da Quarta-feira de Cinzas, não é
-// modelado. Pelo art. 224, § 1º, ele só protrai o começo e o vencimento que
-// caem nele; tratá-lo como dia fechado também o tiraria do meio da contagem e
-// empurraria o vencimento para frente, que é o lado que faz perder prazo. Por
-// isso Cinzas não está no calendário.
+// Fora do v1: expediente reduzido não é modelado. Pelo art. 224, § 1º, ele só
+// protrai o começo e o vencimento que caem nele; tratá-lo como dia fechado
+// também o tiraria do meio da contagem e empurraria o vencimento para frente,
+// que é o lado que faz perder prazo. Dia só entra no calendário quando o ato do
+// tribunal o fecha inteiro, como a Quarta-feira de Cinzas de 2026 no TJMG e no
+// TRF6 (migration 008).
 //
 // Desvios do pedido original, declarados:
 //   - 20/11, Dia Nacional de Zumbi e da Consciência Negra, incluído a partir de
 //     2024, pela Lei 14.759/2023. Não estava na lista de fixos pedida.
 //   - A tabela feriado ganhou a coluna confirmado, que não estava no pedido,
 //     para o calendário ser dado validado por humano.
-//   - Exports a mais, além dos pedidos: diaDaSemana, pascoa, ehRecesso,
-//     feriadosForenses e montarNaoUteis.
+//   - Exports a mais, além dos pedidos: diaDaSemana, pascoa, ehRecesso e
+//     montarNaoUteis.
 //   - Sexta-feira Santa, Carnaval e Corpus Christi, pedidos como móveis em
-//     feriadosNacionais, saem em feriadosForenses, rotulados com a UF: nenhum
-//     deles é feriado nacional por lei federal.
+//     feriadosNacionais, não estão nele: nenhum deles é feriado nacional por
+//     lei federal. Quando fecham o fórum, vêm do calendário oficial do
+//     tribunal, na tabela feriado (migration 008).
 
 import { somarDias } from './financeiro';
 
 export type TipoContagem = 'uteis' | 'corridos';
 
+/** Feriado nacional por lei federal, como feriadosNacionais o gera. */
 export type FeriadoCalculado = {
   data: string;
   descricao: string;
-  abrangencia: 'nacional' | 'forense';
-  uf: string | null; // nula só no nacional
-  // true só para feriado nacional por lei federal. false: depende de lei
-  // municipal ou de ato do tribunal e precisa ser confirmado no calendário do
-  // tribunal antes de valer para prazo.
-  confirmado: boolean;
+  abrangencia: 'nacional';
+  uf: null;
+  tribunal: null;
+  confirmado: true;
   fonte: string;
 };
 
@@ -54,8 +55,15 @@ export type FeriadoCalculado = {
 export type FeriadoDoCalendario = {
   data: string;
   abrangencia: string;
-  uf: string | null;
+  // Nulo no nacional; no forense, o tribunal que fecha (migration 008).
+  tribunal: string | null;
   confirmado: boolean;
+};
+
+/** Linha da tabela calendario_cobertura: o tribunal tem calendário oficial no ano. */
+export type CoberturaDoCalendario = {
+  tribunal: string;
+  ano: number;
 };
 
 export type PrazoCalculado = {
@@ -173,7 +181,7 @@ export function feriadosNacionais(ano: number): FeriadoCalculado[] {
   pascoa(ano); // valida o ano com a mesma regra
   const doAno = (mesDia: string) => `${prefixoDoAno(ano)}-${mesDia}`;
   const nacional = (mesDia: string, descricao: string, fonte: string): FeriadoCalculado =>
-    ({ data: doAno(mesDia), descricao, abrangencia: 'nacional', uf: null, confirmado: true, fonte });
+    ({ data: doAno(mesDia), descricao, abrangencia: 'nacional', uf: null, tribunal: null, confirmado: true, fonte });
 
   const feriados = [
     nacional('01-01', 'Confraternização Universal', LEI_FERIADOS),
@@ -192,67 +200,16 @@ export function feriadosNacionais(ano: number): FeriadoCalculado[] {
   return feriados.sort((x, y) => (x.data < y.data ? -1 : 1));
 }
 
-// Na Justiça Federal, a Lei 5.010/1966, art. 62, lista os feriados forenses;
-// na Justiça Estadual, valem a lei de organização judiciária e os atos do
-// tribunal. Cada dia abaixo cita só a fonte que de fato o trata.
-const LEI_5010 = 'Lei 5.010/1966, art. 62';
-
 /**
- * Feriados forenses e religiosos típicos do ano para a UF, todos a confirmar,
- * em ordem de data. NÃO é a lista completa: ficam de fora, para a advogada
- * conferir no calendário do tribunal, a Quarta-feira Santa e os dias 11/08 e
- * 01/11 do art. 62 da Lei 5.010/1966, os feriados de comarca, os atos avulsos
- * do tribunal e a Quarta-feira de Cinzas, que é expediente reduzido.
+ * Monta o conjunto de dias sem expediente de um tribunal a partir das linhas da
+ * tabela feriado. Só entra feriado confirmado, e só o nacional ou o forense do
+ * próprio tribunal: Corpus Christi fecha o TRF6 e não o TJMG. Tribunal nulo,
+ * fora do calendário (normalizarTribunal), conta só com o nacional.
  */
-export function feriadosForenses(ano: number, uf: string): FeriadoCalculado[] {
-  const domingoDePascoa = pascoa(ano);
-  if (!/^[A-Z]{2}$/.test(uf)) {
-    throw new RangeError(`uf deve ter duas letras maiúsculas, recebido: ${uf}`);
-  }
-  const doAno = (mesDia: string) => `${prefixoDoAno(ano)}-${mesDia}`;
-  const forense = (data: string, descricao: string, fonte: string): FeriadoCalculado =>
-    ({ data, descricao, abrangencia: 'forense', uf, confirmado: false, fonte });
-
-  const feriados = [
-    forense(somarDias(domingoDePascoa, -48), 'Carnaval, segunda-feira',
-      `${LEI_5010}, III, na Justiça Federal; na Estadual, ato do tribunal`),
-    forense(somarDias(domingoDePascoa, -47), 'Carnaval, terça-feira',
-      `${LEI_5010}, III, na Justiça Federal; na Estadual, ato do tribunal`),
-    forense(somarDias(domingoDePascoa, -3), 'Quinta-feira Santa',
-      `${LEI_5010}, II, na Justiça Federal; na Estadual, ato do tribunal`),
-    forense(somarDias(domingoDePascoa, -2), 'Sexta-feira Santa',
-      `Lei 9.093/1995, art. 2º, por lei municipal; ${LEI_5010}, II, na Justiça Federal`),
-    forense(somarDias(domingoDePascoa, 60), 'Corpus Christi',
-      'Lei 9.093/1995, art. 2º, por lei municipal; no fórum, ato do tribunal'),
-    forense(doAno('12-08'), 'Dia da Justiça',
-      `${LEI_5010}, IV, na Justiça Federal; na Estadual, ato do tribunal`),
-  ];
-
-  // Fórum fechado de 20/12 a 06/01. Cada ano tem as duas pontas: o começo de
-  // janeiro, que vem do fim do ano anterior, e o fim de dezembro.
-  const fechado = `${LEI_5010}, I, na Justiça Federal; na Estadual, ato do tribunal`;
-  for (let dia = 1; dia <= 6; dia++) {
-    feriados.push(forense(doAno(`01-${String(dia).padStart(2, '0')}`), 'Fórum fechado de fim de ano', fechado));
-  }
-  for (let dia = 20; dia <= 31; dia++) {
-    feriados.push(forense(doAno(`12-${dia}`), 'Fórum fechado de fim de ano', fechado));
-  }
-
-  return feriados.sort((x, y) => (x.data < y.data ? -1 : 1));
-}
-
-/**
- * Monta o conjunto de dias sem expediente de uma UF a partir das linhas da
- * tabela feriado. Só entra feriado confirmado, e só o nacional ou o da própria
- * UF: o forense de MG não vale para outro estado.
- */
-export function montarNaoUteis(feriados: ReadonlyArray<FeriadoDoCalendario>, uf: string): Set<string> {
-  if (!/^[A-Z]{2}$/.test(uf)) {
-    throw new RangeError(`uf deve ter duas letras maiúsculas, recebido: ${uf}`);
-  }
+export function montarNaoUteis(feriados: ReadonlyArray<FeriadoDoCalendario>, tribunal: string | null): Set<string> {
   return new Set(
     feriados
-      .filter((f) => f.confirmado && (f.abrangencia === 'nacional' || f.uf === uf))
+      .filter((f) => f.confirmado && (f.abrangencia === 'nacional' || (tribunal !== null && f.tribunal === tribunal)))
       .map((f) => f.data),
   );
 }
@@ -389,18 +346,43 @@ export function anosSemFeriadoNacional(
   return anos;
 }
 
-// As 26 UFs e o Distrito Federal.
-const UFS: ReadonlySet<string> = new Set([
-  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
-  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
-]);
+/**
+ * Anos do intervalo sem calendário forense oficial do tribunal, isto é, sem o
+ * par (tribunal, ano) em calendario_cobertura. Espelha anosSemFeriadoNacional,
+ * mas não recusa o prazo: ano descoberto é calculado só com o nacional, que no
+ * máximo adianta o vencimento, e o prazo fica preliminar. Tribunal nulo não
+ * tem cobertura nenhuma: todos os anos do intervalo voltam.
+ */
+export function anosSemCoberturaForense(
+  intervalo: { inicio: string; fim: string },
+  tribunal: string | null,
+  cobertura: ReadonlyArray<CoberturaDoCalendario>,
+): number[] {
+  validarData(intervalo.inicio);
+  validarData(intervalo.fim);
+  const cobertos = new Set(cobertura.filter((c) => tribunal !== null && c.tribunal === tribunal).map((c) => c.ano));
+  const anos: number[] = [];
+  for (let ano = Number(intervalo.inicio.slice(0, 4)); ano <= Number(intervalo.fim.slice(0, 4)); ano += 1) {
+    if (!cobertos.has(ano)) anos.push(ano);
+  }
+  return anos;
+}
+
+// Tribunais com calendário forense na tabela feriado (migration 008).
+export type TribunalDoCalendario = 'TJMG' | 'TRF6';
 
 /**
- * UF em maiúsculas, sem espaços em volta, ou null se não for uma das 27 UFs.
- * A uf_oab é digitada pela usuária e a tabela não a valida; um par de letras
- * que não é UF, como 'XX', perderia sem aviso os feriados da UF certa.
+ * Chave de calendário da siglaTribunal do DJEN: 'TJMG', 'TRF6' ou null para
+ * qualquer outra. Lista conservadora: só caixa e separadores (espaço, hífen,
+ * ponto, barra) são tolerados, como em 'TJ-MG' ou 'trf 6'. Qualquer outra
+ * forma, até a que parece óbvia, como 'TRF 6ª Região', fica null: aplicar o
+ * calendário do tribunal errado pode empurrar o vencimento para frente, que é
+ * o lado que perde prazo; com null, o prazo conta só com o nacional, que no
+ * máximo o adianta, e fica preliminar.
  */
-export function normalizarUf(uf: string | null | undefined): string | null {
-  const normalizada = (uf ?? '').trim().toUpperCase();
-  return UFS.has(normalizada) ? normalizada : null;
+export function normalizarTribunal(sigla: string | null | undefined): TribunalDoCalendario | null {
+  const chave = (sigla ?? '').toUpperCase().replace(/[\s\-./]/g, '');
+  if (chave === 'TJMG') return 'TJMG';
+  if (chave === 'TRF6') return 'TRF6';
+  return null;
 }

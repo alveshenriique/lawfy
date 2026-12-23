@@ -1102,6 +1102,21 @@
 /* Aberto com a data_fim já passada: alerta cheio, distinto do perdido. */
 .badge-prazo-vencido { @apply bg-lawfy-error text-lawfy-on-status; }
 
+/* Calendário que valeu na criação do prazo (components/ui/SeloDoCalendario). */
+.badge-calendario-confirmado { @apply bg-lawfy-info-soft text-lawfy-info-strong; }
+.badge-calendario-preliminar {
+  @apply bg-lawfy-neutral-soft text-lawfy-text border border-dashed border-lawfy-border cursor-help
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+.selo-dica { @apply relative inline-flex; }
+.selo-dica-texto {
+  @apply invisible opacity-0 absolute left-0 top-full mt-1 z-20 w-64 max-w-[80vw] p-2
+         text-xs font-normal leading-snug text-lawfy-text bg-lawfy-surface
+         border border-lawfy-border rounded-lawfy shadow-md transition-opacity;
+}
+.selo-dica:hover .selo-dica-texto,
+.selo-dica:focus-within .selo-dica-texto { @apply visible opacity-100; }
+
 .intimacoes-rodape {
   @apply flex flex-col items-center gap-3 mt-4;
 }

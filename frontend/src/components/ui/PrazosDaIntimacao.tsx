@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Info, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { intimacoesService } from '../../services/intimacoes';
 import type { Intimacao, PrazoDaIntimacao } from '../../types/intimacao';
 import { prazoSchema, type PrazoFormData, type PrazoValidado } from '../../lib/validations/prazo';
@@ -12,6 +12,7 @@ import {
 import { Button } from './Button';
 import { Input } from './Input';
 import { Textarea } from './TextArea';
+import { SeloDoCalendario } from './SeloDoCalendario';
 
 interface PrazosDaIntimacaoProps {
   intimacao: Intimacao;
@@ -74,43 +75,35 @@ export function PrazosDaIntimacao({ intimacao, hoje, onPrazoCriado }: PrazosDaIn
       <h3 id={idTitulo} className="cliente-detalhe-label">Prazos</h3>
 
       {prazos.length > 0 ? (
-        <>
-          <ul className="prazos-lista">
-            {prazos.map(prazo => {
-              const resumo = resumoDoPrazo(prazo);
-              const situacao = situacaoDoPrazo(prazo, hoje);
-              const novo = prazo.id === idDoNovo;
-              return (
-                <li
-                  key={prazo.id}
-                  ref={novo ? novoRef : undefined}
-                  tabIndex={novo ? -1 : undefined}
-                  className={`prazo-item ${novo ? 'prazo-item-novo' : ''}`}
-                >
-                  {novo && <span className="prazo-novo-tag">Prazo aberto agora</span>}
-                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="prazo-vencimento">{resumo.vencimento}</span>
-                    <span className={`badge-prazo badge-prazo-${situacao.tipo}`}>{situacao.rotulo}</span>
+        <ul className="prazos-lista">
+          {prazos.map(prazo => {
+            const resumo = resumoDoPrazo(prazo);
+            const situacao = situacaoDoPrazo(prazo, hoje);
+            const novo = prazo.id === idDoNovo;
+            return (
+              <li
+                key={prazo.id}
+                ref={novo ? novoRef : undefined}
+                tabIndex={novo ? -1 : undefined}
+                className={`prazo-item ${novo ? 'prazo-item-novo' : ''}`}
+              >
+                {novo && <span className="prazo-novo-tag">Prazo aberto agora</span>}
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="prazo-vencimento">{resumo.vencimento}</span>
+                  <span className={`badge-prazo badge-prazo-${situacao.tipo}`}>{situacao.rotulo}</span>
+                  <SeloDoCalendario confirmado={prazo.calendario_confirmado} />
+                </span>
+                <span className="prazo-detalhe">{resumo.detalhe}</span>
+                {prazo.descricao && <span className="prazo-texto">{prazo.descricao}</span>}
+                {prazo.responsavel && (
+                  <span className="prazo-texto">
+                    <span className="text-lawfy-text-soft">Responsável: </span>{prazo.responsavel}
                   </span>
-                  <span className="prazo-detalhe">{resumo.detalhe}</span>
-                  {prazo.descricao && <span className="prazo-texto">{prazo.descricao}</span>}
-                  {prazo.responsavel && (
-                    <span className="prazo-texto">
-                      <span className="text-lawfy-text-soft">Responsável: </span>{prazo.responsavel}
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-          <p className="prazo-aviso">
-            <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
-            <span>
-              Vencimento preliminar: considera só os feriados nacionais confirmados. Os feriados
-              forenses dependem de confirmação no calendário.
-            </span>
-          </p>
-        </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <p className="text-sm text-lawfy-text-soft">Nenhum prazo aberto para esta intimação.</p>
       )}
