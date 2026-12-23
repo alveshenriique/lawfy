@@ -327,3 +327,80 @@ export function calcularPrazo(
   const dataVencimento = proximoDiaUtil(somarDias(dataInicio, dias - 1), naoUteis);
   return { dataPublicacao, dataInicio, dataVencimento };
 }
+
+/**
+ * Janela do calendário que o cálculo de um prazo pode consultar, em anos
+ * inteiros: de 1º de janeiro do ano da disponibilização a 31 de dezembro do
+ * ano em que caem 2 × dias + 60 dias corridos depois dela. Quem chama lê da
+ * tabela feriado só essa janela e confere, com anosSemFeriadoNacional, que
+ * cada ano da disponibilização ao vencimento calculado está cadastrado.
+ *
+ * A folga cobre o pior caso com sobra: um ano tem uns 190 dias que contam
+ * mesmo com fins de semana, os 32 dias da suspensão do art. 220 e uns 40
+ * feriados confirmados, então cada dia de prazo gasta menos de 2 dias
+ * corridos; os 60 cobrem a publicação e o início empurrados pelo fim de ano.
+ * Anos inteiros, e não a data exata, para a conferência ser feita por ano: um
+ * ano tocado só no fim, como numa disponibilização em 26/12, precisa ter os
+ * nacionais dele nas linhas lidas.
+ *
+ * O cálculo só consulta datas da disponibilização ao vencimento. Por isso ele
+ * é exato quando o vencimento cai dentro da janela, e quem chama confere isso
+ * antes de gravar.
+ */
+export function janelaDoCalendario(dataDisponibilizacao: string, dias: number): { inicio: string; fim: string } {
+  validarData(dataDisponibilizacao);
+  if (!Number.isSafeInteger(dias) || dias < 1 || dias > DIAS_MAXIMOS) {
+    throw new RangeError(`dias deve ser um inteiro de 1 a ${DIAS_MAXIMOS}, recebido: ${dias}`);
+  }
+  const anoDoFim = somarDias(dataDisponibilizacao, 2 * dias + 60).slice(0, 4);
+  return { inicio: `${dataDisponibilizacao.slice(0, 4)}-01-01`, fim: `${anoDoFim}-12-31` };
+}
+
+/**
+ * Anos do intervalo sem nenhum feriado nacional confirmado nas linhas lidas da
+ * tabela. Ano sem linha não é ano sem feriado: é ano que ninguém cadastrou, e
+ * calcular com ele vazio contaria 21/04, 01/05, 07/09 e os outros como dias
+ * úteis. Quem chama recusa o prazo se a lista não vier vazia.
+ *
+ * O intervalo a conferir é da disponibilização ao vencimento calculado, não a
+ * janela com folga. Isso é exato: o cálculo só consulta datas desse intervalo,
+ * e um ano faltando só pode adiantar o vencimento, nunca atrasá-lo. Se o
+ * vencimento calculado não chega ao ano faltante, aquele ano não foi
+ * consultado; se chega, o ano entra no intervalo e o prazo é recusado.
+ *
+ * Obrigação de operação: a semente da migration 007 vai até 2031. Cada ano
+ * seguinte precisa estar cadastrado antes de o primeiro prazo alcançá-lo, isto
+ * é, antes de algum vencimento cair nele; senão a criação desse prazo é
+ * recusada.
+ */
+export function anosSemFeriadoNacional(
+  intervalo: { inicio: string; fim: string },
+  feriados: ReadonlyArray<FeriadoDoCalendario>,
+): number[] {
+  validarData(intervalo.inicio);
+  validarData(intervalo.fim);
+  const cadastrados = new Set(
+    feriados.filter((f) => f.confirmado && f.abrangencia === 'nacional').map((f) => Number(f.data.slice(0, 4))),
+  );
+  const anos: number[] = [];
+  for (let ano = Number(intervalo.inicio.slice(0, 4)); ano <= Number(intervalo.fim.slice(0, 4)); ano += 1) {
+    if (!cadastrados.has(ano)) anos.push(ano);
+  }
+  return anos;
+}
+
+// As 26 UFs e o Distrito Federal.
+const UFS: ReadonlySet<string> = new Set([
+  'AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
+  'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO',
+]);
+
+/**
+ * UF em maiúsculas, sem espaços em volta, ou null se não for uma das 27 UFs.
+ * A uf_oab é digitada pela usuária e a tabela não a valida; um par de letras
+ * que não é UF, como 'XX', perderia sem aviso os feriados da UF certa.
+ */
+export function normalizarUf(uf: string | null | undefined): string | null {
+  const normalizada = (uf ?? '').trim().toUpperCase();
+  return UFS.has(normalizada) ? normalizada : null;
+}

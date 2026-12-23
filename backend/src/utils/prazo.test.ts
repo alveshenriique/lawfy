@@ -8,9 +8,12 @@ import {
   diaDaSemana,
   ehDiaUtil,
   ehRecesso,
+  anosSemFeriadoNacional,
+  janelaDoCalendario,
   feriadosForenses,
   feriadosNacionais,
   montarNaoUteis,
+  normalizarUf,
   pascoa,
   proximoDiaUtil,
   proximoDiaUtilEstrito,
@@ -336,7 +339,7 @@ describe('montarNaoUteis', () => {
 });
 
 describe('semente da migration 007', () => {
-  it('bate exatamente com feriadosNacionais e feriadosForenses de MG, de 2026 a 2028', () => {
+  it('bate exatamente com feriadosNacionais e feriadosForenses de MG, de 2026 a 2031', () => {
     // Arrange: as linhas do INSERT da 007, uma tupla por linha
     const sql = readFileSync(path.join(__dirname, '../../../database/007_prazos.sql'), 'utf8');
     const valores = sql.slice(sql.indexOf('INSERT INTO public.feriado'), sql.indexOf('ON CONFLICT ON CONSTRAINT'));
@@ -348,14 +351,14 @@ describe('semente da migration 007', () => {
       .sort();
 
     // Act
-    const dasFuncoes = [2026, 2027, 2028]
+    const dasFuncoes = [2026, 2027, 2028, 2029, 2030, 2031]
       .flatMap((ano) => [...feriadosNacionais(ano), ...feriadosForenses(ano, 'MG')])
       .map((f) => [f.data, f.abrangencia, f.uf, f.descricao, f.confirmado].join('|'))
       .sort();
 
     // Assert: toda tupla do INSERT casou, para uma linha malformada não passar batida
     expect(daSemente).toHaveLength(tuplas.length);
-    expect(daSemente).toHaveLength(99);
+    expect(daSemente).toHaveLength(198);
     expect(daSemente).toEqual(dasFuncoes);
   });
 });
@@ -612,5 +615,144 @@ describe('calcularPrazo: ponta a ponta [a confirmar com a advogada]', () => {
 
     // Assert
     expect(prazo).toEqual(esperado);
+  });
+});
+
+describe('janelaDoCalendario', () => {
+  it.each([
+    { disponibilizacao: '2026-12-11', dias: 15, esperado: { inicio: '2026-01-01', fim: '2027-12-31' }, caso: '90 dias depois cai em 2027' },
+    { disponibilizacao: '2026-06-01', dias: 15, esperado: { inicio: '2026-01-01', fim: '2026-12-31' }, caso: 'tudo dentro de 2026' },
+    { disponibilizacao: '2026-10-02', dias: 1, esperado: { inicio: '2026-01-01', fim: '2026-12-31' }, caso: '62 dias depois ainda é 2026' },
+    { disponibilizacao: '2026-11-01', dias: 1, esperado: { inicio: '2026-01-01', fim: '2027-12-31' }, caso: '62 dias depois já é 2027' },
+  ])('anos inteiros até 2 × dias + 60 dias corridos depois: $caso', ({ disponibilizacao, dias, esperado }) => {
+    expect(janelaDoCalendario(disponibilizacao, dias)).toEqual(esperado);
+  });
+
+  it('o vencimento cai dentro da janela mesmo com todo o calendário de MG confirmado', () => {
+    // Arrange: pior caso, com o forense confirmado, de 2026 a 2045, para cobrir até o teto
+    const anos = Array.from({ length: 20 }, (_, i) => 2026 + i);
+    const naoUteis = montarNaoUteis(
+      anos.flatMap((ano) => [...feriadosNacionais(ano), ...feriadosForenses(ano, 'MG')]).map((f) => ({ ...f, confirmado: true })),
+      'MG',
+    );
+    const disponibilizacoes = Array.from({ length: 53 }, (_, i) => somarDias('2026-01-02', i * 7)) // sextas de 2026
+      .concat(['2026-12-18', '2026-12-19', '2026-12-31', '2027-01-06', '2027-01-20']);
+    const prazos = [1, 2, 5, 15, 30, 60, 100, 365, 1000, DIAS_MAXIMOS];
+
+    // Act
+    const foraDaJanela = disponibilizacoes.flatMap((disponibilizacao) => prazos.flatMap((dias) =>
+      (['uteis', 'corridos'] as const)
+        .map((tipo) => ({ disponibilizacao, dias, tipo, vencimento: calcularPrazo(disponibilizacao, dias, tipo, naoUteis).dataVencimento }))
+        .filter(({ disponibilizacao: d, vencimento }) => vencimento > janelaDoCalendario(d, dias).fim)));
+
+    // Assert
+    expect(foraDaJanela).toEqual([]);
+  });
+
+  it.each([
+    { dias: 0, caso: 'zero dias' },
+    { dias: 2.5, caso: 'dias fracionário' },
+    { dias: DIAS_MAXIMOS + 1, caso: 'acima do teto' },
+  ])('rejeita $caso com RangeError', ({ dias }) => {
+    expect(() => janelaDoCalendario('2026-12-11', dias)).toThrow(RangeError);
+  });
+
+  it('rejeita data inválida com RangeError', () => {
+    expect(() => janelaDoCalendario('2026-02-30', 15)).toThrow(RangeError);
+  });
+});
+
+describe('anosSemFeriadoNacional', () => {
+  const nacionaisDe = (...anos: number[]) => anos.flatMap((ano) => feriadosNacionais(ano));
+
+  it('janela toda cadastrada: lista vazia', () => {
+    expect(anosSemFeriadoNacional({ inicio: '2026-01-01', fim: '2027-12-31' }, nacionaisDe(2026, 2027))).toEqual([]);
+  });
+
+  it('aponta cada ano da janela sem nacional, inclusive no meio', () => {
+    // Arrange: 2027 e 2029 sem linha
+    const feriados = nacionaisDe(2026, 2028);
+
+    // Act
+    const faltando = anosSemFeriadoNacional({ inicio: '2026-01-01', fim: '2029-12-31' }, feriados);
+
+    // Assert
+    expect(faltando).toEqual([2027, 2029]);
+  });
+
+  it('forense ou nacional não confirmado não conta como ano cadastrado', () => {
+    // Arrange: 2026 só com forense de MG, 2027 com nacionais não confirmados
+    const feriados = [
+      ...feriadosForenses(2026, 'MG').map((f) => ({ ...f, confirmado: true })),
+      ...feriadosNacionais(2027).map((f) => ({ ...f, confirmado: false })),
+    ];
+
+    // Act
+    const faltando = anosSemFeriadoNacional({ inicio: '2026-01-01', fim: '2027-12-31' }, feriados);
+
+    // Assert
+    expect(faltando).toEqual([2026, 2027]);
+  });
+
+  it('com a semente de 2026 a 2031, um vencimento em 2032 é apontado', () => {
+    // Arrange
+    const semente = nacionaisDe(2026, 2027, 2028, 2029, 2030, 2031);
+
+    // Act
+    const faltando = anosSemFeriadoNacional({ inicio: '2031-10-06', fim: '2032-01-15' }, semente);
+
+    // Assert
+    expect(faltando).toEqual([2032]);
+  });
+
+  it('perto do fim da semente, um prazo que vence dentro dela não é recusado', () => {
+    // Arrange: a janela com folga já toca 2032, mas o vencimento fica em 2031
+    const semente = nacionaisDe(2026, 2027, 2028, 2029, 2030, 2031);
+    const janela = janelaDoCalendario('2031-10-06', 15);
+    const { dataVencimento } = calcularPrazo('2031-10-06', 15, 'uteis', montarNaoUteis(semente, 'MG'));
+
+    // Act
+    const faltando = anosSemFeriadoNacional({ inicio: '2031-10-06', fim: dataVencimento }, semente);
+
+    // Assert
+    expect(janela.fim).toBe('2032-12-31');
+    expect(dataVencimento.slice(0, 4)).toBe('2031');
+    expect(faltando).toEqual([]);
+  });
+
+  it('rejeita janela com data inválida', () => {
+    expect(() => anosSemFeriadoNacional({ inicio: '2026-02-30', fim: '2026-12-31' }, [])).toThrow(RangeError);
+  });
+});
+
+describe('normalizarUf', () => {
+  it.each([
+    { uf: 'MG', esperado: 'MG' },
+    { uf: 'mg', esperado: 'MG' },
+    { uf: ' Sp ', esperado: 'SP' },
+    { uf: 'MGX', esperado: null },
+    { uf: 'XX', esperado: null },
+    { uf: 'BR', esperado: null },
+    { uf: 'df', esperado: 'DF' },
+    { uf: 'M', esperado: null },
+    { uf: 'M1', esperado: null },
+    { uf: '', esperado: null },
+    { uf: null, esperado: null },
+    { uf: undefined, esperado: null },
+    { uf: 'M G', esperado: null },
+  ])('$uf -> $esperado', ({ uf, esperado }) => {
+    expect(normalizarUf(uf)).toBe(esperado);
+  });
+
+  it('aceita as 27 UFs', () => {
+    // Arrange
+    const ufs = ['AC', 'AL', 'AP', 'AM', 'BA', 'CE', 'DF', 'ES', 'GO', 'MA', 'MT', 'MS', 'MG', 'PA',
+      'PB', 'PR', 'PE', 'PI', 'RJ', 'RN', 'RS', 'RO', 'RR', 'SC', 'SP', 'SE', 'TO'];
+
+    // Act
+    const normalizadas = ufs.map((uf) => normalizarUf(uf.toLowerCase()));
+
+    // Assert
+    expect(normalizadas).toEqual(ufs);
   });
 });
