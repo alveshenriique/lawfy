@@ -219,7 +219,8 @@
 
 .btn-base {
   @apply w-full p-3 rounded-lawfy font-semibold transition-all flex items-center
-         justify-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm;
+         justify-center shadow-sm disabled:opacity-50 disabled:cursor-not-allowed text-sm
+         aria-disabled:opacity-50 aria-disabled:cursor-not-allowed;
 }
 
 .input-base {
@@ -237,17 +238,20 @@
 
 .btn-primary {
   @apply bg-lawfy-primary text-lawfy-on-primary hover:bg-lawfy-primary-light
-         active:scale-[0.97] transition-all duration-200 shadow-md;
+         active:scale-[0.97] transition-all duration-200 shadow-md
+         aria-disabled:hover:bg-lawfy-primary aria-disabled:active:scale-100;
 }
 
 .btn-secondary {
   @apply bg-lawfy-neutral-soft text-lawfy-text hover:bg-lawfy-neutral
-         active:scale-[0.97] transition-all duration-200;
+         active:scale-[0.97] transition-all duration-200
+         aria-disabled:hover:bg-lawfy-neutral-soft aria-disabled:active:scale-100;
 }
 
 .btn-danger {
   @apply bg-lawfy-error text-lawfy-on-status hover:bg-lawfy-error-strong
-         active:scale-[0.97] transition-all duration-200 shadow-md;
+         active:scale-[0.97] transition-all duration-200 shadow-md
+         aria-disabled:hover:bg-lawfy-error aria-disabled:active:scale-100;
 }
 
 .btn-new-entity {
@@ -1098,9 +1102,7 @@
 }
 
 .btn-carregar-mais {
-  @apply w-auto px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong
-         aria-disabled:opacity-50 aria-disabled:cursor-not-allowed
-         aria-disabled:hover:bg-lawfy-neutral-soft aria-disabled:active:scale-100;
+  @apply w-auto px-6 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
 }
 .intimacoes-fim {
   @apply text-xs text-lawfy-text-soft;
@@ -1114,4 +1116,54 @@
          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-error
          aria-disabled:opacity-50 aria-disabled:cursor-not-allowed
          aria-disabled:hover:bg-transparent aria-disabled:hover:text-lawfy-error;
+}
+
+/* ============================================================
+   21. PRAZOS DA INTIMAÇÃO
+   ============================================================ */
+.prazos-secao {
+  @apply flex flex-col gap-3 pt-4 border-t border-lawfy-border-soft;
+}
+.prazos-lista {
+  @apply flex flex-col gap-2;
+}
+.prazo-item {
+  @apply flex flex-col gap-1 p-3 rounded-lg border border-lawfy-border-soft bg-lawfy-surface outline-none
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+/* O prazo recém-criado, em destaque até abrir outro form. */
+.prazo-item-novo {
+  @apply border-lawfy-primary-strong ring-2 ring-lawfy-primary-strong/10;
+}
+.prazo-novo-tag {
+  @apply text-xs font-semibold text-lawfy-primary-strong;
+}
+.prazo-vencimento {
+  @apply text-base font-semibold text-lawfy-text;
+}
+.prazo-detalhe {
+  @apply text-xs text-lawfy-text-soft;
+}
+.prazo-texto {
+  @apply text-sm text-lawfy-text wrap-anywhere whitespace-pre-line;
+}
+.prazo-aviso {
+  @apply flex items-start gap-1.5 text-xs text-lawfy-text-soft;
+}
+.prazo-form {
+  @apply flex flex-col gap-4 p-4 rounded-lg border border-lawfy-border-soft bg-lawfy-surface;
+}
+.prazo-form-campos {
+  @apply grid gap-4 sm:grid-cols-2;
+}
+.prazo-form-acoes {
+  @apply flex flex-wrap justify-end gap-2;
+}
+/* Botões do tamanho do texto, com o contorno de foco do resto da tela. O w-auto
+   do fullWidth={false} perde para o w-full do .btn-base, que fica fora de
+   @layer; o seletor descendente resolve aqui. */
+.prazo-form-acoes .btn-base,
+.prazo-abrir .btn-base {
+  @apply w-auto px-6
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
 }

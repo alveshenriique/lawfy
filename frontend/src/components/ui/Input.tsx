@@ -5,23 +5,29 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   error?: string;
 }
 
+// O id é o name, salvo quando vem um id próprio (form repetido na mesma tela).
+// O erro fica ligado ao campo por aria-describedby, e o campo marcado como inválido.
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, ...rest }, ref) => {
+  ({ label, error, id, ...rest }, ref) => {
+    const campoId = id ?? rest.name;
+    const erroId = campoId ? `${campoId}-erro` : undefined;
     return (
       <div className="flex flex-col gap-2 w-full text-left">
-        <label className="input-label" htmlFor={rest.name}>
+        <label className="input-label" htmlFor={campoId}>
           {label}
         </label>
         
         <input 
           ref={ref}
-          id={rest.name}
+          id={campoId}
           className={`input-base ${error ? 'input-error' : ''}`}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? erroId : undefined}
           {...rest}
         />
 
         {error && (
-          <span className="input-error-msg">
+          <span id={erroId} className="input-error-msg">
             {error}
           </span>
         )}

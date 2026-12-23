@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { intimacoesService } from '../services/intimacoes';
-import type { Intimacao } from '../types/intimacao';
+import type { Intimacao, PrazoDaIntimacao } from '../types/intimacao';
 
 const POR_PAGINA = 20;
 
@@ -42,10 +42,17 @@ export function useIntimacoes() {
       // repetir não sumir com o foco; some só no sucesso.
       setCarregandoMais(true);
       const resposta = await intimacoesService.listar(pagina + 1, POR_PAGINA);
-      // Sem repetir: uma intimação nova no topo empurra as outras uma página para baixo.
-      const vistos = new Set(intimacoes.map(i => i.id));
-      const novas = resposta.dados.filter(i => !vistos.has(i.id));
-      setIntimacoes([...intimacoes, ...novas]);
+      // A página entra no estado atual, não na cópia do clique: um prazo salvo
+      // com a busca no ar já está em `atuais` e não some. Sem repetir: uma
+      // intimação nova no topo empurra as outras uma página para baixo, e o
+      // filtro contra `atuais` também segura uma chamada dupla da mesma página.
+      setIntimacoes(atuais => {
+        const vistos = new Set(atuais.map(i => i.id));
+        return [...atuais, ...resposta.dados.filter(i => !vistos.has(i.id))];
+      });
+      // Só para o anúncio e o foco da tela; a lista já está protegida acima.
+      const vistosNoClique = new Set(intimacoes.map(i => i.id));
+      const novas = resposta.dados.filter(i => !vistosNoClique.has(i.id));
       setPagina(pagina + 1);
       setTemMais(resposta.temMais);
       setErroAoCarregarMais(null);
@@ -59,6 +66,13 @@ export function useIntimacoes() {
       setCarregandoMais(false);
     }
   }
+
+  // Prazo recém-criado entra na intimação dele, e o selo da linha se atualiza.
+  const adicionarPrazo = useCallback((intimacaoId: string, prazo: PrazoDaIntimacao) => {
+    setIntimacoes(atuais => atuais.map(i => (
+      i.id === intimacaoId ? { ...i, prazos: [...i.prazos, prazo] } : i
+    )));
+  }, []);
 
   useEffect(() => {
     carregarPrimeiraPagina();
@@ -74,5 +88,6 @@ export function useIntimacoes() {
     ultimaCarga,
     refresh: carregarPrimeiraPagina,
     carregarMais,
+    adicionarPrazo,
   };
 }

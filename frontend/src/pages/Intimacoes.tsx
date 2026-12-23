@@ -8,7 +8,7 @@ import { hojeEmSaoPaulo } from '../utils/formatters';
 // Caixa de intimações, só leitura: lista as comunicações do DJEN das OABs da
 // usuária, das mais recentes para as mais antigas, com o detalhe de cada uma.
 export function Intimacoes() {
-  const { intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, refresh, carregarMais } = useIntimacoes();
+  const { intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, refresh, carregarMais, adicionarPrazo } = useIntimacoes();
   const hoje = hojeEmSaoPaulo();
 
   // Anúncio do "carregar mais" para leitor de tela: carga, erro, sucesso e fim
@@ -58,6 +58,7 @@ export function Intimacoes() {
                 intimacao={intimacao}
                 hoje={hoje}
                 focarAoMontar={intimacao.id === ultimaCarga?.primeiraNova}
+                onPrazoCriado={prazo => adicionarPrazo(intimacao.id, prazo)}
               />
             ))}
           </ul>
