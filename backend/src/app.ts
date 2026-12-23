@@ -12,6 +12,8 @@ import { perfilRoutes } from './routes/perfilRoutes';
 import { processoRoutes } from './routes/processoRoutes';
 import { financeiroRoutes } from './routes/financeiroRoutes';
 import { compartilhamentoRoutes } from './routes/compartilhamentoRoutes';
+import { intimacaoRoutes } from './routes/intimacaoRoutes';
+import { prazoRoutes } from './routes/prazoRoutes';
 import compartilhamentoController from './controllers/compartilhamentoController';
 import { authMiddleware } from './middlewares/authMiddleware';
 import { errorMiddleware } from './middlewares/errorMiddleware';
@@ -61,6 +63,8 @@ app.get('/compartilhamento', (req, res) => compartilhamentoController.meusCompar
 app.use('/processos', processoRoutes);
 app.use('/financeiro', financeiroRoutes);
 app.use('/dashboard', dashboardRoutes);
+app.use('/intimacoes', intimacaoRoutes);
+app.use('/prazos', prazoRoutes);
 
 // Tratamento de erros
 app.use(errorMiddleware);

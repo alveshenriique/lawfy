@@ -34,8 +34,9 @@ export const adminParaLimpeza = supabase;
 
 /**
  * Só para RELER o estado real do banco depois de uma tentativa da usuária B,
- * ignorando o RLS (ex.: a linha da A continua igual?). Nunca para semear nem
- * para fazer a tentativa em si.
+ * ignorando o RLS (ex.: a linha da A continua igual?), e para rodar o job de
+ * sincronização, que em produção também roda como admin. Nunca semeia direto
+ * nem faz a tentativa em si.
  */
 export const adminParaConferencia = supabase;
 

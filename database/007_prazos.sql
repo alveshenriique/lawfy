@@ -19,7 +19,7 @@
 --     ou de ato do tribunal. Fica guardado para revisão e não altera nenhum
 --     prazo até a advogada confirmar.
 --
--- Semente: 2026 a 2028, gerada pelas funções feriadosNacionais e
+-- Semente: 2026 a 2031, gerada pelas funções feriadosNacionais e
 -- feriadosForenses do motor, para os dois não divergirem. Nacionais com uf
 -- nula e confirmados; forenses de MG, todos a confirmar:
 --   - Carnaval, Quinta-feira Santa, Sexta-feira Santa, Corpus Christi e 08/12,
@@ -31,6 +31,14 @@
 -- 01/11 da Lei 5.010/1966, art. 62, os feriados de comarca e os atos avulsos do
 -- tribunal ficam para a advogada conferir e incluir direto na tabela. MG não
 -- tem feriado estadual próprio além de 21/04, que já é nacional; a confirmar.
+--
+-- Obrigação de operação: cada ano depois de 2031 precisa ter os feriados
+-- cadastrados antes de o primeiro prazo alcançá-lo, isto é, antes de algum
+-- vencimento cair nele. A criação de prazo confere que todo ano da
+-- disponibilização ao vencimento tem feriado nacional confirmado e recusa o
+-- prazo com o ano vazio (anosSemFeriadoNacional, em utils/prazo.ts).
+-- Estender esta semente e reaplicar converge: as linhas novas entram e as
+-- existentes ficam como estão.
 --
 -- O fechamento do fórum (20/12 a 06/01) e a suspensão do art. 220 do CPC
 -- (20/12 a 20/01) são coisas diferentes. O fechamento é dia sem expediente e
@@ -204,7 +212,106 @@ INSERT INTO public.feriado (data, abrangencia, uf, descricao, confirmado) VALUES
   ('2028-12-28', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
   ('2028-12-29', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
   ('2028-12-30', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
-  ('2028-12-31', 'forense', 'MG', 'Fórum fechado de fim de ano', false)
+  ('2028-12-31', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-01-01', 'nacional', NULL, 'Confraternização Universal', true),
+  ('2029-01-01', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-01-02', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-01-03', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-01-04', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-01-05', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-01-06', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-02-12', 'forense', 'MG', 'Carnaval, segunda-feira', false),
+  ('2029-02-13', 'forense', 'MG', 'Carnaval, terça-feira', false),
+  ('2029-03-29', 'forense', 'MG', 'Quinta-feira Santa', false),
+  ('2029-03-30', 'forense', 'MG', 'Sexta-feira Santa', false),
+  ('2029-04-21', 'nacional', NULL, 'Tiradentes', true),
+  ('2029-05-01', 'nacional', NULL, 'Dia do Trabalho', true),
+  ('2029-05-31', 'forense', 'MG', 'Corpus Christi', false),
+  ('2029-09-07', 'nacional', NULL, 'Independência do Brasil', true),
+  ('2029-10-12', 'nacional', NULL, 'Nossa Senhora Aparecida', true),
+  ('2029-11-02', 'nacional', NULL, 'Finados', true),
+  ('2029-11-15', 'nacional', NULL, 'Proclamação da República', true),
+  ('2029-11-20', 'nacional', NULL, 'Dia Nacional de Zumbi e da Consciência Negra', true),
+  ('2029-12-08', 'forense', 'MG', 'Dia da Justiça', false),
+  ('2029-12-20', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-21', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-22', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-23', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-24', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-25', 'nacional', NULL, 'Natal', true),
+  ('2029-12-25', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-26', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-27', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-28', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-29', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-30', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2029-12-31', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-01-01', 'nacional', NULL, 'Confraternização Universal', true),
+  ('2030-01-01', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-01-02', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-01-03', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-01-04', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-01-05', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-01-06', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-03-04', 'forense', 'MG', 'Carnaval, segunda-feira', false),
+  ('2030-03-05', 'forense', 'MG', 'Carnaval, terça-feira', false),
+  ('2030-04-18', 'forense', 'MG', 'Quinta-feira Santa', false),
+  ('2030-04-19', 'forense', 'MG', 'Sexta-feira Santa', false),
+  ('2030-04-21', 'nacional', NULL, 'Tiradentes', true),
+  ('2030-05-01', 'nacional', NULL, 'Dia do Trabalho', true),
+  ('2030-06-20', 'forense', 'MG', 'Corpus Christi', false),
+  ('2030-09-07', 'nacional', NULL, 'Independência do Brasil', true),
+  ('2030-10-12', 'nacional', NULL, 'Nossa Senhora Aparecida', true),
+  ('2030-11-02', 'nacional', NULL, 'Finados', true),
+  ('2030-11-15', 'nacional', NULL, 'Proclamação da República', true),
+  ('2030-11-20', 'nacional', NULL, 'Dia Nacional de Zumbi e da Consciência Negra', true),
+  ('2030-12-08', 'forense', 'MG', 'Dia da Justiça', false),
+  ('2030-12-20', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-21', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-22', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-23', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-24', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-25', 'nacional', NULL, 'Natal', true),
+  ('2030-12-25', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-26', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-27', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-28', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-29', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-30', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2030-12-31', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-01-01', 'nacional', NULL, 'Confraternização Universal', true),
+  ('2031-01-01', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-01-02', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-01-03', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-01-04', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-01-05', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-01-06', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-02-24', 'forense', 'MG', 'Carnaval, segunda-feira', false),
+  ('2031-02-25', 'forense', 'MG', 'Carnaval, terça-feira', false),
+  ('2031-04-10', 'forense', 'MG', 'Quinta-feira Santa', false),
+  ('2031-04-11', 'forense', 'MG', 'Sexta-feira Santa', false),
+  ('2031-04-21', 'nacional', NULL, 'Tiradentes', true),
+  ('2031-05-01', 'nacional', NULL, 'Dia do Trabalho', true),
+  ('2031-06-12', 'forense', 'MG', 'Corpus Christi', false),
+  ('2031-09-07', 'nacional', NULL, 'Independência do Brasil', true),
+  ('2031-10-12', 'nacional', NULL, 'Nossa Senhora Aparecida', true),
+  ('2031-11-02', 'nacional', NULL, 'Finados', true),
+  ('2031-11-15', 'nacional', NULL, 'Proclamação da República', true),
+  ('2031-11-20', 'nacional', NULL, 'Dia Nacional de Zumbi e da Consciência Negra', true),
+  ('2031-12-08', 'forense', 'MG', 'Dia da Justiça', false),
+  ('2031-12-20', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-21', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-22', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-23', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-24', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-25', 'nacional', NULL, 'Natal', true),
+  ('2031-12-25', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-26', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-27', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-28', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-29', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-30', 'forense', 'MG', 'Fórum fechado de fim de ano', false),
+  ('2031-12-31', 'forense', 'MG', 'Fórum fechado de fim de ano', false)
 ON CONFLICT ON CONSTRAINT feriado_data_abrangencia_uf_key DO NOTHING;
 
 -- =============================================================================
