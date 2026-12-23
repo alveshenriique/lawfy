@@ -40,6 +40,11 @@
   --color-lawfy-info-strong: var(--lawfy-info-strong);
 
   --radius-lawfy: 0.75rem;
+  /* Celular estreito (abaixo de 384px): a BottomNav usa o rótulo 2xs para os
+     seis itens caberem sem encostar. */
+  --breakpoint-xs: 24rem;
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 0.875rem;
 }
 
 /* Tema claro. O login fica sempre no claro, na identidade navy da marca, mesmo com o
@@ -1166,4 +1171,77 @@
 .prazo-abrir .btn-base {
   @apply w-auto px-6
          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+
+/* ============================================================
+   22. AGENDA DE PRAZOS
+   ============================================================ */
+/* Filtro de situação: botões com aria-pressed, o escolhido em destaque. */
+.agenda-filtro {
+  @apply inline-flex flex-wrap gap-1 p-1 mb-4 rounded-lg bg-lawfy-neutral-soft;
+}
+.agenda-filtro-opcao {
+  @apply px-4 py-1.5 text-sm font-semibold rounded-md text-lawfy-text-soft transition-colors
+         hover:text-lawfy-text
+         aria-pressed:bg-lawfy-surface aria-pressed:text-lawfy-text aria-pressed:shadow-sm
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+.agenda-grupos {
+  @apply flex flex-col gap-6;
+  animation: fade-in-up 0.3s ease both;
+}
+.agenda-grupo {
+  @apply flex flex-col gap-2;
+}
+.agenda-grupo-titulo {
+  @apply flex items-center gap-2 text-sm font-bold uppercase tracking-wide text-lawfy-text-soft
+         outline-none rounded-sm
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+.agenda-grupo-contagem {
+  @apply px-2 py-0.5 text-xs font-semibold rounded-full bg-lawfy-neutral-soft text-lawfy-text-soft normal-case tracking-normal;
+}
+/* Vencidos, quando há: título e contagem em alerta, e uma faixa de alerta nos itens. */
+.agenda-grupo-alerta .agenda-grupo-titulo {
+  @apply text-lawfy-error-strong;
+}
+.agenda-grupo-alerta .agenda-grupo-contagem {
+  @apply bg-lawfy-error text-lawfy-on-status;
+}
+.agenda-grupo-alerta .agenda-item {
+  @apply border-l-4 border-l-lawfy-error;
+}
+.agenda-grupo-vazio {
+  @apply px-4 py-3 text-sm text-lawfy-text-soft rounded-xl border border-dashed border-lawfy-border;
+}
+.agenda-lista {
+  @apply flex flex-col gap-2;
+}
+.agenda-item {
+  @apply flex flex-col gap-1 p-4 rounded-xl border border-lawfy-border bg-lawfy-surface shadow-sm outline-none
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+.agenda-intimacao {
+  @apply flex flex-col mt-2 pt-2 border-t border-lawfy-border-soft;
+}
+.agenda-acoes {
+  @apply flex flex-wrap gap-2 mt-2;
+}
+.agenda-confirmacao {
+  @apply flex flex-col gap-2 mt-2 p-3 rounded-lg border border-lawfy-border bg-lawfy-surface-muted;
+}
+.agenda-confirmacao .agenda-acoes {
+  @apply justify-end mt-0;
+}
+/* Botões do tamanho do texto, com o contorno de foco do resto da tela: o w-full
+   do .btn-base fica fora de @layer, e o seletor descendente resolve aqui. */
+.agenda-acoes .btn-base {
+  @apply w-auto px-4 py-2 text-sm
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+/* Aviso do último prazo marcado. Sem aviso, o parágrafo segue montado e vazio,
+   sem esta classe, para o leitor de tela anunciar a mudança. */
+.agenda-aviso-marcado {
+  @apply mb-4 px-4 py-3 text-sm font-semibold rounded-lawfy border
+         bg-lawfy-success-soft text-lawfy-success-strong border-lawfy-success-strong/30;
 }

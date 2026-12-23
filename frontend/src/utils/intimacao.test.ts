@@ -1,7 +1,9 @@
 import DOMPurify from 'dompurify';
 import { describe, expect, it } from 'vitest';
 import type { PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
-import { linkSeguro, numeroDoProcesso, sanitizarTextoDjen, seloDoPrazo } from './intimacao';
+import {
+  PAGINAS_DA_BUSCA, estadoDaBusca, focoSoNoAlvo, linkSeguro, numeroDoProcesso, sanitizarTextoDjen, seloDoPrazo,
+} from './intimacao';
 
 describe('linkSeguro', () => {
   it.each([
@@ -228,5 +230,54 @@ describe('numeroDoProcesso', () => {
 
   it.each(casos)('$caso', ({ intimacao, esperado }) => {
     expect(numeroDoProcesso(intimacao)).toBe(esperado);
+  });
+});
+
+describe('focoSoNoAlvo', () => {
+  it('sem busca, o foco segue o comportamento normal da lista', () => {
+    expect(focoSoNoAlvo({ alvo: null, achou: false, pagina: 3 })).toBe(false);
+  });
+
+  it('nas páginas que a busca carrega sozinha, incluindo a do limite, só o alvo puxa o foco', () => {
+    expect(focoSoNoAlvo({ alvo: 'id-1', achou: false, pagina: 1 })).toBe(true);
+    expect(focoSoNoAlvo({ alvo: 'id-1', achou: false, pagina: PAGINAS_DA_BUSCA })).toBe(true);
+  });
+
+  it('depois do limite, o "carregar mais" da usuária volta ao normal', () => {
+    expect(focoSoNoAlvo({ alvo: 'id-1', achou: false, pagina: PAGINAS_DA_BUSCA + 1 })).toBe(false);
+  });
+
+  it('achou, mesmo depois do limite, o foco vai para ela', () => {
+    expect(focoSoNoAlvo({ alvo: 'id-1', achou: true, pagina: PAGINAS_DA_BUSCA + 2 })).toBe(true);
+  });
+});
+
+describe('estadoDaBusca', () => {
+  const base = { alvo: 'id-1', achou: false, carregandoOuComErro: false, temMais: true, pagina: 1 };
+
+  it('sem alvo na URL, não há busca', () => {
+    expect(estadoDaBusca({ ...base, alvo: null })).toBe('sem-busca');
+  });
+
+  it('achou vence tudo, até na última página permitida', () => {
+    expect(estadoDaBusca({ ...base, achou: true, pagina: PAGINAS_DA_BUSCA, temMais: false })).toBe('achou');
+  });
+
+  it('carregando ou com erro, espera', () => {
+    expect(estadoDaBusca({ ...base, carregandoOuComErro: true })).toBe('aguardando');
+  });
+
+  it('há mais páginas e ainda abaixo do limite: procura', () => {
+    expect(estadoDaBusca({ ...base, pagina: PAGINAS_DA_BUSCA - 1 })).toBe('procurando');
+  });
+
+  it(`para no limite de ${PAGINAS_DA_BUSCA} páginas, mesmo com mais páginas`, () => {
+    expect(PAGINAS_DA_BUSCA).toBe(10);
+    expect(estadoDaBusca({ ...base, pagina: PAGINAS_DA_BUSCA })).toBe('limite');
+    expect(estadoDaBusca({ ...base, pagina: PAGINAS_DA_BUSCA + 3 })).toBe('limite');
+  });
+
+  it('acabou a lista sem achar: não achou, mesmo antes do limite', () => {
+    expect(estadoDaBusca({ ...base, temMais: false, pagina: 2 })).toBe('nao-achou');
   });
 });

@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Scale, Wallet, Inbox } from 'lucide-react';
+import { LayoutDashboard, Users, Scale, Wallet, Inbox, CalendarClock } from 'lucide-react';
 import { Logo } from '../ui/Logo';
 
 const navItems = [
@@ -8,6 +8,7 @@ const navItems = [
   { to: '/processos', label: 'Processos', icon: Scale },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/intimacoes', label: 'Intimações', icon: Inbox },
+  { to: '/prazos', label: 'Prazos', icon: CalendarClock },
 ];
 
 export function SideBar() {

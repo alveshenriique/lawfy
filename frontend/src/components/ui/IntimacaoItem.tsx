@@ -10,17 +10,20 @@ interface IntimacaoItemProps {
   intimacao: Intimacao;
   // 'YYYY-MM-DD' de São Paulo, para o selo saber se o prazo aberto já venceu.
   hoje: string;
-  // Recebe o foco ao montar: a primeira intimação de um "carregar mais".
+  // Recebe o foco ao montar: a primeira intimação de um "carregar mais", ou a
+  // que a agenda de prazos pediu.
   focarAoMontar?: boolean;
+  // Já monta com o detalhe aberto: a intimação que a agenda de prazos pediu.
+  abertaAoMontar?: boolean;
   onPrazoCriado: (prazo: PrazoDaIntimacao) => void;
 }
 
 // Uma intimação da lista: o resumo é um botão que abre e fecha o detalhe logo abaixo.
-export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false, onPrazoCriado }: IntimacaoItemProps) {
-  const [aberta, setAberta] = useState(false);
+export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false, abertaAoMontar = false, onPrazoCriado }: IntimacaoItemProps) {
+  const [aberta, setAberta] = useState(abertaAoMontar);
   // O detalhe monta na primeira abertura e depois só se esconde: um prazo em
   // envio, com a trava e o erro dele, sobrevive a fechar e reabrir a intimação.
-  const [jaAbriu, setJaAbriu] = useState(false);
+  const [jaAbriu, setJaAbriu] = useState(abertaAoMontar);
   const idDetalhe = useId();
 
   const numero = numeroDoProcesso(intimacao);

@@ -86,6 +86,7 @@ export function useIntimacoes() {
     error,
     erroAoCarregarMais,
     ultimaCarga,
+    pagina,
     refresh: carregarPrimeiraPagina,
     carregarMais,
     adicionarPrazo,
