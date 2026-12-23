@@ -73,6 +73,66 @@ export function somarMeses(dataISO: string, meses: number): string {
 }
 
 /**
+ * Soma N dias, positivos ou negativos, a uma data 'YYYY-MM-DD', só com
+ * aritmética de calendário: 2025-02-28 +1 -> 2025-03-01, 2025-01-01 -1 -> 2024-12-31.
+ */
+export function somarDias(dataISO: string, dias: number): string {
+  const partes = DATA_ISO.exec(dataISO);
+  if (!partes) {
+    throw new RangeError(`data deve estar no formato YYYY-MM-DD, recebido: ${dataISO}`);
+  }
+  if (!Number.isSafeInteger(dias)) {
+    throw new RangeError(`dias deve ser um inteiro, recebido: ${dias}`);
+  }
+
+  let ano = Number(partes[1]);
+  let mes = Number(partes[2]);
+  let dia = Number(partes[3]);
+  if (mes < 1 || mes > 12 || dia < 1 || dia > diasNoMes(ano, mes)) {
+    throw new RangeError(`data inexistente: ${dataISO}`);
+  }
+
+  // Anda um mês por vez: consome os dias que restam no mês e vira para o próximo
+  // (ou para o anterior, se negativo), até o resto caber no mês corrente.
+  let resto = dias;
+  while (resto > 0) {
+    const restamNoMes = diasNoMes(ano, mes) - dia;
+    if (resto <= restamNoMes) {
+      dia += resto;
+      resto = 0;
+    } else {
+      resto -= restamNoMes + 1;
+      dia = 1;
+      mes += 1;
+      if (mes > 12) {
+        mes = 1;
+        ano += 1;
+      }
+    }
+  }
+  while (resto < 0) {
+    if (dia + resto >= 1) {
+      dia += resto;
+      resto = 0;
+    } else {
+      resto += dia;
+      mes -= 1;
+      if (mes < 1) {
+        mes = 12;
+        ano -= 1;
+      }
+      dia = diasNoMes(ano, mes);
+    }
+  }
+
+  return [
+    String(ano).padStart(4, '0'),
+    String(mes).padStart(2, '0'),
+    String(dia).padStart(2, '0'),
+  ].join('-');
+}
+
+/**
  * Rateia um novo total entre as parcelas na proporção dos valores atuais delas
  * (os pesos), em centavos inteiros.
  *

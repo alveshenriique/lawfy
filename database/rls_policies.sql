@@ -138,3 +138,102 @@ CREATE POLICY "acesso_via_financeiro" ON parcelas
       )
     )
   );
+
+-- -----------------------------------------------------------------------------
+-- DEVEDORES (migration 002)
+-- Leitura: a dona, ou quem vê algum processo ao qual o devedor está vinculado.
+-- Criação, edição e exclusão: somente a dona.
+-- A função devedor_visivel_via_processo está em functions.sql.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE devedores ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "insert_proprio" ON devedores
+  FOR INSERT WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY "select_proprio_ou_via_processo" ON devedores
+  FOR SELECT TO authenticated USING (
+    user_id = auth.uid()
+    OR public.devedor_visivel_via_processo(id)
+  );
+
+CREATE POLICY "update_proprio" ON devedores
+  FOR UPDATE USING (user_id = auth.uid());
+
+CREATE POLICY "delete_proprio" ON devedores
+  FOR DELETE USING (user_id = auth.uid());
+
+-- -----------------------------------------------------------------------------
+-- PROCESSO_DEVEDORES (migration 002)
+-- Acesso herdado do processo. Para gravar um vínculo, a usuária também precisa
+-- ver o devedor: ser a dona, ou ele já estar vinculado a um processo que ela vê.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE processo_devedores ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "acesso_via_processo" ON processo_devedores
+  FOR ALL
+  USING (
+    processo_id IN (
+      SELECT p.id FROM processos p
+      WHERE p.cliente_id IN (
+        SELECT id FROM clientes WHERE user_id = auth.uid()
+        UNION
+        SELECT cliente_id FROM cliente_permissoes WHERE user_id = auth.uid()
+      )
+    )
+  )
+  WITH CHECK (
+    processo_id IN (
+      SELECT p.id FROM processos p
+      WHERE p.cliente_id IN (
+        SELECT id FROM clientes WHERE user_id = auth.uid()
+        UNION
+        SELECT cliente_id FROM cliente_permissoes WHERE user_id = auth.uid()
+      )
+    )
+    AND (
+      EXISTS (
+        SELECT 1 FROM devedores d
+        WHERE d.id = processo_devedores.devedor_id
+          AND d.user_id = auth.uid()
+      )
+      OR public.devedor_visivel_via_processo(processo_devedores.devedor_id)
+    )
+  );
+
+-- -----------------------------------------------------------------------------
+-- OAB_MONITORADA (migration 006)
+-- Só a dona vê, cadastra, edita e exclui as próprias OABs.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE oab_monitorada ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "select_proprio" ON oab_monitorada
+  FOR SELECT TO authenticated USING (user_id = auth.uid());
+
+CREATE POLICY "insert_proprio" ON oab_monitorada
+  FOR INSERT TO authenticated WITH CHECK (user_id = auth.uid());
+
+CREATE POLICY "update_proprio" ON oab_monitorada
+  FOR UPDATE TO authenticated USING (user_id = auth.uid());
+
+CREATE POLICY "delete_proprio" ON oab_monitorada
+  FOR DELETE TO authenticated USING (user_id = auth.uid());
+
+-- -----------------------------------------------------------------------------
+-- INTIMACAO (migration 006)
+-- Acesso herdado da OAB: só a dona da OAB vê as intimações dela. O job grava
+-- pelo admin, que ignora o RLS.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE intimacao ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "acesso_via_oab" ON intimacao
+  FOR ALL TO authenticated
+  USING (
+    oab_id IN (SELECT id FROM oab_monitorada WHERE user_id = auth.uid())
+  )
+  WITH CHECK (
+    oab_id IN (SELECT id FROM oab_monitorada WHERE user_id = auth.uid())
+  );

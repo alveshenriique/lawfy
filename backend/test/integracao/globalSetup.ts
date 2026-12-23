@@ -70,4 +70,12 @@ export default async function setup() {
     .in('user_id', ids)
     .like('nome', `${MARCADOR}%`);
   if (eFaxinaDev) throw new Error(`[setup] faxina de devedores falhou: ${eFaxinaDev.message}`);
+
+  // OABs monitoradas não caem com o cliente; as intimações caem em cascata com a OAB.
+  const { error: eFaxinaOab } = await admin
+    .from('oab_monitorada')
+    .delete()
+    .in('user_id', ids)
+    .like('nome', `${MARCADOR}%`);
+  if (eFaxinaOab) throw new Error(`[setup] faxina de OABs monitoradas falhou: ${eFaxinaOab.message}`);
 }

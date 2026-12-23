@@ -7,6 +7,7 @@
     "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "sincronizar:intimacoes": "node dist/jobs/sincronizarIntimacoes.js",
     "seed:demo": "ts-node-dev --transpile-only scripts/seed-demo.ts",
     "seed:demo:reset": "ts-node-dev --transpile-only scripts/seed-demo.ts -- --reset",
     "test": "vitest run",

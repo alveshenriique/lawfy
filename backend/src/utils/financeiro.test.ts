@@ -5,6 +5,7 @@ import {
   ratearEmCentavos,
   ratearProporcionalEmCentavos,
   reaisParaCentavos,
+  somarDias,
   somarMeses,
 } from './financeiro';
 
@@ -100,6 +101,45 @@ describe('somarMeses', () => {
 
     // Act
     const chamar = () => somarMeses(data, 1);
+
+    // Assert
+    expect(chamar).toThrow(RangeError);
+  });
+});
+
+describe('somarDias', () => {
+  it.each([
+    { data: '2026-12-15', dias: 0, esperado: '2026-12-15', caso: 'zero devolve a mesma data' },
+    { data: '2026-12-15', dias: -14, esperado: '2026-12-01', caso: 'volta dentro do mês' },
+    { data: '2025-02-28', dias: 1, esperado: '2025-03-01', caso: 'vira o mês no fim de fevereiro comum' },
+    { data: '2024-02-28', dias: 1, esperado: '2024-02-29', caso: 'passa pelo 29 de fevereiro bissexto' },
+    { data: '2025-03-01', dias: -1, esperado: '2025-02-28', caso: 'volta para o fim de fevereiro comum' },
+    { data: '2024-03-01', dias: -1, esperado: '2024-02-29', caso: 'volta para o 29 de fevereiro bissexto' },
+    { data: '2025-12-31', dias: 1, esperado: '2026-01-01', caso: 'vira o ano para frente' },
+    { data: '2026-01-05', dias: -14, esperado: '2025-12-22', caso: 'vira o ano para trás' },
+    { data: '2025-03-05', dias: -36, esperado: '2025-01-28', caso: 'atravessa dois meses para trás' },
+    { data: '2025-01-01', dias: 365, esperado: '2026-01-01', caso: 'um ano comum inteiro' },
+    { data: '2024-01-01', dias: 366, esperado: '2025-01-01', caso: 'um ano bissexto inteiro' },
+  ])('$data + $dias dia(s) -> $esperado ($caso)', ({ data, dias, esperado }) => {
+    // Arrange: dados vêm da tabela
+
+    // Act
+    const resultado = somarDias(data, dias);
+
+    // Assert
+    expect(resultado).toBe(esperado);
+  });
+
+  it.each([
+    { data: '2025-02-29', dias: 1, caso: '29 de fevereiro em ano comum' },
+    { data: '2025-1-01', dias: 1, caso: 'mês sem zero à esquerda' },
+    { data: '2025-01-01', dias: 1.5, caso: 'dias fracionário' },
+    { data: '2025-01-01', dias: Number.NaN, caso: 'dias NaN' },
+  ])('rejeita $data com $dias ($caso) com RangeError', ({ data, dias }) => {
+    // Arrange: dados vêm da tabela
+
+    // Act
+    const chamar = () => somarDias(data, dias);
 
     // Assert
     expect(chamar).toThrow(RangeError);
