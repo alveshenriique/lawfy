@@ -1,0 +1,423 @@
+{
+  "status": "success",
+  "message": "Sucesso",
+  "count": 6,
+  "items": [
+    {
+      "id": 763106385,
+      "data_disponibilizacao": "2026-12-11",
+      "siglaTribunal": "TJMG",
+      "tipoComunicacao": "Intimação",
+      "nomeOrgao": "TJMG - 7ª CÂMARA CRIMINAL",
+      "idOrgao": 28248,
+      "texto": "Apelante(s) - RAFAEL MOURA DE CASTRO; OTAVIO LIMA BARRETO; BRUNO TAVARES ROCHA; Apelado(a)(s) - MINISTÉRIO PÚBLICO - MPMG; <br />Relator - Des(a). Roberto Antunes de Paiva<br />Intimação: Designado o feito para julgamento virtual, nos termos do art. 118 do RITJMG, não havendo nesta modalidade de julgamento a possibilidade de participação de advogados, partes e interessados. Em caso de eventual oposição ao julgamento virtual, as partes deverão se manifestar no prazo de cinco dias e o feito será incluído, oportunamente, em sessão de julgamento presencial ou por videoconferência.<br />Adv - ANA BEATRIZ FONSECA LEAL - (DP), ANA BEATRIZ FONSECA LEAL - (DP), ANA BEATRIZ FONSECA LEAL - (DP).",
+      "numero_processo": "07089761620188130024",
+      "meio": "D",
+      "link": "https://www4.tjmg.jus.br/juridico/sf/proc_resultado2.jsp?tipoPesquisa2=1&txtProcesso=07089761620188130024&comrCodigo=0024&tipoPessoa=X&naturezaProcesso=0&situacaoParte=X&numero=20&select=1&tipoConsulta=1&natureza=0&ativoBaixado=X&listaProcessos=07089761620188130024",
+      "tipoDocumento": "Apelação",
+      "nomeClasse": "APELAçãO CRIMINAL",
+      "codigoClasse": "417",
+      "numeroComunicacao": 1,
+      "ativo": true,
+      "hash": "bQ19VxvmEYMvI1hmT8oVo7R4eny8lp",
+      "status": "P",
+      "motivo_cancelamento": null,
+      "data_cancelamento": null,
+      "datadisponibilizacao": "11/12/2026",
+      "meiocompleto": "Diário de Justiça Eletrônico Nacional",
+      "numeroprocessocommascara": "0708976-16.2018.8.13.0024",
+      "destinatarios": [
+        {
+          "comunicacao_id": 763106385,
+          "nome": "RAFAEL MOURA DE CASTRO",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 763106385,
+          "nome": "OTAVIO LIMA BARRETO",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 763106385,
+          "nome": "MINISTÉRIO PÚBLICO - MPMG",
+          "polo": "P"
+        },
+        {
+          "comunicacao_id": 763106385,
+          "nome": "BRUNO TAVARES ROCHA",
+          "polo": "A"
+        }
+      ],
+      "destinatarioadvogados": [
+        {
+          "id": 1437555772,
+          "comunicacao_id": 763106385,
+          "advogado_id": 692674,
+          "created_at": "2026-10-20T15:45:58",
+          "updated_at": "2026-10-20T15:45:58",
+          "advogado": {
+            "id": 692674,
+            "nome": "ANA BEATRIZ FONSECA LEAL",
+            "numero_oab": "483",
+            "uf_oab": "MG"
+          }
+        }
+      ]
+    },
+    {
+      "id": 805561617,
+      "data_disponibilizacao": "2026-12-03",
+      "siglaTribunal": "TJMG",
+      "tipoComunicacao": "Intimação",
+      "nomeOrgao": "TJMG - 7ª CÂMARA CRIMINAL",
+      "idOrgao": 28248,
+      "texto": "Apelante(s) - MARCIO ANDRADE PINTO; MINISTÉRIO PÚBLICO - MPMG; Apelado(a)(s) - MARCIO ANDRADE PINTO; MINISTÉRIO PÚBLICO - MPMG; Assistente - ASSISTENTE MINISTÉRIO PÚBLICO; <br />Relator - Des(a). Sérgio Luís Bastos de Freitas<br />Autos REDISTRIBUÍDOS ao Des. SÉRGIO LUÍS BASTOS DE FREITAS, em 02/12/2026.<br />Adv - PAULO CESAR DA MATA, RENATO BRAGA QUINTELA, ANA BEATRIZ FONSECA LEAL - (DP), CLAUDIA REIS MONTEIRO - (AM), CLAUDIA REIS MONTEIRO - (AM), CLAUDIA REIS MONTEIRO - (AM).",
+      "numero_processo": "37938029420138130024",
+      "meio": "D",
+      "link": "https://www4.tjmg.jus.br/juridico/sf/proc_resultado2.jsp?tipoPesquisa2=1&txtProcesso=37938029420138130024&comrCodigo=0024&tipoPessoa=X&naturezaProcesso=0&situacaoParte=X&numero=20&select=1&tipoConsulta=1&natureza=0&ativoBaixado=X&listaProcessos=37938029420138130024",
+      "tipoDocumento": "Apelação",
+      "nomeClasse": "APELAçãO CRIMINAL",
+      "codigoClasse": "417",
+      "numeroComunicacao": 156172,
+      "ativo": true,
+      "hash": "qOELQJv6boIGl1NIXTNDWDbZyo3rGz",
+      "status": "P",
+      "motivo_cancelamento": null,
+      "data_cancelamento": null,
+      "datadisponibilizacao": "03/12/2026",
+      "meiocompleto": "Diário de Justiça Eletrônico Nacional",
+      "numeroprocessocommascara": "3793802-94.2013.8.13.0024",
+      "destinatarios": [
+        {
+          "comunicacao_id": 805561617,
+          "nome": "ASSISTENTE MINISTÉRIO PÚBLICO",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 805561617,
+          "nome": "MARCIO ANDRADE PINTO",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 805561617,
+          "nome": "MARCIO ANDRADE PINTO",
+          "polo": "P"
+        },
+        {
+          "comunicacao_id": 805561617,
+          "nome": "MINISTÉRIO PÚBLICO - MPMG",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 805561617,
+          "nome": "MINISTÉRIO PÚBLICO - MPMG",
+          "polo": "P"
+        }
+      ],
+      "destinatarioadvogados": [
+        {
+          "id": 1525259508,
+          "comunicacao_id": 805561617,
+          "advogado_id": 470774,
+          "created_at": "2026-12-02T12:09:28",
+          "updated_at": "2026-12-02T12:09:28",
+          "advogado": {
+            "id": 470774,
+            "nome": "PAULO CESAR DA MATA",
+            "numero_oab": "72195",
+            "uf_oab": "MG"
+          }
+        },
+        {
+          "id": 1525259507,
+          "comunicacao_id": 805561617,
+          "advogado_id": 692674,
+          "created_at": "2026-12-02T12:09:28",
+          "updated_at": "2026-12-02T12:09:28",
+          "advogado": {
+            "id": 692674,
+            "nome": "ANA BEATRIZ FONSECA LEAL",
+            "numero_oab": "483",
+            "uf_oab": "MG"
+          }
+        },
+        {
+          "id": 1525259506,
+          "comunicacao_id": 805561617,
+          "advogado_id": 677860,
+          "created_at": "2026-12-02T12:09:28",
+          "updated_at": "2026-12-02T12:09:28",
+          "advogado": {
+            "id": 677860,
+            "nome": "RENATO BRAGA QUINTELA",
+            "numero_oab": "136795",
+            "uf_oab": "MG"
+          }
+        },
+        {
+          "id": 1525259505,
+          "comunicacao_id": 805561617,
+          "advogado_id": 1402251,
+          "created_at": "2026-12-02T12:09:28",
+          "updated_at": "2026-12-02T12:09:28",
+          "advogado": {
+            "id": 1402251,
+            "nome": "CLAUDIA REIS MONTEIRO",
+            "numero_oab": "146411",
+            "uf_oab": "MG"
+          }
+        }
+      ]
+    },
+    {
+      "id": 775440036,
+      "data_disponibilizacao": "2026-12-02",
+      "siglaTribunal": "TJMG",
+      "tipoComunicacao": "Intimação",
+      "nomeOrgao": "TJMG - 7ª CÂMARA CRIMINAL",
+      "idOrgao": 28248,
+      "texto": "1º Apelante - LUCAS FERRAZ DA CUNHA; MINISTÉRIO PÚBLICO DO ESTADO DE MINAS GERAIS; Apelado(a)(s) - MINISTÉRIO PÚBLICO DO ESTADO DE MINAS GERAIS; LUCAS FERRAZ DA CUNHA; Corréu - TIAGO RAMOS DE MELO; <br />Relator - Des(a). Roberto Antunes de Paiva<br />Intimação: Designado o feito para julgamento virtual, nos termos do art. 118 do RITJMG, não havendo nesta modalidade de julgamento a possibilidade de participação de advogados, partes e interessados. Em caso de eventual oposição ao julgamento virtual, as partes deverão se manifestar no prazo de cinco dias e o feito será incluído, oportunamente, em sessão de julgamento presencial ou por videoconferência.<br />Adv - ANA BEATRIZ FONSECA LEAL - (DP), EDSON PRADO DOS ANJOS.",
+      "numero_processo": "18236482520158130024",
+      "meio": "D",
+      "link": "https://www4.tjmg.jus.br/juridico/sf/proc_resultado2.jsp?tipoPesquisa2=1&txtProcesso=18236482520158130024&comrCodigo=0024&tipoPessoa=X&naturezaProcesso=0&situacaoParte=X&numero=20&select=1&tipoConsulta=1&natureza=0&ativoBaixado=X&listaProcessos=18236482520158130024",
+      "tipoDocumento": "Apelação",
+      "nomeClasse": "APELAçãO CRIMINAL",
+      "codigoClasse": "417",
+      "numeroComunicacao": 243,
+      "ativo": true,
+      "hash": "1v3KLNz5RoxIBLH7TK7q7b6kXgDenG",
+      "status": "P",
+      "motivo_cancelamento": null,
+      "data_cancelamento": null,
+      "datadisponibilizacao": "02/12/2026",
+      "meiocompleto": "Diário de Justiça Eletrônico Nacional",
+      "numeroprocessocommascara": "1823648-25.2015.8.13.0024",
+      "destinatarios": [
+        {
+          "comunicacao_id": 775440036,
+          "nome": "TIAGO RAMOS DE MELO",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 775440036,
+          "nome": "MINISTÉRIO PÚBLICO DO ESTADO DE MINAS GERAIS",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 775440036,
+          "nome": "MINISTÉRIO PÚBLICO DO ESTADO DE MINAS GERAIS",
+          "polo": "P"
+        },
+        {
+          "comunicacao_id": 775440036,
+          "nome": "LUCAS FERRAZ DA CUNHA",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 775440036,
+          "nome": "LUCAS FERRAZ DA CUNHA",
+          "polo": "P"
+        }
+      ],
+      "destinatarioadvogados": [
+        {
+          "id": 1463313053,
+          "comunicacao_id": 775440036,
+          "advogado_id": 692674,
+          "created_at": "2026-11-03T16:06:41",
+          "updated_at": "2026-11-03T16:06:41",
+          "advogado": {
+            "id": 692674,
+            "nome": "ANA BEATRIZ FONSECA LEAL",
+            "numero_oab": "483",
+            "uf_oab": "MG"
+          }
+        },
+        {
+          "id": 1463313026,
+          "comunicacao_id": 775440036,
+          "advogado_id": 732034,
+          "created_at": "2026-11-03T16:06:40",
+          "updated_at": "2026-11-03T16:06:40",
+          "advogado": {
+            "id": 732034,
+            "nome": "EDSON PRADO DOS ANJOS",
+            "numero_oab": "198792",
+            "uf_oab": "MG"
+          }
+        }
+      ]
+    },
+    {
+      "id": 802438231,
+      "data_disponibilizacao": "2026-12-01",
+      "siglaTribunal": "TJMG",
+      "tipoComunicacao": "Intimação",
+      "nomeOrgao": "TJMG - 5ª CÂMARA CRIMINAL",
+      "idOrgao": 28270,
+      "texto": "Apelante(s) - DIEGO NOGUEIRA DA PAZ; VITOR CAMPELO DUARTE; Apelado(a)(s) - MINISTÉRIO PÚBLICO DO ESTADO DE MINAS GERAIS; <br />Relator - Des(a). Gilberto Souto Maia<br />Autos distribuídos e conclusos ao Des. GILBERTO SOUTO MAIA em 30/11/2026<br />Adv - FABIO MENEZES DO VALE - (DP), ANA BEATRIZ FONSECA LEAL - (DP).",
+      "numero_processo": "01086494720238130024",
+      "meio": "D",
+      "link": "https://www4.tjmg.jus.br/juridico/sf/proc_resultado2.jsp?tipoPesquisa2=1&txtProcesso=01086494720238130024&comrCodigo=0024&tipoPessoa=X&naturezaProcesso=0&situacaoParte=X&numero=20&select=1&tipoConsulta=1&natureza=0&ativoBaixado=X&listaProcessos=01086494720238130024",
+      "tipoDocumento": "Apelação",
+      "nomeClasse": "APELAçãO CRIMINAL",
+      "codigoClasse": "417",
+      "numeroComunicacao": 116785,
+      "ativo": true,
+      "hash": "nqe4VJb6agIaeJmFzTn1d1wYKk7AgO",
+      "status": "P",
+      "motivo_cancelamento": null,
+      "data_cancelamento": null,
+      "datadisponibilizacao": "01/12/2026",
+      "meiocompleto": "Diário de Justiça Eletrônico Nacional",
+      "numeroprocessocommascara": "0108649-47.2023.8.13.0024",
+      "destinatarios": [
+        {
+          "comunicacao_id": 802438231,
+          "nome": "DIEGO NOGUEIRA DA PAZ",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 802438231,
+          "nome": "VITOR CAMPELO DUARTE",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 802438231,
+          "nome": "MINISTÉRIO PÚBLICO DO ESTADO DE MINAS GERAIS",
+          "polo": "P"
+        }
+      ],
+      "destinatarioadvogados": [
+        {
+          "id": 1518574082,
+          "comunicacao_id": 802438231,
+          "advogado_id": 692674,
+          "created_at": "2026-11-30T09:25:58",
+          "updated_at": "2026-11-30T09:25:58",
+          "advogado": {
+            "id": 692674,
+            "nome": "ANA BEATRIZ FONSECA LEAL",
+            "numero_oab": "483",
+            "uf_oab": "MG"
+          }
+        },
+        {
+          "id": 1518574081,
+          "comunicacao_id": 802438231,
+          "advogado_id": 677978,
+          "created_at": "2026-11-30T09:25:58",
+          "updated_at": "2026-11-30T09:25:58",
+          "advogado": {
+            "id": 677978,
+            "nome": "FABIO MENEZES DO VALE",
+            "numero_oab": "630",
+            "uf_oab": "MG"
+          }
+        }
+      ]
+    },
+    {
+      "id": 803090719,
+      "data_disponibilizacao": "2026-12-01",
+      "siglaTribunal": "TJMG",
+      "tipoComunicacao": "Intimação",
+      "nomeOrgao": "TJMG - 8ª CÂMARA CRIMINAL",
+      "idOrgao": 28267,
+      "texto": "Apelante(s) - JONAS MACEDO VIANA; Apelado(a)(s) - MINISTÉRIO PÚBLICO - MPMG; <br />Relator - Des(a). Fernando Lemos Arruda<br />Revisor - Des(a). Mônica Ribeiro Sales<br />A íntegra do Acórdão poderá ser consultada no portal do TJMG - em Consultas\\Andamento Processual\\Dados Completos. ATENÇÃO: Em alguns casos de processos que tramitam em segredo de justiça, o acórdão pode não estar disponível. Para os processos eletrônicos essa publicação é apenas de caráter informativo.<br />Adv - ANA BEATRIZ FONSECA LEAL - (DP).",
+      "numero_processo": "07844392720198130024",
+      "meio": "D",
+      "link": "https://www4.tjmg.jus.br/juridico/sf/proc_resultado2.jsp?tipoPesquisa2=1&txtProcesso=07844392720198130024&comrCodigo=0024&tipoPessoa=X&naturezaProcesso=0&situacaoParte=X&numero=20&select=1&tipoConsulta=1&natureza=0&ativoBaixado=X&listaProcessos=07844392720198130024",
+      "tipoDocumento": "Apelação",
+      "nomeClasse": "APELAçãO CRIMINAL",
+      "codigoClasse": "417",
+      "numeroComunicacao": 161246,
+      "ativo": true,
+      "hash": "7mjrylDYjjIeM3mCgTWJ1JEYwL5MW2",
+      "status": "P",
+      "motivo_cancelamento": null,
+      "data_cancelamento": null,
+      "datadisponibilizacao": "01/12/2026",
+      "meiocompleto": "Diário de Justiça Eletrônico Nacional",
+      "numeroprocessocommascara": "0784439-27.2019.8.13.0024",
+      "destinatarios": [
+        {
+          "comunicacao_id": 803090719,
+          "nome": "JONAS MACEDO VIANA",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 803090719,
+          "nome": "MINISTÉRIO PÚBLICO - MPMG",
+          "polo": "P"
+        }
+      ],
+      "destinatarioadvogados": [
+        {
+          "id": 1519997048,
+          "comunicacao_id": 803090719,
+          "advogado_id": 692674,
+          "created_at": "2026-11-30T15:34:29",
+          "updated_at": "2026-11-30T15:34:29",
+          "advogado": {
+            "id": 692674,
+            "nome": "ANA BEATRIZ FONSECA LEAL",
+            "numero_oab": "483",
+            "uf_oab": "MG"
+          }
+        }
+      ]
+    },
+    {
+      "id": 803114617,
+      "data_disponibilizacao": "2026-12-01",
+      "siglaTribunal": "TJMG",
+      "tipoComunicacao": "Intimação",
+      "nomeOrgao": "TJMG - 8ª CÂMARA CRIMINAL",
+      "idOrgao": 28267,
+      "texto": "Apelante(s) - JONAS MACEDO VIANA; Apelado(a)(s) - MINISTÉRIO PÚBLICO - MPMG; <br />Relator - Des(a). Fernando Lemos Arruda<br />Revisor - Des(a). Mônica Ribeiro Sales<br />A íntegra do Acórdão poderá ser consultada no portal do TJMG - em Consultas\\Andamento Processual\\Dados Completos. ATENÇÃO: Em alguns casos de processos que tramitam em segredo de justiça, o acórdão pode não estar disponível. Para os processos eletrônicos essa publicação é apenas de caráter informativo.<br />Adv - ANA BEATRIZ FONSECA LEAL - (DP).",
+      "numero_processo": "07844392720198130024",
+      "meio": "D",
+      "link": "https://www4.tjmg.jus.br/juridico/sf/proc_resultado2.jsp?tipoPesquisa2=1&txtProcesso=07844392720198130024&comrCodigo=0024&tipoPessoa=X&naturezaProcesso=0&situacaoParte=X&numero=20&select=1&tipoConsulta=1&natureza=0&ativoBaixado=X&listaProcessos=07844392720198130024",
+      "tipoDocumento": "Apelação",
+      "nomeClasse": "APELAçãO CRIMINAL",
+      "codigoClasse": "417",
+      "numeroComunicacao": 162570,
+      "ativo": true,
+      "hash": "5ljVaJnYkwIl1vLUDTelJlbYAve9mD",
+      "status": "P",
+      "motivo_cancelamento": null,
+      "data_cancelamento": null,
+      "datadisponibilizacao": "01/12/2026",
+      "meiocompleto": "Diário de Justiça Eletrônico Nacional",
+      "numeroprocessocommascara": "0784439-27.2019.8.13.0024",
+      "destinatarios": [
+        {
+          "comunicacao_id": 803114617,
+          "nome": "JONAS MACEDO VIANA",
+          "polo": "A"
+        },
+        {
+          "comunicacao_id": 803114617,
+          "nome": "MINISTÉRIO PÚBLICO - MPMG",
+          "polo": "P"
+        }
+      ],
+      "destinatarioadvogados": [
+        {
+          "id": 1520042509,
+          "comunicacao_id": 803114617,
+          "advogado_id": 692674,
+          "created_at": "2026-11-30T15:46:15",
+          "updated_at": "2026-11-30T15:46:15",
+          "advogado": {
+            "id": 692674,
+            "nome": "ANA BEATRIZ FONSECA LEAL",
+            "numero_oab": "483",
+            "uf_oab": "MG"
+          }
+        }
+      ]
+    }
+  ]
+}
