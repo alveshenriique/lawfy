@@ -1,0 +1,136 @@
+import type { PrazoDaAgenda } from '../types/intimacao';
+import type { RespostaDeErro } from './prazo';
+
+// Agenda de prazos: agrupa os abertos por urgência a partir do hoje de São
+// Paulo. Datas são texto 'YYYY-MM-DD', com aritmética própria, sem Date.
+
+export type Urgencia = 'vencidos' | 'hoje' | 'semana' | 'depois';
+
+// "Esta semana" são os próximos 7 dias depois de hoje.
+export const DIAS_DA_SEMANA = 7;
+
+const DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function bissexto(ano: number): boolean {
+  return (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
+}
+
+function diasNoMes(ano: number, mes: number): number {
+  return [31, bissexto(ano) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
+}
+
+const doisDigitos = (n: number) => String(n).padStart(2, '0');
+
+// Soma dias corridos a uma data 'YYYY-MM-DD', virando mês e ano no texto.
+export function somarDias(data: string, dias: number): string {
+  const partes = DATA_ISO.exec(data);
+  if (!partes || !Number.isInteger(dias) || dias < 0) {
+    throw new Error(`Data ou dias inválidos: ${data} + ${dias}`);
+  }
+  let ano = Number(partes[1]);
+  let mes = Number(partes[2]);
+  let dia = Number(partes[3]);
+  if (mes < 1 || mes > 12 || dia < 1 || dia > diasNoMes(ano, mes)) {
+    throw new Error(`Data inválida: ${data}`);
+  }
+  let restante = dias;
+  while (restante > 0) {
+    const ateOFimDoMes = diasNoMes(ano, mes) - dia;
+    if (restante <= ateOFimDoMes) {
+      dia += restante;
+      restante = 0;
+    } else {
+      restante -= ateOFimDoMes + 1;
+      dia = 1;
+      mes += 1;
+      if (mes > 12) {
+        mes = 1;
+        ano += 1;
+      }
+    }
+  }
+  return `${ano}-${doisDigitos(mes)}-${doisDigitos(dia)}`;
+}
+
+// O prazo vence no fim do dia da data_fim: no próprio dia ainda é "Hoje".
+export function urgenciaDoPrazo(dataFim: string, hoje: string): Urgencia {
+  if (dataFim < hoje) return 'vencidos';
+  if (dataFim === hoje) return 'hoje';
+  if (dataFim <= somarDias(hoje, DIAS_DA_SEMANA)) return 'semana';
+  return 'depois';
+}
+
+export const URGENCIAS: { urgencia: Urgencia; titulo: string; vazio: string }[] = [
+  { urgencia: 'vencidos', titulo: 'Vencidos', vazio: 'Nenhum prazo vencido.' },
+  { urgencia: 'hoje', titulo: 'Hoje', vazio: 'Nenhum prazo vence hoje.' },
+  { urgencia: 'semana', titulo: 'Esta semana', vazio: 'Nenhum prazo nos próximos 7 dias.' },
+  { urgencia: 'depois', titulo: 'Depois', vazio: 'Nenhum prazo depois desta semana.' },
+];
+
+// Grupo vazio além do que a agenda carregou: nada se sabe da faixa, então o
+// texto não diz que há nem que não há prazo.
+export const VAZIO_INCOMPLETO = 'Pode haver prazos nesta faixa além dos que a agenda mostra.';
+
+export interface GrupoDeUrgencia {
+  urgencia: Urgencia;
+  titulo: string;
+  // "Nenhum…" só quando o grupo está completo; senão, VAZIO_INCOMPLETO.
+  vazio: string;
+  // Falso quando a lista veio truncada e pode haver prazo deste grupo além do corte.
+  completo: boolean;
+  prazos: PrazoDaAgenda[];
+}
+
+// Os quatro grupos, sempre na mesma ordem e mesmo vazios, só com os prazos
+// ainda abertos: o marcado na tela sai do grupo na hora. Dentro de cada um, a
+// ordem da API (data_fim crescente) se mantém.
+//
+// Lista truncada (a API disse temMais): só se conhece a faixa até a data do
+// último prazo carregado, a fronteira. Os grupos inteiros antes dela estão
+// completos. O que contém a fronteira e os seguintes podem ter prazo além do
+// corte, inclusive na própria data da fronteira, então ficam incompletos.
+export function agruparPorUrgencia(prazos: PrazoDaAgenda[], hoje: string, truncada = false): GrupoDeUrgencia[] {
+  const abertos = prazos.filter(p => p.status === 'aberto');
+  // A fronteira usa a lista carregada inteira: marcar um prazo na tela não
+  // muda o que veio da API.
+  const fronteira = prazos.reduce<string | null>((maior, p) => (maior === null || p.data_fim > maior ? p.data_fim : maior), null);
+  const ordem = (u: Urgencia) => URGENCIAS.findIndex(g => g.urgencia === u);
+  const ordemDaFronteira = fronteira === null ? 0 : ordem(urgenciaDoPrazo(fronteira, hoje));
+  return URGENCIAS.map(({ urgencia, titulo, vazio }) => {
+    const completo = !truncada || ordem(urgencia) < ordemDaFronteira;
+    return {
+      urgencia,
+      titulo,
+      vazio: completo ? vazio : VAZIO_INCOMPLETO,
+      completo,
+      prazos: abertos.filter(p => urgenciaDoPrazo(p.data_fim, hoje) === urgencia),
+    };
+  });
+}
+
+// Contagem do grupo: exata quando completo; com "+" quando pode haver mais.
+export function contagemDoGrupo(grupo: GrupoDeUrgencia): { visivel: string; leitor: string } {
+  const n = grupo.prazos.length;
+  const prazos = `${n} ${n === 1 ? 'prazo' : 'prazos'}`;
+  if (grupo.completo) return { visivel: String(n), leitor: prazos };
+  return { visivel: `${n}+`, leitor: `${prazos} na agenda, pode haver mais` };
+}
+
+// Acrescenta a página à lista atual sem repetir prazo.
+export function juntarPagina(atuais: PrazoDaAgenda[], pagina: PrazoDaAgenda[]): PrazoDaAgenda[] {
+  const vistos = new Set(atuais.map(p => p.id));
+  return [...atuais, ...pagina.filter(p => !vistos.has(p.id))];
+}
+
+// Erro de PATCH /prazos/:id em mensagem legível, nunca o corpo cru. Marcar é
+// idempotente: repetir com o mesmo status não cria nada, então tentar de novo
+// é seguro mesmo quando a resposta se perdeu.
+export function erroAoMarcarPrazo(resposta: RespostaDeErro): string {
+  if (!resposta || resposta.status === 0 || resposta.status >= 500) {
+    return 'Não foi possível confirmar a mudança agora. Tente de novo.';
+  }
+  if (resposta.status === 401) return 'Sua sessão expirou. Entre de novo para atualizar o prazo.';
+  if (resposta.status === 404) return 'Este prazo não foi encontrado. Ele pode ter sido removido; recarregue a página.';
+  if (resposta.status === 400) return 'O servidor recusou a mudança. Recarregue a página e tente de novo.';
+  return 'Não foi possível atualizar o prazo. Tente de novo.';
+}

@@ -53,3 +53,34 @@ export interface NovoPrazo {
   descricao?: string;
   responsavel?: string;
 }
+
+// Formato de GET /prazos (backend/src/controllers/prazoController.ts): o prazo
+// com o contexto da intimação dele.
+export interface IntimacaoDoPrazo {
+  id: string;
+  numero_processo: string | null;
+  numero_processo_mascara: string | null;
+  sigla_tribunal: string | null;
+  nome_orgao: string | null;
+  tipo_comunicacao: string | null;
+  data_disponibilizacao: string | null;
+  processos: {
+    id: number;
+    numero_processo: string | null;
+    clientes: { nome: string } | null;
+  } | null;
+}
+
+export interface PrazoDaAgenda extends PrazoDaIntimacao {
+  intimacao_id: string;
+  criado_em: string;
+  // Nulo só se o RLS esconder a intimação; o prazo segue na agenda.
+  intimacao: IntimacaoDoPrazo | null;
+}
+
+export interface PaginaDePrazos {
+  dados: PrazoDaAgenda[];
+  pagina: number;
+  porPagina: number;
+  temMais: boolean;
+}

@@ -1,21 +1,47 @@
+import { useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Inbox, RotateCw } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { EmptyState } from '../components/ui/EmptyState';
 import { IntimacaoItem } from '../components/ui/IntimacaoItem';
 import { useIntimacoes } from '../hooks/useIntimacoes';
 import { hojeEmSaoPaulo } from '../utils/formatters';
+import { estadoDaBusca, focoSoNoAlvo } from '../utils/intimacao';
 
 // Caixa de intimações, só leitura: lista as comunicações do DJEN das OABs da
 // usuária, das mais recentes para as mais antigas, com o detalhe de cada uma.
 export function Intimacoes() {
-  const { intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, refresh, carregarMais, adicionarPrazo } = useIntimacoes();
+  const {
+    intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, pagina, refresh, carregarMais, adicionarPrazo,
+  } = useIntimacoes();
   const hoje = hojeEmSaoPaulo();
+
+  // Vindo da agenda de prazos (?intimacao=id): a intimação abre e recebe o foco.
+  // Ela pode estar além da primeira página, então a lista carrega até achar,
+  // até acabar ou até o limite de páginas da busca. A rota GET /intimacoes/:id,
+  // no backlog, troca esta busca por uma leitura direta.
+  const [params, setParams] = useSearchParams();
+  const alvo = params.get('intimacao');
+  const achou = alvo !== null && intimacoes.some(i => i.id === alvo);
+  const busca = estadoDaBusca({
+    alvo, achou, carregandoOuComErro: loading || Boolean(error) || Boolean(erroAoCarregarMais), temMais, pagina,
+  });
+  const procurando = busca === 'procurando';
+  const focarAlvo = focoSoNoAlvo({ alvo, achou, pagina });
+  useEffect(() => {
+    if (procurando && !carregandoMais) carregarMais();
+  }, [procurando, carregandoMais, carregarMais]);
+  // Achou: o parâmetro sai da URL e a lista volta ao comportamento normal.
+  useEffect(() => {
+    if (achou) setParams(atuais => { atuais.delete('intimacao'); return atuais; }, { replace: true });
+  }, [achou, setParams]);
 
   // Anúncio do "carregar mais" para leitor de tela: carga, erro, sucesso e fim
   // da lista. O erro sai daqui, não de um role=alert, porque o texto do status
   // muda a cada tentativa e uma segunda falha seguida também é lida.
   let anuncio = '';
-  if (carregandoMais) anuncio = 'Carregando mais intimações';
+  if (procurando) anuncio = 'Procurando a intimação';
+  else if (carregandoMais) anuncio = 'Carregando mais intimações';
   else if (erroAoCarregarMais) anuncio = erroAoCarregarMais;
   else if (ultimaCarga) {
     const n = ultimaCarga.novas;
@@ -30,6 +56,18 @@ export function Intimacoes() {
           <p className="page-subtitle">Comunicações do DJEN das OABs que você monitora.</p>
         </div>
       </header>
+
+      {busca === 'nao-achou' && (
+        <div className="alert-error" role="alert">
+          Não encontramos essa intimação na sua lista. Ela pode ter sido removida.
+        </div>
+      )}
+      {busca === 'limite' && (
+        <div className="alert-error" role="alert">
+          Essa intimação não está entre as mais recentes da caixa. Procure por ela na lista abaixo,
+          com o "Carregar mais".
+        </div>
+      )}
 
       {loading ? (
         <ListaCarregando />
@@ -57,7 +95,8 @@ export function Intimacoes() {
                 key={intimacao.id}
                 intimacao={intimacao}
                 hoje={hoje}
-                focarAoMontar={intimacao.id === ultimaCarga?.primeiraNova}
+                focarAoMontar={focarAlvo ? intimacao.id === alvo : intimacao.id === ultimaCarga?.primeiraNova}
+                abertaAoMontar={intimacao.id === alvo}
                 onPrazoCriado={prazo => adicionarPrazo(intimacao.id, prazo)}
               />
             ))}

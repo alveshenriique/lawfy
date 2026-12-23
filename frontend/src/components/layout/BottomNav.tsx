@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Scale, Wallet, Inbox } from 'lucide-react';
+import { LayoutDashboard, Users, Scale, Wallet, Inbox, CalendarClock } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -7,6 +7,7 @@ const navItems = [
   { to: '/processos', label: 'Processos', icon: Scale },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/intimacoes', label: 'Intimações', icon: Inbox },
+  { to: '/prazos', label: 'Prazos', icon: CalendarClock },
 ];
 
 export function BottomNav() {
@@ -17,13 +18,15 @@ export function BottomNav() {
           key={to}
           to={to}
           className={({ isActive }) =>
-            `flex-1 flex flex-col items-center justify-center py-2 gap-0.5 text-xs font-medium transition-colors ${
+            // min-w-0: os seis itens dividem a largura por igual, sem o rótulo empurrar.
+            `flex-1 min-w-0 flex flex-col items-center justify-center py-2 gap-0.5 text-2xs xs:text-xs font-medium transition-colors ${
               isActive ? 'text-lawfy-primary-strong' : 'text-lawfy-text-soft'
             }`
           }
         >
           <Icon size={20} />
-          {label}
+          {/* truncate é só rede de segurança: com o 2xs, os rótulos cabem a 320px. */}
+          <span className="max-w-full truncate tracking-tight">{label}</span>
         </NavLink>
       ))}
     </nav>

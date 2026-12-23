@@ -95,3 +95,34 @@ export function seloDoPrazo(prazos: PrazoDaIntimacao[], hoje: string): SeloDoPra
   if (!ultimo) return null;
   return { rotulo: ultimo.status === 'cumprido' ? 'Prazo cumprido' : 'Prazo perdido', tipo: ultimo.status };
 }
+
+// Busca da intimação pedida pela agenda (?intimacao=id) na caixa, que só lista
+// paginado: carrega página a página até achar, até acabar a lista ou até o
+// limite, para uma intimação antiga não custar a caixa inteira.
+export const PAGINAS_DA_BUSCA = 10;
+
+export type EstadoDaBusca = 'sem-busca' | 'aguardando' | 'achou' | 'procurando' | 'nao-achou' | 'limite';
+
+export function estadoDaBusca(b: {
+  alvo: string | null;
+  achou: boolean;
+  // Primeira carga ou "carregar mais" falhando: espera a tela resolver.
+  carregandoOuComErro: boolean;
+  temMais: boolean;
+  pagina: number;
+}): EstadoDaBusca {
+  if (!b.alvo) return 'sem-busca';
+  if (b.achou) return 'achou';
+  if (b.carregandoOuComErro) return 'aguardando';
+  if (!b.temMais) return 'nao-achou';
+  if (b.pagina >= PAGINAS_DA_BUSCA) return 'limite';
+  return 'procurando';
+}
+
+// Durante a busca só a intimação procurada pode puxar o foco: as páginas que a
+// busca carregou sozinha não, nem a do limite, senão a tela rolaria para longe
+// do aviso. Achou, ela recebe o foco. Passado o limite, o "carregar mais" é da
+// usuária e volta ao normal, com o foco na primeira nova.
+export function focoSoNoAlvo(b: { alvo: string | null; achou: boolean; pagina: number }): boolean {
+  return b.alvo !== null && (b.achou || b.pagina <= PAGINAS_DA_BUSCA);
+}
