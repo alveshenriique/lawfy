@@ -1,5 +1,5 @@
 import { exigirLawfyTest } from './guarda';
-import { MARCADOR, USUARIAS_TESTE, senhaDeTeste } from './usuarias';
+import { DESCRICAO_FERIADO_DE_TESTE, MARCADOR, USUARIAS_TESTE, senhaDeTeste } from './usuarias';
 
 // Roda uma vez, no processo principal, antes de qualquer arquivo de teste.
 // Se lançar, o Vitest aborta a suíte inteira sem rodar nenhum teste.
@@ -78,4 +78,13 @@ export default async function setup() {
     .in('user_id', ids)
     .like('nome', `${MARCADOR}%`);
   if (eFaxinaOab) throw new Error(`[setup] faxina de OABs monitoradas falhou: ${eFaxinaOab.message}`);
+
+  // Feriado não tem dona: a faxina vai pela descrição exata de teste, que a
+  // semente nunca usa. Sobra de um teste que provou, por regressão, que uma
+  // linha inválida foi gravada.
+  const { error: eFaxinaFeriado } = await admin
+    .from('feriado')
+    .delete()
+    .eq('descricao', DESCRICAO_FERIADO_DE_TESTE);
+  if (eFaxinaFeriado) throw new Error(`[setup] faxina de feriados falhou: ${eFaxinaFeriado.message}`);
 }

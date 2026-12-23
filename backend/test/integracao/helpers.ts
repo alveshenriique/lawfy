@@ -40,6 +40,13 @@ export const adminParaLimpeza = supabase;
 export const adminParaConferencia = supabase;
 
 /**
+ * Só para testar constraint do banco (CHECK, NOT NULL, formato) numa tabela que
+ * a usuária não grava, como feriado. Constraint vale para qualquer papel, então
+ * o admin serve; nunca para afirmar o que o RLS permite ou recusa.
+ */
+export const adminParaConstraint = supabase;
+
+/**
  * Compartilhamento LEGÍTIMO, como o backend faz depois de conferir a dona:
  * o admin chama a RPC compartilhar_cliente. Substitui todas as permissões do
  * cliente pela lista.

@@ -237,3 +237,38 @@ CREATE POLICY "acesso_via_oab" ON intimacao
   WITH CHECK (
     oab_id IN (SELECT id FROM oab_monitorada WHERE user_id = auth.uid())
   );
+
+-- -----------------------------------------------------------------------------
+-- FERIADO (migration 007)
+-- Dado de referência: leitura por qualquer usuária autenticada. Sem política de
+-- escrita: só migração ou admin gravam.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE feriado ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "leitura_autenticada" ON feriado
+  FOR SELECT TO authenticated USING (true);
+
+-- -----------------------------------------------------------------------------
+-- PRAZO (migration 007)
+-- Acesso herdado da OAB: só a dona da OAB da intimação vê e gerencia o prazo.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE prazo ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "acesso_via_oab" ON prazo
+  FOR ALL TO authenticated
+  USING (
+    intimacao_id IN (
+      SELECT i.id FROM intimacao i
+      JOIN oab_monitorada o ON o.id = i.oab_id
+      WHERE o.user_id = auth.uid()
+    )
+  )
+  WITH CHECK (
+    intimacao_id IN (
+      SELECT i.id FROM intimacao i
+      JOIN oab_monitorada o ON o.id = i.oab_id
+      WHERE o.user_id = auth.uid()
+    )
+  );

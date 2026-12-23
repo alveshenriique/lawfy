@@ -22,3 +22,8 @@ export function senhaDeTeste(): string {
   }
   return senha;
 }
+
+// Feriado não tem dona. Toda linha que um teste tenta gravar em feriado usa esta
+// descrição exata, que a semente nunca usa, e a faxina apaga só por ela: uma
+// regressão que altere linhas da semente não faz a faxina apagá-las.
+export const DESCRICAO_FERIADO_DE_TESTE = `${MARCADOR} feriado de teste`;
