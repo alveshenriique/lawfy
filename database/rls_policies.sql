@@ -283,3 +283,21 @@ CREATE POLICY "acesso_via_oab" ON prazo
       WHERE o.user_id = auth.uid()
     )
   );
+
+-- -----------------------------------------------------------------------------
+-- COMPROMISSO (migration 009)
+-- Só a dona vê, cria, edita e apaga os próprios compromissos. Para gravar um
+-- vínculo, ela também precisa enxergar o processo ou o cliente pelo RLS deles.
+-- Revogado o compartilhamento do vínculo, editar exige limpar o vínculo.
+-- -----------------------------------------------------------------------------
+
+ALTER TABLE compromisso ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "acesso_proprio" ON compromisso
+  FOR ALL TO authenticated
+  USING (user_id = auth.uid())
+  WITH CHECK (
+    user_id = auth.uid()
+    AND (processo_id IS NULL OR processo_id IN (SELECT id FROM processos))
+    AND (cliente_id IS NULL OR cliente_id IN (SELECT id FROM clientes))
+  );

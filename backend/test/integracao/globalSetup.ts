@@ -79,6 +79,15 @@ export default async function setup() {
     .like('nome', `${MARCADOR}%`);
   if (eFaxinaOab) throw new Error(`[setup] faxina de OABs monitoradas falhou: ${eFaxinaOab.message}`);
 
+  // Compromissos não caem com o cliente nem com o processo, que só desfazem o
+  // vínculo (ON DELETE SET NULL): faxina própria.
+  const { error: eFaxinaComp } = await admin
+    .from('compromisso')
+    .delete()
+    .in('user_id', ids)
+    .like('titulo', `${MARCADOR}%`);
+  if (eFaxinaComp) throw new Error(`[setup] faxina de compromissos falhou: ${eFaxinaComp.message}`);
+
   // Feriado não tem dona: a faxina vai pela descrição exata de teste, que a
   // semente nunca usa. Sobra de um teste que provou, por regressão, que uma
   // linha inválida foi gravada.
