@@ -22,6 +22,10 @@ interface FormDeCompromissoProps {
   // O que o form oferece para vincular.
   processos: OpcaoDeVinculo[];
   clientes: OpcaoDeVinculo[];
+  // A lista chegou: o vínculo gravado que não está nela já não é visível. Antes
+  // disso (carregando, ou a lista falhou), não dá para saber.
+  processosCarregados?: boolean;
+  clientesCarregados?: boolean;
   enviando: boolean;
   // Erro geral do último envio, mostrado acima dos botões.
   erro: string | null;
@@ -41,12 +45,13 @@ function vinculoDe(valores: CompromissoFormData): TipoDeVinculo {
 }
 
 // Vínculo gravado que não está nas opções (o compartilhamento foi revogado, ou
-// a lista ainda não chegou): continua como opção, para salvar a edição não o
-// apagar sem a usuária pedir.
-function comOGravado(opcoes: OpcaoDeVinculo[], gravado: string, rotulo: string): OpcaoDeVinculo[] {
+// a lista ainda não chegou): continua como opção, com o valor gravado, para
+// salvar a edição não o apagar sem a usuária pedir. O rótulo nunca mostra o id.
+function comOGravado(opcoes: OpcaoDeVinculo[], gravado: string, rotulo: 'Processo' | 'Cliente', carregada: boolean): OpcaoDeVinculo[] {
   const id = Number(gravado);
   if (!gravado || opcoes.some(o => o.id === id)) return opcoes;
-  return [...opcoes, { id, rotulo: `${rotulo} #${gravado}` }];
+  const vinculado = rotulo === 'Processo' ? 'Processo vinculado' : 'Cliente vinculado';
+  return [...opcoes, { id, rotulo: carregada ? `${rotulo} não disponível` : vinculado }];
 }
 
 // Select com rótulo e erro ligados, como o Input. O ref do register chega como
@@ -75,7 +80,8 @@ function Selecao({ id, label, erro, children, ...rest }: {
 // do envio moram em quem o usa, como no form de prazo. O vínculo é um só: o
 // seletor escolhe processo, cliente ou nenhum, e trocar limpa o outro.
 export function FormDeCompromisso({
-  titulo, valoresIniciais = COMPROMISSO_VAZIO, processos, clientes, enviando, erro, onEnviar, onFormInvalido, onCancelar,
+  titulo, valoresIniciais = COMPROMISSO_VAZIO, processos, clientes, processosCarregados = false, clientesCarregados = false,
+  enviando, erro, onEnviar, onFormInvalido, onCancelar,
 }: FormDeCompromissoProps) {
   const id = useId();
   const [vinculo, setVinculo] = useState<TipoDeVinculo>(() => vinculoDe(valoresIniciais));
@@ -114,8 +120,8 @@ export function FormDeCompromisso({
     }
   }
 
-  const opcoesDeProcesso = comOGravado(processos, valoresIniciais.processoId, 'Processo');
-  const opcoesDeCliente = comOGravado(clientes, valoresIniciais.clienteId, 'Cliente');
+  const opcoesDeProcesso = comOGravado(processos, valoresIniciais.processoId, 'Processo', processosCarregados);
+  const opcoesDeCliente = comOGravado(clientes, valoresIniciais.clienteId, 'Cliente', clientesCarregados);
 
   return (
     <form className="prazo-form" onSubmit={handleSubmit(enviar, onFormInvalido)} noValidate aria-label={titulo}>

@@ -180,7 +180,7 @@ describe('página Agenda', () => {
   it('o compromisso mostra os dados no lugar, sem sair da agenda', async () => {
     listarPrazos.mockResolvedValue(pagina([]));
     listarCompromissos.mockResolvedValue([compromisso('a', '2026-12-23', '09:30', {
-      horaFim: '10:30', local: 'Fórum Lafayette', descricao: 'Levar documentos', lembreteDias: 2, processoId: 4,
+      horaFim: '10:30', local: 'Fórum Lafayette', descricao: 'Levar documentos', lembreteDias: 2,
     })]);
     await montar();
 
@@ -192,7 +192,8 @@ describe('página Agenda', () => {
     await clicar(ver);
     expect(ver.getAttribute('aria-expanded')).toBe('true');
     const dados = [...container.querySelectorAll('.agenda-item-dados > div')].map(d => d.textContent);
-    expect(dados).toEqual(['LocalFórum Lafayette', 'Lembrete2 dias antes', 'VínculoProcesso vinculado', 'DescriçãoLevar documentos']);
+    // O vínculo pelo nome está em AgendaEditarCompromisso.test.ts.
+    expect(dados).toEqual(['Data23/12/2026', 'LocalFórum Lafayette', 'Lembrete2 dias antes', 'VínculoSem vínculo', 'DescriçãoLevar documentos']);
     expect(container.querySelector('[data-testid="endereco"]')).toBeNull();
   });
 

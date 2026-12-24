@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { compromissosService } from '../services/compromissos';
 import type { DadosDoCompromisso, Compromisso } from '../types/compromisso';
-import { erroAoSalvarCompromisso, type ResultadoDaGravacao } from '../utils/compromisso';
+import {
+  erroAoRemoverCompromisso, erroAoSalvarCompromisso, type ResultadoDaGravacao, type ResultadoDaRemocao,
+} from '../utils/compromisso';
 import { respostaDoErro } from '../utils/prazo';
 
 // periodo: o período mudou; a lista começa vazia. repetir: o "tentar de novo"
@@ -42,8 +44,8 @@ const ERRO_DA_RECARGA = 'Não foi possível atualizar os compromissos. A agenda 
 // no período certo, e uma carga que estava no ar com o retrato de antes não
 // tira da tela o que acabou de ser criado nem devolve o que foi removido.
 //
-// criar e atualizar devolvem o gravado ou o erro já traduzido para o form; a
-// trava do envio e a mensagem moram em quem usa o form, como no prazo.
+// criar, atualizar e remover devolvem o resultado ou o erro já traduzido; a
+// trava do envio e a mensagem moram em quem os usa, como no prazo.
 export function useCompromissos(inicio: string, fim: string) {
   const chave = chaveDo({ inicio, fim });
   const [estado, setEstado] = useState<EstadoDaAgenda>(() => carregando(chave));
@@ -124,11 +126,15 @@ export function useCompromissos(inicio: string, fim: string) {
     }
   }, [carregar]);
 
-  // Sem form, o erro de remover sobe cru para quem chamou.
-  const remover = useCallback(async (id: string) => {
+  const remover = useCallback(async (id: string): Promise<ResultadoDaRemocao> => {
     try {
       await compromissosService.remover(id);
+      return { ok: true };
+    } catch (err) {
+      console.error(err);
+      return { ok: false, erro: erroAoRemoverCompromisso(respostaDoErro(err)) };
     } finally {
+      // Também na falha: sem resposta, o compromisso pode ter sido excluído.
       void carregar('sincronizar');
     }
   }, [carregar]);

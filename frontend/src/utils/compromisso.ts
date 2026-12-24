@@ -161,6 +161,29 @@ export function erroAoSalvarCompromisso(
   return { mensagem: 'Não foi possível salvar o compromisso. Tente de novo.', campos: {} };
 }
 
+// Resultado de remover pelo useCompromissos: apagou, ou a mensagem já traduzida.
+export type ResultadoDaRemocao = { ok: true } | { ok: false; erro: string };
+
+// Erro de DELETE /compromissos/:id em mensagem legível, nunca o corpo cru.
+// Sem resposta ou 5xx, a exclusão pode ter acontecido ou não: a agenda recarrega
+// sozinha depois, e é nela que se confere.
+export function erroAoRemoverCompromisso(resposta: RespostaDeErro): string {
+  if (!resposta || resposta.status === 0) {
+    return 'Sem resposta do servidor, e o compromisso pode não ter sido excluído. Confira a agenda antes de tentar de novo.';
+  }
+  if (resposta.status >= 500) {
+    return 'O servidor não confirmou a exclusão, e o compromisso pode não ter sido excluído. Confira a agenda antes de tentar de novo.';
+  }
+  // O RLS não enxerga o compromisso: já foi excluído, ou não é desta usuária.
+  if (resposta.status === 404) return 'Este compromisso já não existe. Recarregue a agenda.';
+  if (resposta.status === 403) return 'Você não tem permissão para excluir este compromisso.';
+  return 'Não foi possível excluir o compromisso. Tente de novo.';
+}
+
+// Id do "Ver dados" de cada compromisso na agenda: a página devolve o foco a
+// ele depois de uma edição que fecha o detalhe.
+export const idDoVerDados = (id: string) => `ver-dados-${id}`;
+
 // Horário na agenda: '09:30 às 10:30', só o início, só o fim, ou 'Sem hora'.
 export function horarioDoCompromisso(c: Pick<Compromisso, 'horaInicio' | 'horaFim'>): string {
   if (c.horaInicio && c.horaFim) return `${c.horaInicio} às ${c.horaFim}`;
