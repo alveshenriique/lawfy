@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Compromisso } from '../types/compromisso';
 import { compromissoSchema } from '../lib/validations/compromisso';
 import {
-  COMPROMISSO_VAZIO, erroAoSalvarCompromisso, MSG_HORA_FINAL, MSG_HORA_INVALIDA, ROTULO_DO_TIPO, TIPOS_DE_COMPROMISSO, valoresDoCompromisso,
+  COMPROMISSO_VAZIO, erroAoSalvarCompromisso, horarioDoCompromisso, MSG_HORA_FINAL, MSG_HORA_INVALIDA, ROTULO_DO_TIPO, textoDoLembrete,
+  TIPOS_DE_COMPROMISSO, valoresDoCompromisso,
 } from './compromisso';
 
 function compromisso(id: string, data: string, horaInicio: string | null = null): Compromisso {
@@ -176,5 +177,21 @@ describe('erroAoSalvarCompromisso', () => {
       mensagem: 'O serviço de compromissos não está disponível agora. O compromisso não foi salvo; tente de novo em instantes.',
       campos: {},
     });
+  });
+});
+
+describe('exibição na agenda', () => {
+  it('horário: início e fim, só um deles, ou sem hora', () => {
+    expect(horarioDoCompromisso({ horaInicio: '09:30', horaFim: '10:30' })).toBe('09:30 às 10:30');
+    expect(horarioDoCompromisso({ horaInicio: '09:30', horaFim: null })).toBe('09:30');
+    expect(horarioDoCompromisso({ horaInicio: null, horaFim: '18:00' })).toBe('Até 18:00');
+    expect(horarioDoCompromisso({ horaInicio: null, horaFim: null })).toBe('Sem hora');
+  });
+
+  it('lembrete: sem, no dia, um dia e vários dias antes', () => {
+    expect(textoDoLembrete(null)).toBe('Sem lembrete');
+    expect(textoDoLembrete(0)).toBe('No dia');
+    expect(textoDoLembrete(1)).toBe('1 dia antes');
+    expect(textoDoLembrete(365)).toBe('365 dias antes');
   });
 });

@@ -7,6 +7,7 @@ import { Processos } from './pages/Processos';
 import { Financeiro } from './pages/Financeiro';
 import { Intimacoes } from './pages/Intimacoes';
 import { Prazos } from './pages/Prazos';
+import { Agenda } from './pages/Agenda';
 import { NotFound } from './pages/NotFound';
 import { PrivateRoute } from './components/auth/PrivateRoute';
 
@@ -41,6 +42,10 @@ export function Routes() {
 
       <Route path="/prazos" element={
         <PrivateRoute><Prazos /></PrivateRoute>
+      } />
+
+      <Route path="/agenda" element={
+        <PrivateRoute><Agenda /></PrivateRoute>
       } />
 
       <Route path="*" element={<NotFound />} />

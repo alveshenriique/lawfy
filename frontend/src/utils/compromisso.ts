@@ -156,3 +156,18 @@ export function erroAoSalvarCompromisso(
   }
   return { mensagem: 'Não foi possível salvar o compromisso. Tente de novo.', campos: {} };
 }
+
+// Horário na agenda: '09:30 às 10:30', só o início, só o fim, ou 'Sem hora'.
+export function horarioDoCompromisso(c: Pick<Compromisso, 'horaInicio' | 'horaFim'>): string {
+  if (c.horaInicio && c.horaFim) return `${c.horaInicio} às ${c.horaFim}`;
+  if (c.horaInicio) return c.horaInicio;
+  if (c.horaFim) return `Até ${c.horaFim}`;
+  return 'Sem hora';
+}
+
+// Lembrete na agenda: nulo é sem lembrete; 0 é no próprio dia.
+export function textoDoLembrete(dias: number | null): string {
+  if (dias === null) return 'Sem lembrete';
+  if (dias === 0) return 'No dia';
+  return `${dias} ${dias === 1 ? 'dia' : 'dias'} antes`;
+}

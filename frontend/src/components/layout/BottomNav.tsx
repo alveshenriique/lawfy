@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, Users, Scale, Wallet, Inbox, CalendarClock } from 'lucide-react';
+import { LayoutDashboard, Users, Scale, Wallet, Inbox, CalendarDays } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
@@ -7,7 +7,9 @@ const navItems = [
   { to: '/processos', label: 'Processos', icon: Scale },
   { to: '/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/intimacoes', label: 'Intimações', icon: Inbox },
-  { to: '/prazos', label: 'Prazos', icon: CalendarClock },
+  // No celular, a Agenda no lugar de Prazos, sem um sétimo item: Prazos segue
+  // pela Agenda e pelo card do dashboard. A barra lateral tem os dois.
+  { to: '/agenda', label: 'Agenda', icon: CalendarDays },
 ];
 
 export function BottomNav() {

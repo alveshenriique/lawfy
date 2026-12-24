@@ -11,6 +11,7 @@ const pageTitles: Record<string, string> = {
   '/financeiro': 'Financeiro',
   '/intimacoes': 'Intimações',
   '/prazos': 'Prazos',
+  '/agenda': 'Agenda',
   '/perfil': 'Meu Perfil',
 };
 

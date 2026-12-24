@@ -16,24 +16,29 @@ function bissexto(ano: number): boolean {
   return (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0;
 }
 
-function diasNoMes(ano: number, mes: number): number {
+export function diasNoMes(ano: number, mes: number): number {
   return [31, bissexto(ano) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1];
 }
 
-const doisDigitos = (n: number) => String(n).padStart(2, '0');
+export const doisDigitos = (n: number) => String(n).padStart(2, '0');
+
+// Ano, mês e dia de uma data 'YYYY-MM-DD' que existe no calendário; fora do
+// formato ou dia que não existe é erro.
+export function partesDaData(data: string): { ano: number; mes: number; dia: number } {
+  const partes = DATA_ISO.exec(data);
+  const [ano, mes, dia] = partes ? [Number(partes[1]), Number(partes[2]), Number(partes[3])] : [0, 0, 0];
+  if (!partes || mes < 1 || mes > 12 || dia < 1 || dia > diasNoMes(ano, mes)) {
+    throw new Error(`Data inválida: ${data}`);
+  }
+  return { ano, mes, dia };
+}
 
 // Soma dias corridos a uma data 'YYYY-MM-DD', virando mês e ano no texto.
 export function somarDias(data: string, dias: number): string {
-  const partes = DATA_ISO.exec(data);
-  if (!partes || !Number.isInteger(dias) || dias < 0) {
-    throw new Error(`Data ou dias inválidos: ${data} + ${dias}`);
+  if (!Number.isInteger(dias) || dias < 0) {
+    throw new Error(`Dias inválidos: ${data} + ${dias}`);
   }
-  let ano = Number(partes[1]);
-  let mes = Number(partes[2]);
-  let dia = Number(partes[3]);
-  if (mes < 1 || mes > 12 || dia < 1 || dia > diasNoMes(ano, mes)) {
-    throw new Error(`Data inválida: ${data}`);
-  }
+  let { ano, mes, dia } = partesDaData(data);
   let restante = dias;
   while (restante > 0) {
     const ateOFimDoMes = diasNoMes(ano, mes) - dia;

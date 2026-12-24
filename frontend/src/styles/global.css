@@ -1261,3 +1261,81 @@
   @apply mb-4 px-4 py-3 text-sm font-semibold rounded-lawfy border
          bg-lawfy-success-soft text-lawfy-success-strong border-lawfy-success-strong/30;
 }
+
+/* ============================================================
+   23. AGENDA (PRAZOS E COMPROMISSOS)
+   ============================================================ */
+.agenda-mes-navegacao {
+  @apply flex items-center gap-2 mb-4;
+}
+.agenda-mes-titulo {
+  @apply min-w-40 text-center text-base font-bold text-lawfy-text first-letter:uppercase;
+}
+.agenda-mes-botao {
+  @apply inline-flex items-center justify-center w-9 h-9 rounded-lg border border-lawfy-border bg-lawfy-surface
+         text-lawfy-text-soft transition-colors hover:text-lawfy-text hover:bg-lawfy-surface-muted
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+/* Grade do mês: sete colunas iguais. No celular a casa mostra pontos; a partir
+   do sm, o começo do título de cada item. */
+.agenda-mes {
+  @apply w-full table-fixed border-separate border-spacing-0.5 sm:border-spacing-1;
+}
+.agenda-mes-dia-da-semana {
+  @apply pb-1 text-2xs xs:text-xs font-semibold uppercase text-lawfy-text-soft;
+}
+.agenda-mes-casa,
+.agenda-mes-casa-fora {
+  @apply p-0 align-top;
+}
+.agenda-dia {
+  @apply w-full h-14 sm:h-24 flex flex-col items-center sm:items-stretch gap-1 p-1 sm:p-1.5 text-left
+         rounded-lg border border-lawfy-border-soft bg-lawfy-surface transition-colors hover:bg-lawfy-surface-muted
+         aria-pressed:border-lawfy-primary-strong aria-pressed:ring-2 aria-pressed:ring-lawfy-primary-strong/20
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+.agenda-dia-numero {
+  @apply inline-flex items-center justify-center w-6 h-6 text-xs sm:text-sm font-semibold text-lawfy-text rounded-full;
+}
+.agenda-dia[aria-current='date'] .agenda-dia-numero {
+  @apply bg-lawfy-primary text-lawfy-on-primary;
+}
+.agenda-dia-marcas {
+  @apply flex flex-wrap sm:flex-col justify-center sm:justify-start gap-0.5 w-full min-w-0;
+}
+.agenda-marca {
+  @apply w-1.5 h-1.5 rounded-full sm:w-full sm:h-auto sm:rounded sm:px-1 sm:py-px;
+}
+.agenda-marca-texto {
+  @apply hidden sm:block truncate text-2xs font-medium;
+}
+.agenda-marca-prazo { @apply bg-lawfy-warning-strong sm:bg-lawfy-warning-soft sm:text-lawfy-warning-strong; }
+.agenda-marca-prazo-urgente { @apply bg-lawfy-error sm:bg-lawfy-error-soft sm:text-lawfy-error-strong; }
+.agenda-marca-compromisso { @apply bg-lawfy-primary sm:bg-lawfy-primary-soft sm:text-lawfy-primary-strong; }
+.agenda-dia-resto {
+  @apply text-2xs font-semibold text-lawfy-text-soft;
+}
+/* Título do dia, no painel do dia escolhido e na lista. */
+.agenda-dia-titulo {
+  @apply text-base font-bold text-lawfy-text first-letter:uppercase;
+}
+.agenda-item-tipo {
+  @apply px-2 py-0.5 text-xs font-semibold rounded-md whitespace-nowrap;
+}
+.agenda-item-prazo .agenda-item-tipo { @apply bg-lawfy-warning-soft text-lawfy-warning-strong; }
+.agenda-item-compromisso .agenda-item-tipo { @apply bg-lawfy-primary-soft text-lawfy-primary-strong; }
+.agenda-item-hora {
+  @apply text-sm font-semibold text-lawfy-text-soft;
+}
+.agenda-item-titulo {
+  @apply text-base font-semibold text-lawfy-text wrap-anywhere;
+}
+.agenda-item-dados {
+  @apply grid gap-3 mt-2 pt-2 border-t border-lawfy-border-soft sm:grid-cols-2;
+}
+.agenda-item-dados dt {
+  @apply text-xs text-lawfy-text-soft;
+}
+.agenda-item-dados dd {
+  @apply text-sm text-lawfy-text wrap-anywhere;
+}
