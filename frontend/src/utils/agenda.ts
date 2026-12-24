@@ -1,4 +1,5 @@
 import type { PrazoDaAgenda } from '../types/intimacao';
+import { formatarDataIso } from './formatters';
 import type { RespostaDeErro } from './prazo';
 
 // Agenda de prazos: agrupa os abertos por urgência a partir do hoje de São
@@ -134,6 +135,55 @@ export function contagemDoGrupo(grupo: GrupoDeUrgencia): { visivel: string; leit
 export function juntarPagina(atuais: PrazoDaAgenda[], pagina: PrazoDaAgenda[]): PrazoDaAgenda[] {
   const vistos = new Set(atuais.map(p => p.id));
   return [...atuais, ...pagina.filter(p => !vistos.has(p.id))];
+}
+
+// Card de prazos do dashboard: os vencidos e os que vencem até o fim de "esta
+// semana" da agenda (hoje e os 7 dias seguintes), pela mesma urgenciaDoPrazo e
+// com o hoje de São Paulo, nunca pelo relógio do navegador.
+export const ITENS_DO_PAINEL = 5;
+
+export interface PrazosEmBreve {
+  vencidos: number;
+  // Hoje e os próximos 7 dias.
+  ateSeteDias: number;
+  // Falso quando a agenda veio cortada antes do fim da semana: as contagens são
+  // o mínimo, como o "N+" da agenda.
+  completo: boolean;
+  // Vencidos, hoje e semana, nessa ordem e na da API; só os primeiros.
+  itens: PrazoDaAgenda[];
+  total: number;
+}
+
+export function prazosEmBreve(
+  prazos: PrazoDaAgenda[], hoje: string, truncada = false, fronteiraDaApi?: string | null,
+): PrazosEmBreve {
+  const grupos = agruparPorUrgencia(prazos, hoje, truncada, fronteiraDaApi);
+  const grupo = (u: Urgencia) => grupos.find(g => g.urgencia === u)!;
+  const lista = [...grupo('vencidos').prazos, ...grupo('hoje').prazos, ...grupo('semana').prazos];
+  return {
+    vencidos: grupo('vencidos').prazos.length,
+    ateSeteDias: grupo('hoje').prazos.length + grupo('semana').prazos.length,
+    // A semana completa implica os grupos antes dela completos.
+    completo: grupo('semana').completo,
+    itens: lista.slice(0, ITENS_DO_PAINEL),
+    total: lista.length,
+  };
+}
+
+// Etiqueta do vencimento no card, com as classes das parcelas do dashboard.
+export function tagDoVencimento(dataFim: string, hoje: string): { rotulo: string; classe: string } {
+  const urgencia = urgenciaDoPrazo(dataFim, hoje);
+  if (urgencia === 'vencidos') return { rotulo: 'Vencido', classe: 'tag-vencimento-urgente' };
+  if (urgencia === 'hoje') return { rotulo: 'Vence hoje', classe: 'tag-vencimento-urgente' };
+  if (urgencia === 'semana') {
+    // Contagem no texto, de 1 a 7: a semana garante que acha.
+    for (let n = 1; n <= DIAS_DA_SEMANA; n++) {
+      if (somarDias(hoje, n) === dataFim) {
+        return { rotulo: n === 1 ? 'Vence amanhã' : `Vence em ${n}d`, classe: 'tag-vencimento-alerta' };
+      }
+    }
+  }
+  return { rotulo: `Vence em ${formatarDataIso(dataFim)}`, classe: 'tag-vencimento-ok' };
 }
 
 // Erro de PATCH /prazos/:id em mensagem legível, nunca o corpo cru. Marcar é

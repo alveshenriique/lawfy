@@ -23,12 +23,21 @@ class IntimacaoController {
       // A rota já validou; o parse aqui só aplica os padrões e a conversão de tipo.
       const { query } = listarIntimacoesSchema.parse({ query: req.query });
 
-      const { data, error } = await supabase
+      // Filtros no banco, antes do range: as páginas e o temMais já são os do
+      // filtro. Com ou sem prazo vai pelo filtro de nulo do PostgREST no prazo
+      // embutido: not.is.null é o inner join, is.null o anti-join. Sem migração.
+      let consulta = supabase
         .from('intimacao')
         .select(CAMPOS_DA_LISTAGEM)
         .order('data_disponibilizacao', { ascending: false, nullsFirst: false })
-        .order('id', { ascending: true })
-        .range(...faixaDaPagina(query));
+        .order('id', { ascending: true });
+      if (query.tribunal) consulta = consulta.eq('sigla_tribunal', query.tribunal);
+      if (query.inicio) consulta = consulta.gte('data_disponibilizacao', query.inicio);
+      if (query.fim) consulta = consulta.lte('data_disponibilizacao', query.fim);
+      if (query.prazo === 'com') consulta = consulta.not('prazos', 'is', null);
+      if (query.prazo === 'sem') consulta = consulta.is('prazos', null);
+
+      const { data, error } = await consulta.range(...faixaDaPagina(query));
 
       if (error) throw new AppError(error.message, 400);
 

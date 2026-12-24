@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PrazoDaAgenda, StatusPrazo } from '../types/intimacao';
 import {
-  VAZIO_INCOMPLETO, agruparPorUrgencia, contagemDoGrupo, erroAoMarcarPrazo, fronteiraDaPagina, juntarPagina, ordemDaAgenda,
-  somarDias, urgenciaDoPrazo,
+  ITENS_DO_PAINEL, VAZIO_INCOMPLETO, agruparPorUrgencia, contagemDoGrupo, erroAoMarcarPrazo, fronteiraDaPagina, juntarPagina,
+  ordemDaAgenda, prazosEmBreve, somarDias, tagDoVencimento, urgenciaDoPrazo,
 } from './agenda';
 import { hojeEmSaoPaulo } from './formatters';
 
@@ -243,5 +243,119 @@ describe('fronteiraDaPagina e ordemDaAgenda', () => {
   it('ordena por vencimento e, no empate, por id', () => {
     const lista = [prazo('c', '2027-01-02'), prazo('b', '2026-12-01'), prazo('a', '2027-01-02')];
     expect([...lista].sort(ordemDaAgenda).map(p => p.id)).toEqual(['b', 'a', 'c']);
+  });
+});
+
+describe('prazosEmBreve: card do dashboard', () => {
+  const hoje = '2026-12-23';
+  const lista = [
+    prazo('v1', '2026-11-30'),
+    prazo('v2', '2026-12-22'),
+    prazo('h', '2026-12-23'),
+    prazo('s1', '2026-12-24'),
+    prazo('s7', '2026-12-30'),
+    prazo('d', '2026-12-31'),
+    prazo('feito', '2026-12-23', 'cumprido'),
+  ];
+
+  it('conta os vencidos e os de hoje até 7 dias, e lista nessa ordem, sem os de depois nem os concluídos', () => {
+    const r = prazosEmBreve(lista, hoje);
+
+    expect(r).toMatchObject({ vencidos: 2, ateSeteDias: 3, total: 5, completo: true });
+    expect(r.itens.map(p => p.id)).toEqual(['v1', 'v2', 'h', 's1', 's7']);
+  });
+
+  it(`a lista para em ${ITENS_DO_PAINEL}, o total não`, () => {
+    const muitos = Array.from({ length: 8 }, (_, i) => prazo(`v${i}`, '2026-12-01'));
+
+    const r = prazosEmBreve(muitos, hoje);
+
+    expect(r.itens).toHaveLength(ITENS_DO_PAINEL);
+    expect(r).toMatchObject({ vencidos: 8, total: 8 });
+  });
+
+  it('nada vencendo: tudo zero e completo', () => {
+    expect(prazosEmBreve([prazo('d', '2027-03-01')], hoje)).toEqual({
+      vencidos: 0, ateSeteDias: 0, completo: true, itens: [], total: 0,
+    });
+  });
+
+  it('agenda cortada dentro da semana: incompleto, as contagens são o mínimo', () => {
+    const r = prazosEmBreve(lista.slice(0, 4), hoje, true, '2026-12-24');
+
+    expect(r).toMatchObject({ completo: false, vencidos: 2, ateSeteDias: 2 });
+  });
+
+  it('agenda cortada depois da semana: completo', () => {
+    expect(prazosEmBreve(lista, hoje, true, '2026-12-31').completo).toBe(true);
+  });
+
+  it('o último dia da semana entra; o dia seguinte, não', () => {
+    const r = prazosEmBreve([prazo('s7', somarDias(hoje, 7)), prazo('d8', somarDias(hoje, 8))], hoje);
+
+    expect(r.itens.map(p => p.id)).toEqual(['s7']);
+  });
+
+  describe('com o hoje de São Paulo, não o do relógio em UTC', () => {
+    it.each([
+      // 02h59 UTC do dia 31 ainda é 23h59 do dia 30 em São Paulo.
+      { agora: '2026-12-31T02:59:59Z', hojeSp: '2026-12-30', tag: 'Vence hoje', vencidos: 0 },
+      // 03h00 UTC é meia-noite em São Paulo: virou o dia, o prazo do dia 30 venceu.
+      { agora: '2026-12-31T03:00:00Z', hojeSp: '2026-12-31', tag: 'Vencido', vencidos: 1 },
+    ])('$agora: hoje é $hojeSp', ({ agora, hojeSp, tag, vencidos }) => {
+      const hojeDoRelogio = hojeEmSaoPaulo(new Date(agora));
+      expect(hojeDoRelogio).toBe(hojeSp);
+
+      const r = prazosEmBreve([prazo('p', '2026-12-30')], hojeDoRelogio);
+
+      expect(r.vencidos).toBe(vencidos);
+      expect(r.total).toBe(1);
+      expect(tagDoVencimento('2026-12-30', hojeDoRelogio).rotulo).toBe(tag);
+    });
+
+    it.each([
+      // Já é 1º de janeiro em UTC, ainda 31 de dezembro em São Paulo.
+      { agora: '2027-01-01T02:30:00Z', hojeSp: '2026-12-31', tag: 'Vence hoje' },
+      { agora: '2027-01-01T03:00:00Z', hojeSp: '2027-01-01', tag: 'Vencido' },
+    ])('virada de ano, $agora: hoje é $hojeSp', ({ agora, hojeSp, tag }) => {
+      const hojeDoRelogio = hojeEmSaoPaulo(new Date(agora));
+      expect(hojeDoRelogio).toBe(hojeSp);
+
+      expect(tagDoVencimento('2026-12-31', hojeDoRelogio).rotulo).toBe(tag);
+    });
+
+    it('a semana atravessa a virada de ano no texto', () => {
+      const hojeDoRelogio = hojeEmSaoPaulo(new Date('2026-12-28T15:00:00Z'));
+
+      const r = prazosEmBreve([prazo('jan4', '2027-01-04'), prazo('jan5', '2027-01-05')], hojeDoRelogio);
+
+      expect(r.itens.map(p => p.id)).toEqual(['jan4']);
+      expect(tagDoVencimento('2027-01-04', hojeDoRelogio).rotulo).toBe('Vence em 7d');
+    });
+  });
+});
+
+describe('tagDoVencimento', () => {
+  const hoje = '2026-12-23';
+
+  it.each([
+    { dataFim: '2025-06-30', esperado: { rotulo: 'Vencido', classe: 'tag-vencimento-urgente' }, caso: 'venceu no ano passado' },
+    { dataFim: '2026-12-22', esperado: { rotulo: 'Vencido', classe: 'tag-vencimento-urgente' }, caso: 'venceu ontem' },
+    { dataFim: '2026-12-23', esperado: { rotulo: 'Vence hoje', classe: 'tag-vencimento-urgente' }, caso: 'vence hoje' },
+    { dataFim: '2026-12-24', esperado: { rotulo: 'Vence amanhã', classe: 'tag-vencimento-alerta' }, caso: 'vence amanhã' },
+    { dataFim: '2026-12-26', esperado: { rotulo: 'Vence em 3d', classe: 'tag-vencimento-alerta' }, caso: 'vence em 3 dias' },
+    { dataFim: '2026-12-30', esperado: { rotulo: 'Vence em 7d', classe: 'tag-vencimento-alerta' }, caso: 'último dia da semana' },
+    { dataFim: '2026-12-31', esperado: { rotulo: 'Vence em 31/12/2026', classe: 'tag-vencimento-ok' }, caso: 'depois da semana' },
+  ])('$caso', ({ dataFim, esperado }) => {
+    expect(tagDoVencimento(dataFim, hoje)).toEqual(esperado);
+  });
+
+  it('virada de mês: 28/02 a 03/03 em ano não bissexto são 3 dias', () => {
+    expect(tagDoVencimento('2027-03-03', '2027-02-28').rotulo).toBe('Vence em 3d');
+    expect(tagDoVencimento('2028-03-03', '2028-02-28').rotulo).toBe('Vence em 4d');
+  });
+
+  it('data malformada na faixa da semana não trava: cai na etiqueta da data', () => {
+    expect(tagDoVencimento('2026-12-3', hoje).classe).toBe('tag-vencimento-ok');
   });
 });

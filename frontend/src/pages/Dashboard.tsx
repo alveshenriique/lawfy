@@ -9,6 +9,10 @@ import { useAuth } from '../hooks/useAuth';
 import { useDashboard } from '../hooks/useDashboard';
 import { GoogleCalendarWidget } from '../components/ui/GoogleCalendarWidget';
 import { useCoresTema } from '../hooks/useCoresTema';
+import { usePrazos } from '../hooks/usePrazos';
+import { PainelDePrazosEmBreve, StatDePrazos } from '../components/ui/PrazosNoDashboard';
+import { prazosEmBreve } from '../utils/agenda';
+import { hojeEmSaoPaulo } from '../utils/formatters';
 
 const BRL = (v: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
@@ -37,6 +41,16 @@ export function Dashboard() {
   const cores = useCoresTema();
   const coresPizza = [cores.success, cores.error, cores.textSoft];
   const estiloTooltip = { borderRadius: '10px', border: `1px solid ${cores.border}`, backgroundColor: cores.surface, fontSize: 13 };
+
+  // Prazos abertos da agenda (GET /prazos), à parte do resumo: a urgência é a da
+  // agenda, com o hoje de São Paulo, não a conta de getDiasRestantes abaixo.
+  const agenda = usePrazos('aberto');
+  const hoje = hojeEmSaoPaulo();
+  const estadoDosPrazos = {
+    resumo: agenda.loading || agenda.error ? null : prazosEmBreve(agenda.prazos, hoje, agenda.temMais, agenda.fronteira),
+    loading: agenda.loading,
+    error: agenda.error,
+  };
 
   function getDiasRestantes(dataVencimento: string): number {
     const hoje = new Date();
@@ -120,7 +134,11 @@ export function Dashboard() {
             </article>
           </>
         )}
+        <StatDePrazos {...estadoDosPrazos} />
       </section>
+
+      <p className="dashboard-section-label">Prazos vencendo em breve</p>
+      <PainelDePrazosEmBreve {...estadoDosPrazos} hoje={hoje} onTentarDeNovo={agenda.refresh} />
 
       {/* Gráficos */}
       <div className="dashboard-charts-grid">

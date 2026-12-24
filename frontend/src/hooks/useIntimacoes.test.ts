@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, createElement, useEffect } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Intimacao, PaginaDeIntimacoes, PrazoDaIntimacao } from '../types/intimacao';
+import type { FiltrosDaCaixa, Intimacao, PaginaDeIntimacoes, PrazoDaIntimacao } from '../types/intimacao';
+import { FILTROS_VAZIOS } from '../utils/intimacao';
 
 const { listar } = vi.hoisted(() => ({ listar: vi.fn() }));
 vi.mock('../services/intimacoes', () => ({ intimacoesService: { listar } }));
@@ -133,5 +134,108 @@ describe('useIntimacoes: prazo editado e removido', () => {
     act(() => hook.removerPrazo('a', 'p1'));
 
     expect(hook.intimacoes[0].prazos.map(p => p.id)).toEqual(['p2']);
+  });
+});
+
+describe('useIntimacoes: filtros', () => {
+  const soTJMG: FiltrosDaCaixa = { ...FILTROS_VAZIOS, tribunal: 'TJMG' };
+  const semPrazo: FiltrosDaCaixa = { ...FILTROS_VAZIOS, prazo: 'sem' };
+
+  function SondaComFiltros({ filtros, expor }: { filtros: FiltrosDaCaixa; expor: (retorno: RetornoDoHook) => void }) {
+    const retorno = useIntimacoes(filtros);
+    useEffect(() => expor(retorno));
+    return null;
+  }
+
+  const expor = (r: RetornoDoHook) => { hook = r; };
+  const renderizar = (montado: Root, filtros: FiltrosDaCaixa) =>
+    montado.render(createElement(SondaComFiltros, { filtros, expor }));
+
+  beforeEach(() => {
+    listar.mockReset();
+    root = createRoot(document.createElement('div'));
+  });
+  afterEach(() => {
+    const montado = root;
+    root = null;
+    if (montado) act(() => montado.unmount());
+  });
+
+  it('passa os filtros à API na primeira página e no carregar mais', async () => {
+    listar.mockResolvedValueOnce(pagina(['a'], 1, true)).mockResolvedValueOnce(pagina(['b'], 2, false));
+    await act(async () => renderizar(root!, soTJMG));
+
+    await act(async () => { await hook.carregarMais(); });
+
+    expect(listar.mock.calls).toEqual([[1, 20, soTJMG], [2, 20, soTJMG]]);
+    expect(ids()).toEqual(['a', 'b']);
+  });
+
+  it('trocar o filtro recomeça da primeira página, com a lista e o temMais do filtro novo', async () => {
+    listar.mockResolvedValueOnce(pagina(['a'], 1, true)).mockResolvedValueOnce(pagina(['b'], 2, true));
+    await act(async () => renderizar(root!, FILTROS_VAZIOS));
+    await act(async () => { await hook.carregarMais(); });
+    expect(hook.pagina).toBe(2);
+
+    listar.mockResolvedValueOnce(pagina(['x'], 1, false));
+    await act(async () => renderizar(root!, semPrazo));
+
+    expect(listar.mock.calls.at(-1)).toEqual([1, 20, semPrazo]);
+    expect(ids()).toEqual(['x']);
+    expect(hook.pagina).toBe(1);
+    expect(hook.temMais).toBe(false);
+    expect(hook.ultimaCarga).toBeNull();
+  });
+
+  it('a resposta atrasada do filtro anterior não regrava a lista do filtro novo', async () => {
+    let soltarAntiga!: (p: PaginaDeIntimacoes) => void;
+    listar.mockReturnValueOnce(new Promise<PaginaDeIntimacoes>((r) => { soltarAntiga = r; }));
+    act(() => renderizar(root!, FILTROS_VAZIOS));
+
+    listar.mockResolvedValueOnce(pagina(['so-tjmg'], 1, false));
+    await act(async () => renderizar(root!, soTJMG));
+    expect(ids()).toEqual(['so-tjmg']);
+
+    await act(async () => { soltarAntiga(pagina(['de-todos'], 1, true)); });
+
+    expect(ids()).toEqual(['so-tjmg']);
+    expect(hook.temMais).toBe(false);
+    expect(hook.loading).toBe(false);
+  });
+
+  it('o erro atrasado do filtro anterior não aparece sobre a lista nova', async () => {
+    let falharAntiga!: (e: Error) => void;
+    listar.mockReturnValueOnce(new Promise<PaginaDeIntimacoes>((_, rej) => { falharAntiga = rej; }));
+    act(() => renderizar(root!, FILTROS_VAZIOS));
+    listar.mockResolvedValueOnce(pagina(['so-tjmg'], 1, false));
+    await act(async () => renderizar(root!, soTJMG));
+
+    const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await act(async () => { falharAntiga(new Error('rede')); });
+    erroDoConsole.mockRestore();
+
+    expect(hook.error).toBeNull();
+    expect(ids()).toEqual(['so-tjmg']);
+  });
+
+  it('o carregar mais no ar quando o filtro muda é descartado', async () => {
+    listar.mockResolvedValueOnce(pagina(['a'], 1, true));
+    await act(async () => renderizar(root!, FILTROS_VAZIOS));
+    let soltarPagina2!: (p: PaginaDeIntimacoes) => void;
+    listar.mockReturnValueOnce(new Promise<PaginaDeIntimacoes>((r) => { soltarPagina2 = r; }));
+    let busca!: Promise<void>;
+    act(() => { busca = hook.carregarMais(); });
+    expect(hook.carregandoMais).toBe(true);
+
+    listar.mockResolvedValueOnce(pagina(['x'], 1, true));
+    await act(async () => renderizar(root!, semPrazo));
+    expect(hook.carregandoMais).toBe(false);
+
+    await act(async () => { soltarPagina2(pagina(['b'], 2, false)); await busca; });
+
+    expect(ids()).toEqual(['x']);
+    expect(hook.pagina).toBe(1);
+    expect(hook.temMais).toBe(true);
+    expect(hook.ultimaCarga).toBeNull();
   });
 });

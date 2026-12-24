@@ -1,28 +1,37 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Inbox, RotateCw } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { EmptyState } from '../components/ui/EmptyState';
+import { FiltrosDasIntimacoes } from '../components/ui/FiltrosDasIntimacoes';
 import { IntimacaoItem } from '../components/ui/IntimacaoItem';
 import { useIntimacoes } from '../hooks/useIntimacoes';
+import type { FiltrosDaCaixa } from '../types/intimacao';
 import { hojeEmSaoPaulo } from '../utils/formatters';
-import { estadoDaBusca, focoSoNoAlvo } from '../utils/intimacao';
+import { FILTROS_VAZIOS, erroDosFiltros, estadoDaBusca, focoSoNoAlvo, temFiltro } from '../utils/intimacao';
 
 // Caixa de intimações, só leitura: lista as comunicações do DJEN das OABs da
 // usuária, das mais recentes para as mais antigas, com o detalhe de cada uma.
+// Os filtros vão para a API: a lista e o "carregar mais" já vêm filtrados.
 export function Intimacoes() {
+  // O que está nos controles, e o último filtro válido, que é o da lista.
+  const [filtros, setFiltros] = useState<FiltrosDaCaixa>(FILTROS_VAZIOS);
+  const [aplicados, setAplicados] = useState<FiltrosDaCaixa>(FILTROS_VAZIOS);
+  const erroDoFiltro = erroDosFiltros(filtros);
   const {
     intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, pagina, refresh, carregarMais,
     adicionarPrazo, atualizarPrazo, removerPrazo,
-  } = useIntimacoes();
+  } = useIntimacoes(aplicados);
   const hoje = hojeEmSaoPaulo();
 
   // Vindo da agenda de prazos (?intimacao=id): a intimação abre e recebe o foco.
   // Ela pode estar além da primeira página, então a lista carrega até achar,
   // até acabar ou até o limite de páginas da busca. A rota GET /intimacoes/:id,
   // no backlog, troca esta busca por uma leitura direta.
+  // A busca corre na caixa sem filtro: com filtro aplicado, o parâmetro não vale
+  // (mudarFiltros o tira da URL, mas a navegação pode chegar depois da lista).
   const [params, setParams] = useSearchParams();
-  const alvo = params.get('intimacao');
+  const alvo = temFiltro(aplicados) ? null : params.get('intimacao');
   const achou = alvo !== null && intimacoes.some(i => i.id === alvo);
   const busca = estadoDaBusca({
     alvo, achou, carregandoOuComErro: loading || Boolean(error) || Boolean(erroAoCarregarMais), temMais, pagina,
@@ -36,6 +45,15 @@ export function Intimacoes() {
   useEffect(() => {
     if (achou) setParams(atuais => { atuais.delete('intimacao'); return atuais; }, { replace: true });
   }, [achou, setParams]);
+
+  // Filtro novo recomeça a lista da primeira página (useIntimacoes). Filtrar
+  // durante a busca a encerra, senão o aviso de "não encontramos" valeria para
+  // a lista filtrada.
+  function mudarFiltros(novos: FiltrosDaCaixa) {
+    setFiltros(novos);
+    if (!erroDosFiltros(novos)) setAplicados(novos);
+    if (params.has('intimacao')) setParams(atuais => { atuais.delete('intimacao'); return atuais; }, { replace: true });
+  }
 
   // Anúncio do "carregar mais" para leitor de tela: carga, erro, sucesso e fim
   // da lista. O erro sai daqui, não de um role=alert, porque o texto do status
@@ -57,6 +75,8 @@ export function Intimacoes() {
           <p className="page-subtitle">Comunicações do DJEN das OABs que você monitora.</p>
         </div>
       </header>
+
+      <FiltrosDasIntimacoes filtros={filtros} erro={erroDoFiltro} onMudar={mudarFiltros} />
 
       {busca === 'nao-achou' && (
         <div className="alert-error" role="alert">
@@ -82,11 +102,19 @@ export function Intimacoes() {
         </div>
       ) : intimacoes.length === 0 ? (
         <section className="intimacoes-lista">
-          <EmptyState
-            icon={Inbox}
-            title="Nenhuma intimação por aqui"
-            description="As intimações das suas OABs monitoradas aparecem aqui assim que forem publicadas no DJEN."
-          />
+          {temFiltro(aplicados) ? (
+            <EmptyState
+              icon={Inbox}
+              title="Nenhuma intimação com esses filtros"
+              description="Ajuste ou limpe os filtros para ver as outras intimações."
+            />
+          ) : (
+            <EmptyState
+              icon={Inbox}
+              title="Nenhuma intimação por aqui"
+              description="As intimações das suas OABs monitoradas aparecem aqui assim que forem publicadas no DJEN."
+            />
+          )}
         </section>
       ) : (
         <>
