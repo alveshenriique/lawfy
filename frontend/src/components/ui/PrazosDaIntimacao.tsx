@@ -9,7 +9,6 @@ import {
   type ErroAoAbrirPrazo,
 } from '../../utils/prazo';
 import { AcoesDoPrazo } from './AcoesDoPrazo';
-import { Button } from './Button';
 import { FormDePrazo } from './FormDePrazo';
 import { SeloDoCalendario } from './SeloDoCalendario';
 
@@ -144,18 +143,15 @@ export function PrazosDaIntimacao({
         />
       ) : (
         <div className="prazo-abrir">
-          <Button
+          <button
             type="button"
-            variant="secondary"
-            fullWidth={false}
+            className="btn-table-primary"
             autoFocus={focarBotao}
             onClick={() => { setFormAberto(true); setFocarBotao(false); setIdDoNovo(null); }}
           >
-            <span className="inline-flex items-center gap-2">
-              <Plus size={16} aria-hidden="true" />
-              Abrir prazo
-            </span>
-          </Button>
+            <Plus size={14} aria-hidden="true" />
+            Abrir prazo
+          </button>
         </div>
       )}
     </section>

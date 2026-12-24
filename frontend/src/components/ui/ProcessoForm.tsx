@@ -72,12 +72,8 @@ export function ProcessoForm({
         control={control}
         render={({ field }) => (
           <MaskedInput
-            label={
-              <>
-                Número do Processo{' '}
-                <span className="text-xs font-normal text-lawfy-text-soft">opcional</span>
-              </>
-            }
+            label="Número do Processo"
+            opcional
             mask="0000000-00.0000.0.00.0000"
             value={field.value ?? ''}
             onAccept={(value) => {
@@ -163,12 +159,8 @@ export function ProcessoForm({
 
       {/* Observações sobre as partes (campo legado nome_partes) */}
       <Textarea
-        label={
-          <>
-            Observações sobre as partes{' '}
-            <span className="text-xs font-normal text-lawfy-text-soft">opcional</span>
-          </>
-        }
+        label="Observações sobre as partes"
+        opcional
         placeholder="Ex: terceiros envolvidos, representantes, outras partes"
         rows={3}
         {...register('nome_partes')}

@@ -89,8 +89,8 @@ describe('AcoesDoPrazo', () => {
       expect(container.querySelector('form')?.getAttribute('aria-label')).toBe('Editar prazo');
       expect(campo('Dias do prazo').value).toBe('5');
       expect(campo('Contagem').value).toBe('uteis');
-      expect(campo('Descrição (opcional)').value).toBe('Réplica');
-      expect(campo('Responsável (opcional)').value).toBe('');
+      expect(campo('Descrição opcional').value).toBe('Réplica');
+      expect(campo('Responsável opcional').value).toBe('');
       expect(document.activeElement).toBe(campo('Dias do prazo'));
     });
 
@@ -101,7 +101,7 @@ describe('AcoesDoPrazo', () => {
       await clicar('Editar');
       await preencher('Dias do prazo', '15');
       await preencher('Contagem', 'corridos');
-      await preencher('Descrição (opcional)', '  ');
+      await preencher('Descrição opcional', '  ');
       await enviar();
 
       expect(editar).toHaveBeenCalledWith('p1', { dias: 15, tipoContagem: 'corridos', descricao: null, responsavel: null });

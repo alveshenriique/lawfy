@@ -198,7 +198,7 @@ describe('Agenda: novo compromisso', () => {
 
     expect(modal()).not.toBeNull();
     expect(alertaDoForm()).toBe('O compromisso não foi salvo. Confira os campos destacados.');
-    expect(erroDo('Hora de fim (opcional)')).toBe('A hora final deve ser igual ou posterior à inicial');
+    expect(erroDo('Hora de fim opcional')).toBe('A hora final deve ser igual ou posterior à inicial');
     expect(container.querySelector('.agenda-aviso-marcado')).toBeNull();
   });
 

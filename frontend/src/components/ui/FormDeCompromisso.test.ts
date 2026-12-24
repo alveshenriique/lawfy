@@ -84,11 +84,11 @@ describe('FormDeCompromisso', () => {
   it('envio válido completo: os dados saem convertidos, prontos para a API', async () => {
     await montar();
     await preencherObrigatorios();
-    await preencher('Hora de início (opcional)', '14:00');
-    await preencher('Hora de fim (opcional)', '15:30');
-    await preencher('Local (opcional)', ' Fórum Lafayette ');
-    await preencher('Descrição (opcional)', 'Levar testemunhas');
-    await preencher('Lembrete, em dias antes (opcional)', '2');
+    await preencher('Hora de início opcional', '14:00');
+    await preencher('Hora de fim opcional', '15:30');
+    await preencher('Local opcional', ' Fórum Lafayette ');
+    await preencher('Descrição opcional', 'Levar testemunhas');
+    await preencher('Lembrete, em dias antes opcional', '2');
     await preencher('Vínculo', 'processo');
     await preencher('Processo', '7');
     await enviar();
@@ -125,19 +125,19 @@ describe('FormDeCompromisso', () => {
   it('hora final antes da inicial: não envia e marca a hora final', async () => {
     await montar();
     await preencherObrigatorios();
-    await preencher('Hora de início (opcional)', '14:00');
-    await preencher('Hora de fim (opcional)', '13:59');
+    await preencher('Hora de início opcional', '14:00');
+    await preencher('Hora de fim opcional', '13:59');
     await enviar();
     expect(onEnviar).not.toHaveBeenCalled();
     expect(onFormInvalido).toHaveBeenCalled();
-    expect(erroDo('Hora de fim (opcional)')).toBe('A hora final deve ser igual ou posterior à inicial');
+    expect(erroDo('Hora de fim opcional')).toBe('A hora final deve ser igual ou posterior à inicial');
   });
 
   it('hora final igual à inicial vale', async () => {
     await montar();
     await preencherObrigatorios();
-    await preencher('Hora de início (opcional)', '14:00');
-    await preencher('Hora de fim (opcional)', '14:00');
+    await preencher('Hora de início opcional', '14:00');
+    await preencher('Hora de fim opcional', '14:00');
     await enviar();
     expect(onEnviar).toHaveBeenCalledTimes(1);
   });
@@ -230,7 +230,7 @@ describe('FormDeCompromisso', () => {
     await montar();
     await preencherObrigatorios();
     await enviar();
-    expect(erroDo('Hora de fim (opcional)')).toBe('A hora final deve ser igual ou posterior à inicial');
+    expect(erroDo('Hora de fim opcional')).toBe('A hora final deve ser igual ou posterior à inicial');
   });
 
   it('o erro geral fica acima dos botões, anunciado', async () => {
@@ -242,7 +242,7 @@ describe('FormDeCompromisso', () => {
     await montar();
     expect(document.activeElement).toBe(campo('Tipo'));
     const rotulos = [...container.querySelectorAll('label')].map(l => l.textContent);
-    const ordem = ['Data', 'Hora de início (opcional)', 'Hora de fim (opcional)', 'Lembrete, em dias antes (opcional)'];
+    const ordem = ['Data', 'Hora de início opcional', 'Hora de fim opcional', 'Lembrete, em dias antes opcional'];
     expect(ordem.map(r => rotulos.indexOf(r))).toEqual([...ordem.map(r => rotulos.indexOf(r))].sort((a, b) => a - b));
     expect(rotulos.indexOf('Data')).toBeGreaterThan(rotulos.indexOf('Título'));
   });
@@ -251,10 +251,10 @@ describe('FormDeCompromisso', () => {
     await montar();
     // A linha de duas colunas é o .prazo-form-campos; fora dele, o campo ocupa a linha.
     const linhaDe = (rotulo: string) => campo(rotulo).closest('.prazo-form-campos');
-    expect(linhaDe('Hora de início (opcional)')).not.toBeNull();
-    expect(linhaDe('Hora de início (opcional)')).toBe(linhaDe('Hora de fim (opcional)'));
+    expect(linhaDe('Hora de início opcional')).not.toBeNull();
+    expect(linhaDe('Hora de início opcional')).toBe(linhaDe('Hora de fim opcional'));
     expect(linhaDe('Data')).toBeNull();
-    expect(linhaDe('Lembrete, em dias antes (opcional)')).toBeNull();
+    expect(linhaDe('Lembrete, em dias antes opcional')).toBeNull();
   });
 
   it('enviando: o botão avisa e fica aria-disabled; cancelar chama o onCancelar', async () => {
@@ -335,7 +335,7 @@ describe('FormDeCompromisso com o useCompromissos: erros do servidor', () => {
     await montarTela();
     await preencherObrigatorios();
     await enviar();
-    expect(erroDo('Hora de fim (opcional)')).toBe('Hora inválida, use HH:MM');
+    expect(erroDo('Hora de fim opcional')).toBe('Hora inválida, use HH:MM');
     expect(alerta()).toBe('O compromisso não foi salvo. Confira os campos destacados.');
   });
 

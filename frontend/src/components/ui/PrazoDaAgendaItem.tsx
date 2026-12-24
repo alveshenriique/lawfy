@@ -8,7 +8,6 @@ import { formatarDataIso } from '../../utils/formatters';
 import { numeroDoProcesso } from '../../utils/intimacao';
 import { respostaDoErro, resumoDoPrazo, situacaoDoPrazo } from '../../utils/prazo';
 import { AcoesDoPrazo } from './AcoesDoPrazo';
-import { Button } from './Button';
 import { ConfirmacaoDoPrazo } from './ConfirmacaoDoPrazo';
 import { SeloDoCalendario } from './SeloDoCalendario';
 
@@ -145,24 +144,22 @@ export function PrazoDaAgendaItem({
         onRemovido={() => onRemovido(prazo)}
         outrasAcoes={prazo.status === 'aberto' && (
           <>
-            <Button
+            <button
               type="button"
-              variant="secondary"
-              fullWidth={false}
+              className="btn-table-edit"
               autoFocus={focarBotao === 'cumprido'}
               onClick={() => abrirConfirmacao('cumprido')}
             >
               Marcar cumprido
-            </Button>
-            <Button
+            </button>
+            <button
               type="button"
-              variant="secondary"
-              fullWidth={false}
+              className="btn-table-edit"
               autoFocus={focarBotao === 'perdido'}
               onClick={() => abrirConfirmacao('perdido')}
             >
               Marcar perdido
-            </Button>
+            </button>
           </>
         )}
       />
