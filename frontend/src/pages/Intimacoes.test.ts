@@ -97,3 +97,95 @@ describe('página Intimações, aberta pelo "Ver intimação" (?intimacao=id)', 
     expect(container.querySelector('[role="alert"]')!.textContent).toContain('Não encontramos essa intimação');
   });
 });
+
+describe('página Intimações: filtros', () => {
+  // Com chaves: devolvido pelo beforeEach, o mock viraria limpeza e seria chamado sem argumentos.
+  beforeEach(() => { listar.mockReset(); });
+  afterEach(() => {
+    const montado = root;
+    root = null;
+    if (montado) act(() => montado.unmount());
+    container.remove();
+  });
+
+  const controle = (rotulo: string) =>
+    container.querySelector<HTMLInputElement | HTMLSelectElement>(`[aria-label="${rotulo}"]`)!;
+
+  async function preencher(rotulo: string, valor: string) {
+    const el = controle(rotulo);
+    const proto = el instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(el, valor);
+      el.dispatchEvent(new Event(el instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
+    });
+  }
+
+  const botao = (texto: string) => [...container.querySelectorAll('button')].find(b => b.textContent === texto);
+
+  it('mudar um filtro recomeça da primeira página, já filtrada pela API', async () => {
+    listar.mockImplementation(async (n: number) => paginaDe(n, true));
+    await montar('/intimacoes');
+    await act(async () => { botao('Carregar mais')!.click(); });
+    expect(listar.mock.calls.map(c => c[0])).toEqual([1, 2]);
+
+    await preencher('Tribunal', 'TJMG');
+
+    expect(listar.mock.calls.at(-1)).toEqual([1, 20, { tribunal: 'TJMG', inicio: '', fim: '', prazo: '' }]);
+    expect(container.querySelectorAll('ul[aria-label="Intimações"] > li')).toHaveLength(20);
+
+    await preencher('Prazo', 'sem');
+    await act(async () => { botao('Carregar mais')!.click(); });
+
+    expect(listar.mock.calls.slice(-2)).toEqual([
+      [1, 20, { tribunal: 'TJMG', inicio: '', fim: '', prazo: 'sem' }],
+      [2, 20, { tribunal: 'TJMG', inicio: '', fim: '', prazo: 'sem' }],
+    ]);
+  });
+
+  it('período ao contrário avisa e não vai para a API; corrigido, vai', async () => {
+    listar.mockImplementation(async (n: number) => paginaDe(n, false));
+    await montar('/intimacoes');
+    await preencher('Disponibilizada a partir de', '2026-12-10');
+    const chamadas = listar.mock.calls.length;
+
+    await preencher('Disponibilizada até', '2026-12-01');
+
+    expect(listar.mock.calls).toHaveLength(chamadas);
+    expect(container.querySelector('[role="alert"]')!.textContent).toBe('A data inicial deve ser igual ou anterior à final.');
+    expect(controle('Disponibilizada até').getAttribute('aria-invalid')).toBe('true');
+
+    await preencher('Disponibilizada até', '2026-12-31');
+
+    expect(listar.mock.calls.at(-1)).toEqual([1, 20, { tribunal: '', inicio: '2026-12-10', fim: '2026-12-31', prazo: '' }]);
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('lista vazia com filtro diz que é do filtro; limpar volta à caixa inteira', async () => {
+    listar.mockImplementation(async (_n: number, _p: number, f: { prazo: string }) =>
+      (f.prazo === 'com' ? { dados: [], pagina: 1, porPagina: 20, temMais: false } : paginaDe(1, false)));
+    await montar('/intimacoes');
+
+    await preencher('Prazo', 'com');
+
+    expect(container.textContent).toContain('Nenhuma intimação com esses filtros');
+
+    await act(async () => { botao('Limpar filtros')!.click(); });
+
+    expect(listar.mock.calls.at(-1)).toEqual([1, 20, { tribunal: '', inicio: '', fim: '', prazo: '' }]);
+    expect(container.querySelectorAll('ul[aria-label="Intimações"] > li')).toHaveLength(20);
+    expect(botao('Limpar filtros')).toBeUndefined();
+  });
+
+  it('filtrar durante a busca do "Ver intimação" encerra a busca, sem aviso de não encontrada', async () => {
+    listar.mockImplementation(async (n: number) => paginaDe(n, n < 2));
+    await montar('/intimacoes?intimacao=nao-existe');
+    expect(container.querySelector('[role="alert"]')!.textContent).toContain('Não encontramos essa intimação');
+
+    await preencher('Tribunal', 'TRF6');
+    for (let i = 0; i < 3; i++) await act(async () => {});
+
+    expect(endereco()).toBe('/intimacoes');
+    expect(container.querySelector('[role="alert"]')).toBeNull();
+    expect(listar.mock.calls.at(-1)).toEqual([1, 20, { tribunal: 'TRF6', inicio: '', fim: '', prazo: '' }]);
+  });
+});

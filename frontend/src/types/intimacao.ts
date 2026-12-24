@@ -41,6 +41,18 @@ export interface Intimacao {
   prazos: PrazoDaIntimacao[];
 }
 
+// Filtros da caixa (query de GET /intimacoes). Texto vazio é "todos": não vai
+// para a API. inicio e fim são 'YYYY-MM-DD', como o input de data entrega.
+export type TribunalDoFiltro = 'TJMG' | 'TRF6';
+export type PrazoDoFiltro = 'com' | 'sem';
+
+export interface FiltrosDaCaixa {
+  tribunal: '' | TribunalDoFiltro;
+  inicio: string;
+  fim: string;
+  prazo: '' | PrazoDoFiltro;
+}
+
 export interface PaginaDeIntimacoes {
   dados: Intimacao[];
   pagina: number;

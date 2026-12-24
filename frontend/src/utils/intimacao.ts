@@ -1,5 +1,5 @@
 import DOMPurify from 'dompurify';
-import type { Intimacao, PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
+import type { FiltrosDaCaixa, Intimacao, PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
 import { formatarDataIso } from './formatters';
 
 // O texto do DJEN chega como HTML de terceiro. Só estas marcações passam, sem
@@ -125,4 +125,28 @@ export function estadoDaBusca(b: {
 // usuária e volta ao normal, com o foco na primeira nova.
 export function focoSoNoAlvo(b: { alvo: string | null; achou: boolean; pagina: number }): boolean {
   return b.alvo !== null && (b.achou || b.pagina <= PAGINAS_DA_BUSCA);
+}
+
+// Filtros da caixa. Os vazios são "todos": nenhum vai para a API.
+export const FILTROS_VAZIOS: FiltrosDaCaixa = { tribunal: '', inicio: '', fim: '', prazo: '' };
+
+export function temFiltro(f: FiltrosDaCaixa): boolean {
+  return Boolean(f.tribunal || f.inicio || f.fim || f.prazo);
+}
+
+// Período ao contrário não vai para a API (que recusaria com 400): a tela
+// avisa e segura a lista do último filtro válido. Datas 'YYYY-MM-DD' comparam
+// como texto.
+export function erroDosFiltros(f: FiltrosDaCaixa): string | null {
+  if (f.inicio && f.fim && f.inicio > f.fim) return 'A data inicial deve ser igual ou anterior à final.';
+  return null;
+}
+
+// Query de GET /intimacoes: só os filtros preenchidos.
+export function paramsDosFiltros(f: FiltrosDaCaixa): Partial<Record<keyof FiltrosDaCaixa, string>> {
+  const params: Partial<Record<keyof FiltrosDaCaixa, string>> = {};
+  for (const chave of ['tribunal', 'inicio', 'fim', 'prazo'] as const) {
+    if (f[chave]) params[chave] = f[chave];
+  }
+  return params;
 }

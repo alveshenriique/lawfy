@@ -1,8 +1,9 @@
 import DOMPurify from 'dompurify';
 import { describe, expect, it } from 'vitest';
-import type { PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
+import type { FiltrosDaCaixa, PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
 import {
-  PAGINAS_DA_BUSCA, estadoDaBusca, focoSoNoAlvo, linkSeguro, numeroDoProcesso, sanitizarTextoDjen, seloDoPrazo,
+  FILTROS_VAZIOS, PAGINAS_DA_BUSCA, erroDosFiltros, estadoDaBusca, focoSoNoAlvo, linkSeguro, numeroDoProcesso,
+  paramsDosFiltros, sanitizarTextoDjen, seloDoPrazo, temFiltro,
 } from './intimacao';
 
 describe('linkSeguro', () => {
@@ -279,5 +280,41 @@ describe('estadoDaBusca', () => {
 
   it('acabou a lista sem achar: não achou, mesmo antes do limite', () => {
     expect(estadoDaBusca({ ...base, temMais: false, pagina: 2 })).toBe('nao-achou');
+  });
+});
+
+describe('filtros da caixa', () => {
+  const com = (f: Partial<FiltrosDaCaixa>): FiltrosDaCaixa => ({ ...FILTROS_VAZIOS, ...f });
+
+  it('vazios não filtram nem vão para a API', () => {
+    expect(temFiltro(FILTROS_VAZIOS)).toBe(false);
+    expect(paramsDosFiltros(FILTROS_VAZIOS)).toEqual({});
+  });
+
+  it.each([
+    { f: { tribunal: 'TJMG' as const }, caso: 'tribunal' },
+    { f: { inicio: '2026-12-01' }, caso: 'só o início' },
+    { f: { fim: '2026-12-31' }, caso: 'só o fim' },
+    { f: { prazo: 'sem' as const }, caso: 'situação do prazo' },
+  ])('$caso conta como filtro e vai sozinho para a API', ({ f }) => {
+    expect(temFiltro(com(f))).toBe(true);
+    expect(paramsDosFiltros(com(f))).toEqual(f);
+  });
+
+  it('todos juntos vão todos', () => {
+    const f = com({ tribunal: 'TRF6', inicio: '2026-12-01', fim: '2026-12-31', prazo: 'com' });
+    expect(paramsDosFiltros(f)).toEqual({ tribunal: 'TRF6', inicio: '2026-12-01', fim: '2026-12-31', prazo: 'com' });
+  });
+
+  it.each([
+    { inicio: '2026-12-01', fim: '2026-12-31', erro: false, caso: 'período em ordem' },
+    { inicio: '2026-12-15', fim: '2026-12-15', erro: false, caso: 'um dia só' },
+    { inicio: '2026-12-31', fim: '2027-01-01', erro: false, caso: 'virada de ano' },
+    { inicio: '2027-01-01', fim: '2026-12-31', erro: true, caso: 'virada de ano ao contrário' },
+    { inicio: '2026-12-02', fim: '2026-12-01', erro: true, caso: 'fim um dia antes do início' },
+    { inicio: '2026-12-02', fim: '', erro: false, caso: 'sem fim' },
+    { inicio: '', fim: '2026-12-01', erro: false, caso: 'sem início' },
+  ])('período: $caso', ({ inicio, fim, erro }) => {
+    expect(erroDosFiltros(com({ inicio, fim })) !== null).toBe(erro);
   });
 });
