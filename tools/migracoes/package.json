@@ -1,0 +1,26 @@
+{
+  "name": "lawfy-migracoes",
+  "private": true,
+  "license": "UNLICENSED",
+  "description": "Aplica as migrações de database/ no lawfy-test (CI) e na produção (à mão), rastreando as aplicadas.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.11"
+  },
+  "scripts": {
+    "status:teste": "node migrar.mjs teste status",
+    "aplicar:teste": "node migrar.mjs teste aplicar",
+    "status:producao": "node migrar.mjs producao status",
+    "aplicar:producao": "node migrar.mjs producao aplicar",
+    "test": "vitest run guardas.test.mjs cli.test.mjs",
+    "test:banco": "vitest run banco.test.mjs"
+  },
+  "dependencies": {
+    "node-pg-migrate": "9.0.1",
+    "pg": "8.23.1",
+    "pg-connection-string": "2.14.1"
+  },
+  "devDependencies": {
+    "vitest": "4.1.12"
+  }
+}

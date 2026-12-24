@@ -48,16 +48,48 @@ jobs:
     defaults:
       run:
         working-directory: backend
-    env:
-      SUPABASE_URL: ${{ secrets.LAWFY_TEST_SUPABASE_URL }}
-      SUPABASE_KEY: ${{ secrets.LAWFY_TEST_SUPABASE_KEY }}
-      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+    # Sem env de job: cada segredo só no passo que o usa, para os scripts de
+    # instalação das dependências (npm ci) não enxergarem nenhum.
+    # Postgres descartável: as migrações são aplicadas do zero aqui antes de
+    # tocar o lawfy-test. A senha é deste container, não é segredo.
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_PASSWORD: teste
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: backend/package-lock.json
+          cache-dependency-path: |
+            backend/package-lock.json
+            tools/migracoes/package-lock.json
+      # Migrações: guardas, aplicação do zero no descartável e só então as
+      # pendentes no lawfy-test. Produção nunca é aplicada pelo CI.
+      - run: npm ci
+        working-directory: tools/migracoes
+      - run: npm test
+        working-directory: tools/migracoes
+      - run: npm run test:banco
+        working-directory: tools/migracoes
+        env:
+          LAWFY_LOCAL_DB_URL: postgresql://postgres:teste@127.0.0.1:55432/postgres
+      - run: npm run aplicar:teste
+        working-directory: tools/migracoes
+        env:
+          LAWFY_TEST_DB_URL: ${{ secrets.LAWFY_TEST_DB_URL }}
       - run: npm ci
       - run: npm run test:int
+        env:
+          SUPABASE_URL: ${{ secrets.LAWFY_TEST_SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.LAWFY_TEST_SUPABASE_KEY }}
+          TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}

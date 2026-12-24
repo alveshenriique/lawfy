@@ -42,10 +42,10 @@
 -- EXISTS não altera a tabela. Num banco que recebeu uma versão anterior, apague
 -- compromisso antes.
 --
--- Roda numa transação: se qualquer comando falhar, nada é aplicado.
+-- Sem BEGIN/COMMIT próprio: a transação é da ferramenta de migrações
+-- (tools/migracoes), que aplica este arquivo e o registra juntos. Se qualquer
+-- comando falhar, nada é aplicado nem registrado.
 -- =============================================================================
-
-BEGIN;
 
 -- =============================================================================
 -- TABELA
@@ -115,5 +115,3 @@ CREATE POLICY "acesso_proprio" ON public.compromisso
     AND (processo_id IS NULL OR processo_id IN (SELECT id FROM public.processos))
     AND (cliente_id IS NULL OR cliente_id IN (SELECT id FROM public.clientes))
   );
-
-COMMIT;
