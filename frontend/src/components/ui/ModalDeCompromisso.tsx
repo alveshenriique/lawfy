@@ -5,25 +5,28 @@ import { useProcessos } from '../../hooks/useProcessos';
 import type { CompromissoValidado } from '../../lib/validations/compromisso';
 import type { Compromisso, DadosDoCompromisso } from '../../types/compromisso';
 import {
-  opcoesDeClientes, opcoesDeProcessos, type ErroAoSalvarCompromisso, type ResultadoDaGravacao,
+  opcoesDeClientes, opcoesDeProcessos, valoresDoCompromisso, type ErroAoSalvarCompromisso, type ResultadoDaGravacao,
 } from '../../utils/compromisso';
 import { FormDeCompromisso } from './FormDeCompromisso';
 import { Modal } from './Modal';
 
-interface NovoCompromissoProps {
-  // criar do useCompromissos da página: grava e já recarrega a agenda.
-  onCriar: (dados: DadosDoCompromisso) => Promise<ResultadoDaGravacao>;
-  // Gravou: a página fecha o modal e avisa.
-  onCriado: (compromisso: Compromisso) => void;
+interface ModalDeCompromissoProps {
+  // O compromisso que está sendo editado; sem ele, o modal cria um novo.
+  compromisso?: Compromisso;
+  // criar ou atualizar do useCompromissos: grava e já recarrega a agenda.
+  onSalvar: (dados: DadosDoCompromisso) => Promise<ResultadoDaGravacao>;
+  // Gravou: quem abriu fecha o modal e avisa.
+  onSalvo: (compromisso: Compromisso) => void;
   onFechar: () => void;
 }
 
-// Modal de criar compromisso. Só monta aberto: os processos e os clientes do
-// vínculo são pedidos quando a usuária abre o form, não a cada visita à Agenda.
-// A trava e o erro do envio moram aqui, não no form, como no prazo.
-export function NovoCompromisso({ onCriar, onCriado, onFechar }: NovoCompromissoProps) {
-  const { processos, error: erroDosProcessos } = useProcessos();
-  const { clientes, error: erroDosClientes } = useClientes();
+// Modal de criar ou editar compromisso. Só monta aberto: os processos e os
+// clientes do vínculo são pedidos quando a usuária abre o form, não a cada
+// visita à Agenda. A trava e o erro do envio moram aqui, não no form, como no prazo.
+export function ModalDeCompromisso({ compromisso, onSalvar, onSalvo, onFechar }: ModalDeCompromissoProps) {
+  const titulo = compromisso ? 'Editar compromisso' : 'Novo compromisso';
+  const { processos, loading: carregandoProcessos, error: erroDosProcessos } = useProcessos();
+  const { clientes, loading: carregandoClientes, error: erroDosClientes } = useClientes();
   const [enviando, setEnviando] = useState(false);
   // Trava síncrona: um segundo clique ou Enter antes do re-render não cria outro compromisso.
   const enviandoRef = useRef(false);
@@ -37,7 +40,7 @@ export function NovoCompromisso({ onCriar, onCriado, onFechar }: NovoCompromisso
     setErro(null);
     let resultado: ResultadoDaGravacao;
     try {
-      resultado = await onCriar(dados);
+      resultado = await onSalvar(dados);
     } finally {
       enviandoRef.current = false;
       setEnviando(false);
@@ -48,7 +51,7 @@ export function NovoCompromisso({ onCriar, onCriado, onFechar }: NovoCompromisso
       setErro(resultado.erro.mensagem);
       return resultado.erro.campos;
     }
-    onCriado(resultado.compromisso);
+    onSalvo(resultado.compromisso);
     return {};
   }
 
@@ -59,7 +62,7 @@ export function NovoCompromisso({ onCriar, onCriado, onFechar }: NovoCompromisso
   }
 
   return (
-    <Modal isOpen onClose={fechar} title="Novo compromisso" size="lg">
+    <Modal isOpen onClose={fechar} title={titulo} size="lg">
       {(erroDosProcessos || erroDosClientes) && (
         <p className="prazo-aviso mb-4">
           <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0" />
@@ -70,9 +73,12 @@ export function NovoCompromisso({ onCriar, onCriado, onFechar }: NovoCompromisso
         </p>
       )}
       <FormDeCompromisso
-        titulo="Novo compromisso"
+        titulo={titulo}
+        valoresIniciais={compromisso && valoresDoCompromisso(compromisso)}
         processos={opcoesDeProcessos(processos)}
         clientes={opcoesDeClientes(clientes)}
+        processosCarregados={!carregandoProcessos && !erroDosProcessos}
+        clientesCarregados={!carregandoClientes && !erroDosClientes}
         enviando={enviando}
         erro={erro}
         onEnviar={enviar}

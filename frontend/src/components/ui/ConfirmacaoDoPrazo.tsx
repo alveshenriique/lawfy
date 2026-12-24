@@ -6,6 +6,8 @@ interface ConfirmacaoDoPrazoProps {
   pergunta: string;
   detalhe: string;
   rotuloConfirmar: string;
+  // O botão de confirmar durante o envio.
+  rotuloEnviando?: string;
   // Ação destrutiva: o botão de confirmar sai em vermelho.
   perigo?: boolean;
   enviando: boolean;
@@ -14,10 +16,11 @@ interface ConfirmacaoDoPrazoProps {
   onConfirmar: () => void;
 }
 
-// Confirmação no lugar, dentro do item do prazo, sem modal: marcar cumprido ou
-// perdido e excluir. O foco entra no Cancelar; Esc cancela.
+// Confirmação de uma ação: no lugar, dentro do item do prazo (marcar cumprido
+// ou perdido e excluir), ou dentro de um modal (excluir compromisso, na
+// Agenda). O foco entra no Cancelar; Esc cancela.
 export function ConfirmacaoDoPrazo({
-  pergunta, detalhe, rotuloConfirmar, perigo = false, enviando, erro, onCancelar, onConfirmar,
+  pergunta, detalhe, rotuloConfirmar, rotuloEnviando = 'Salvando…', perigo = false, enviando, erro, onCancelar, onConfirmar,
 }: ConfirmacaoDoPrazoProps) {
   const idPergunta = useId();
   return (
@@ -49,7 +52,7 @@ export function ConfirmacaoDoPrazo({
                 aria-hidden="true"
               />
             )}
-            {enviando ? 'Salvando…' : rotuloConfirmar}
+            {enviando ? rotuloEnviando : rotuloConfirmar}
           </span>
         </Button>
       </div>

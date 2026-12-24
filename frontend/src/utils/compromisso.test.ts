@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Compromisso } from '../types/compromisso';
 import { compromissoSchema } from '../lib/validations/compromisso';
 import {
-  COMPROMISSO_VAZIO, erroAoSalvarCompromisso, horarioDoCompromisso, MSG_HORA_FINAL, MSG_HORA_INVALIDA, ROTULO_DO_TIPO, textoDoLembrete,
+  COMPROMISSO_VAZIO, erroAoRemoverCompromisso, erroAoSalvarCompromisso, horarioDoCompromisso, MSG_HORA_FINAL, MSG_HORA_INVALIDA, ROTULO_DO_TIPO, textoDoLembrete,
   opcoesDeClientes, opcoesDeProcessos, TIPOS_DE_COMPROMISSO, valoresDoCompromisso,
 } from './compromisso';
 
@@ -40,6 +40,35 @@ describe('valores do form', () => {
       tipo: 'reuniao', titulo: 'C a', data: '2027-01-10', horaInicio: '09:00', horaFim: '10:00', local: null,
       descricao: null, processoId: null, clienteId: 4, lembreteDias: 0,
     });
+  });
+});
+
+describe('erroAoRemoverCompromisso', () => {
+  const PODE_NAO_TER = 'o compromisso pode não ter sido excluído. Confira a agenda antes de tentar de novo.';
+
+  it('sem resposta, ou erro fora do HTTP: pode não ter sido excluído, confira a agenda', () => {
+    expect(erroAoRemoverCompromisso(null)).toBe(`Sem resposta do servidor, e ${PODE_NAO_TER}`);
+    expect(erroAoRemoverCompromisso({ status: 0, corpo: null })).toBe(`Sem resposta do servidor, e ${PODE_NAO_TER}`);
+  });
+
+  it.each([500, 502, 503])('%i: o servidor não confirmou, e pode não ter sido excluído', status => {
+    expect(erroAoRemoverCompromisso({ status, corpo: { erro: 'connection reset' } }))
+      .toBe(`O servidor não confirmou a exclusão, e ${PODE_NAO_TER}`);
+  });
+
+  it('404: já não existe, recarregue a agenda', () => {
+    expect(erroAoRemoverCompromisso({ status: 404, corpo: { erro: 'Compromisso não encontrado' } }))
+      .toBe('Este compromisso já não existe. Recarregue a agenda.');
+  });
+
+  it('403: sem permissão', () => {
+    expect(erroAoRemoverCompromisso({ status: 403, corpo: null })).toBe('Você não tem permissão para excluir este compromisso.');
+  });
+
+  it.each([400, 401, 409, 422])('%i e o resto: mensagem geral, nunca o texto do servidor', status => {
+    const mensagem = erroAoRemoverCompromisso({ status, corpo: { erro: 'violates row-level security policy' } });
+    expect(mensagem).toBe('Não foi possível excluir o compromisso. Tente de novo.');
+    expect(mensagem).not.toMatch(/row-level/);
   });
 });
 

@@ -293,9 +293,11 @@ describe('useCompromissos', () => {
       remover.mockImplementationOnce(async () => {
         doServidor['2027-01-01'] = doServidor['2027-01-01'].filter(c => c.id !== 'a');
       });
-      await act(async () => { await hook.remover('a'); });
+      let resultado: unknown;
+      await act(async () => { resultado = await hook.remover('a'); });
       await assentar();
       expect(remover).toHaveBeenCalledWith('a');
+      expect(resultado).toEqual({ ok: true });
       expect(ids()).toEqual(['b']);
     });
 
@@ -511,13 +513,28 @@ describe('useCompromissos', () => {
       expect(ids()).toEqual(['a', 'b']);
     });
 
-    it('remover que falha: o erro sobe cru, e a lista vem de novo do servidor', async () => {
+    it('remover que falha: devolve o erro traduzido, sem rejeitar, e a lista vem de novo do servidor', async () => {
       await montar(JANEIRO);
-      remover.mockRejectedValueOnce(new Error('rede'));
-      await act(async () => { await expect(hook.remover('a')).rejects.toThrow('rede'); });
+      remover.mockRejectedValueOnce(erroHttp(404, { erro: 'Compromisso não encontrado' }));
+      let resultado: unknown;
+      await act(async () => { resultado = await hook.remover('a'); });
       await assentar();
+      expect(resultado).toEqual({ ok: false, erro: 'Este compromisso já não existe. Recarregue a agenda.' });
       expect(listar).toHaveBeenCalledTimes(2);
       expect(ids()).toEqual(['a', 'b']);
+    });
+
+    it('remover sem resposta: avisa que pode não ter sido excluído, e recarrega para conferir', async () => {
+      await montar(JANEIRO);
+      remover.mockRejectedValueOnce(semResposta());
+      let resultado: unknown;
+      await act(async () => { resultado = await hook.remover('a'); });
+      await assentar();
+      expect(resultado).toEqual({
+        ok: false,
+        erro: 'Sem resposta do servidor, e o compromisso pode não ter sido excluído. Confira a agenda antes de tentar de novo.',
+      });
+      expect(listar).toHaveBeenCalledTimes(2);
     });
   });
 });

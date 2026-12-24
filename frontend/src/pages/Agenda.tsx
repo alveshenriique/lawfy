@@ -1,10 +1,14 @@
 import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Info, Plus, RotateCw } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { EmptyState } from '../components/ui/EmptyState';
+import { ConfirmacaoDoPrazo } from '../components/ui/ConfirmacaoDoPrazo';
+import type { AcoesDoCompromisso } from '../components/ui/DetalheDoCompromisso';
 import { ItemDaAgendaNaLista } from '../components/ui/ItemDaAgendaNaLista';
-import { NovoCompromisso } from '../components/ui/NovoCompromisso';
+import { Modal } from '../components/ui/Modal';
+import { ModalDeCompromisso } from '../components/ui/ModalDeCompromisso';
 import { useCompromissos } from '../hooks/useCompromissos';
 import { POR_PAGINA_ABERTOS, usePrazos } from '../hooks/usePrazos';
 import {
@@ -12,10 +16,25 @@ import {
   periodoDoMes, prazosCompletosAte, resumoDoDia, rotuloDoDia, rotuloDoMes, semanasDoMes, somarMeses, vencidosEmAberto,
   VENCIDOS_ALEM_DO_CORTE, type ItemDaAgenda, type VencidosEmAberto,
 } from '../utils/calendario';
+import { idDoVerDados } from '../utils/compromisso';
 import { formatarDataIso, hojeEmSaoPaulo } from '../utils/formatters';
-import type { Compromisso, DadosDoCompromisso } from '../types/compromisso';
+import type { Compromisso } from '../types/compromisso';
 
 type Visao = 'mes' | 'lista';
+
+// Editar ou excluir em andamento: o compromisso e o botão que abriu a ação,
+// que recebe o foco de volta quando ela fecha sem gravar.
+interface FluxoDoCompromisso {
+  acao: 'editar' | 'excluir';
+  compromisso: Compromisso;
+  abriu: HTMLElement;
+}
+
+// Aviso de criar, alterar ou excluir; erro é o da exclusão que falhou.
+interface Aviso {
+  texto: string;
+  erro?: boolean;
+}
 
 // A tentativa de refazer a recarga que falhou: no ar, ou que deu certo, no período `chave`.
 interface TentativaDeRecarga {
@@ -32,8 +51,8 @@ const VISOES: { valor: Visao; rotulo: string }[] = [
 const MARCAS_POR_DIA = 3;
 
 // Agenda: prazos abertos e compromissos juntos, num calendário de mês ou numa
-// lista dos próximos dias. O hoje é o de São Paulo. Daqui se cria compromisso;
-// editar e excluir ainda não.
+// lista dos próximos dias. O hoje é o de São Paulo. Daqui se cria, edita e
+// exclui compromisso.
 export function Agenda() {
   const hoje = hojeEmSaoPaulo();
   const [visao, setVisao] = useState<Visao>('mes');
@@ -74,14 +93,17 @@ export function Agenda() {
     setTentativa(nova);
   }
 
-  // Quando a tentativa dá certo, o aviso sai da tela com o botão focado: o foco
-  // vai para perto do conteúdo, como em Prazos. Muda a cada sucesso.
+  // Quando a tentativa dá certo, o aviso sai da tela com o botão focado; quando
+  // um compromisso é excluído, sai o item. O foco vai para perto do conteúdo,
+  // como em Prazos. Muda a cada vez.
   const [focarConteudo, setFocarConteudo] = useState(0);
   const alvoDoFocoRef = useRef<HTMLHeadingElement>(null);
   const tituloRef = useRef<HTMLHeadingElement>(null);
 
+  // Trocar de mês ou de visão: o detalhe aberto é de outro período, e fecha.
   function mudarMes(n: number) {
     marcarTentativa(null);
+    setDetalheAberto(null);
     setMes(m => somarMeses(m, n));
   }
 
@@ -102,15 +124,21 @@ export function Agenda() {
 
   const [criando, setCriando] = useState(false);
 
-  // Depois do render com a lista nova. Só tira o foco do corpo da página, onde
-  // ele cai quando o botão do aviso sai da tela: se a usuária já foi para um dia
-  // ou abriu o "Novo compromisso", o foco fica onde ela está. Ao fechar o modal,
-  // o foco já está no botão que o abriu, e nada se move.
+  // Editar ou excluir em andamento. Mora aqui, não no item: o modal e a
+  // confirmação sobrevivem à recarga que tira o item da agenda.
+  const [fluxo, setFluxo] = useState<FluxoDoCompromisso | null>(null);
+
+  // Depois do render com a lista nova, quando o retry deu certo, ou o item foi
+  // excluído ou remarcado. Só tira o foco do corpo da página, onde ele cai
+  // quando o que o tinha sai da tela: se a usuária já foi para um dia, ou há um
+  // modal aberto (criar, editar, excluir), o foco fica onde ela está. Ao fechar
+  // o modal, o foco já está no botão que o abriu, e nada se move. A guarda da
+  // recarga, abaixo, usa a mesma regra para o botão que o item leva consigo.
   useEffect(() => {
-    if (!focarConteudo || criando) return;
+    if (!focarConteudo || criando || fluxo) return;
     if (document.activeElement && document.activeElement !== document.body) return;
     (alvoDoFocoRef.current ?? tituloRef.current)?.focus();
-  }, [focarConteudo, criando]);
+  }, [focarConteudo, criando, fluxo]);
 
   // O erro sai daqui, não de um role=alert: o texto muda a cada tentativa, e
   // uma segunda falha seguida também é lida.
@@ -121,29 +149,137 @@ export function Agenda() {
 
   // O botão que abriu o modal recebe o foco de volta ao fechar.
   const botaoNovoRef = useRef<HTMLButtonElement>(null);
-  // Aviso do último compromisso criado, para quem vê e para o leitor de tela.
-  const [criado, setCriado] = useState<string | null>(null);
+  // Aviso do último compromisso criado, alterado ou excluído, ou da exclusão
+  // que falhou, para quem vê e para o leitor de tela.
+  const [aviso, setAviso] = useState<Aviso | null>(null);
+  // O compromisso com o detalhe aberto: um por vez, para a página fechá-lo
+  // quando a edição ou a exclusão dá certo.
+  const [detalheAberto, setDetalheAberto] = useState<string | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
+  // Trava síncrona: um segundo clique antes do re-render não manda outro pedido.
+  const excluindoRef = useRef(false);
+  // Guarda do foco na recarga: o botão do item que recebeu o foco ao fechar
+  // uma ação, com a recarga dela talvez ainda no ar (o Excluir de uma exclusão
+  // que falhou, ou o botão que abriu uma ação cancelada). A recarga pode tirar
+  // o item da agenda (o 404, a exclusão que deu certo sem confirmar), e o botão
+  // sai com ele. Arma ao fechar a ação; desarma no início de todo envio e ao
+  // abrir qualquer modal, para não agir fora de hora. Mover o item no dia não
+  // conta: o React devolve o foco ao elemento que o tinha, se segue na página.
+  const focoNaRecargaRef = useRef<HTMLElement | null>(null);
+  // Há modal aberto, para a guarda: lido no efeito dela, sem refazê-lo a cada
+  // abrir e fechar. Este efeito vem antes, e já vale no mesmo commit.
+  const modalAbertoRef = useRef(false);
+  useEffect(() => {
+    modalAbertoRef.current = criando || fluxo !== null;
+  }, [criando, fluxo]);
+
+  // Roda a cada mudança da lista ou do erro de recarga, seja da recarga da ação
+  // ou de outra carga (troca de período, retry). Armada, confere uma vez e
+  // desarma: só age se o botão saiu da página, o foco caiu no corpo dela e não
+  // há modal aberto, a mesma regra do efeito acima. Então o foco vai para o
+  // conteúdo; em qualquer outro caso, fica onde está. Se nenhuma das duas muda
+  // (a recarga falha de novo com o mesmo texto), segue armada.
+  useEffect(() => {
+    const botao = focoNaRecargaRef.current;
+    if (!botao) return;
+    focoNaRecargaRef.current = null;
+    if (botao.isConnected || modalAbertoRef.current) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    (alvoDoFocoRef.current ?? tituloRef.current)?.focus();
+  }, [compromissos.compromissos, compromissos.erroAoRecarregar]);
 
   function fecharNovo() {
     setCriando(false);
     botaoNovoRef.current?.focus();
   }
 
-  // Todo envio recarrega a agenda, até o que falha (sem resposta, pode ter
-  // gravado): desde o início dele, a tentativa de antes não trava nem anuncia mais.
-  async function criarCompromisso(dados: DadosDoCompromisso) {
+  // Todo envio (criar, editar, excluir) recarrega a agenda, até o que falha
+  // (sem resposta, pode ter gravado): desde o início dele, a tentativa de antes
+  // não trava nem anuncia mais, e o aviso de antes sai, para o novo ser lido.
+  async function enviar<T>(envio: () => Promise<T>): Promise<T> {
+    focoNaRecargaRef.current = null;
     marcarTentativa(null);
-    const resultado = await compromissos.criar(dados);
+    setAviso(null);
+    const resultado = await envio();
     // Aqui a recarga do envio já começou, e supera uma tentativa acionada
     // durante o envio (o botão do aviso segue alcançável atrás do modal).
     marcarTentativa(null);
     return resultado;
   }
 
-  // A agenda se atualiza sozinha: o criar do useCompromissos recarrega o período.
+  // A agenda se atualiza sozinha: o useCompromissos recarrega o período a cada gravação.
   function aoCriar(compromisso: Compromisso) {
-    setCriado(`Compromisso "${compromisso.titulo}" criado para ${formatarDataIso(compromisso.data)}.`);
+    setAviso({ texto: `Compromisso "${compromisso.titulo}" criado para ${formatarDataIso(compromisso.data)}.` });
     fecharNovo();
+  }
+
+  const acoesDoCompromisso: AcoesDoCompromisso = {
+    detalheAberto,
+    alternarDetalhe: id => setDetalheAberto(aberto => (aberto === id ? null : id)),
+    editar: (compromisso, abriu) => abrirFluxo({ acao: 'editar', compromisso, abriu }),
+    excluir: (compromisso, abriu) => abrirFluxo({ acao: 'excluir', compromisso, abriu }),
+  };
+
+  function abrirFluxo(novo: FluxoDoCompromisso) {
+    focoNaRecargaRef.current = null;
+    setFluxo(novo);
+  }
+
+  // O botão que abriu a ação, se o item ainda está na agenda, com a guarda
+  // armada para o caso de a recarga no ar tirá-lo; senão, o conteúdo, pelo
+  // mesmo caminho do retry.
+  function devolverFoco(abriu: HTMLElement) {
+    if (abriu.isConnected) {
+      abriu.focus();
+      focoNaRecargaRef.current = abriu;
+    } else {
+      setFocarConteudo(n => n + 1);
+    }
+  }
+
+  // Fechar sem gravar. O modal de editar já não fecha no meio do envio; a
+  // confirmação de excluir, aqui.
+  function fecharFluxo() {
+    if (!fluxo || excluindoRef.current) return;
+    setFluxo(null);
+    devolverFoco(fluxo.abriu);
+  }
+
+  // Gravou: o form e o detalhe fecham. Na mesma data, o item fica onde está e o
+  // foco volta ao "Ver dados" dele; remarcado, ele muda de dia, e o foco vai
+  // para o conteúdo, como depois de excluir.
+  function aoEditar(antes: Compromisso, depois: Compromisso) {
+    setAviso({ texto: `Compromisso "${depois.titulo}" alterado. Ele está em ${formatarDataIso(depois.data)}.` });
+    setFluxo(null);
+    setDetalheAberto(null);
+    const verDados = depois.data === antes.data ? document.getElementById(idDoVerDados(depois.id)) : null;
+    if (!verDados) {
+      setFocarConteudo(n => n + 1);
+      return;
+    }
+    // Se a recarga mover o item no dia (outra hora), o React devolve o foco a ele.
+    verDados.focus();
+  }
+
+  // Sem try/finally: o remover nunca rejeita, devolve o erro já traduzido.
+  async function excluir() {
+    if (!fluxo || excluindoRef.current) return;
+    const { compromisso: c, abriu } = fluxo;
+    excluindoRef.current = true;
+    setExcluindo(true);
+    const resultado = await enviar(() => compromissos.remover(c.id));
+    excluindoRef.current = false;
+    setExcluindo(false);
+    setFluxo(null);
+    // O erro vai para o aviso da página, que fica mesmo que a recarga tire o item.
+    if (!resultado.ok) {
+      setAviso({ texto: resultado.erro, erro: true });
+      devolverFoco(abriu);
+      return;
+    }
+    setDetalheAberto(null);
+    setAviso({ texto: `Compromisso "${c.titulo}" excluído.` });
+    setFocarConteudo(n => n + 1);
   }
 
   return (
@@ -163,7 +299,11 @@ export function Agenda() {
             ref={botaoNovoRef}
             type="button"
             className="btn-new-entity gap-2"
-            onClick={() => { setCriado(null); setCriando(true); }}
+            onClick={() => {
+              focoNaRecargaRef.current = null;
+              setAviso(null);
+              setCriando(true);
+            }}
           >
             <Plus size={16} aria-hidden="true" />
             Novo compromisso
@@ -172,9 +312,40 @@ export function Agenda() {
       </header>
 
       {/* Sempre montado e visível ao leitor de tela, para anunciar quando o texto muda. */}
-      <p className={criado ? 'agenda-aviso-marcado' : undefined} role="status">{criado}</p>
+      <p className={aviso ? (aviso.erro ? 'alert-error' : 'agenda-aviso-marcado') : undefined} role="status">{aviso?.texto}</p>
 
-      {criando && <NovoCompromisso onCriar={criarCompromisso} onCriado={aoCriar} onFechar={fecharNovo} />}
+      {criando && (
+        <ModalDeCompromisso onSalvar={dados => enviar(() => compromissos.criar(dados))} onSalvo={aoCriar} onFechar={fecharNovo} />
+      )}
+
+      {/* No body, fora da agenda: o fixed do modal vale pela tela, e não pela
+          caixa de um ancestral com transform, como a animação da agenda. */}
+      {fluxo?.acao === 'editar' && createPortal(
+        <ModalDeCompromisso
+          key={fluxo.compromisso.id}
+          compromisso={fluxo.compromisso}
+          onSalvar={dados => enviar(() => compromissos.atualizar(fluxo.compromisso.id, dados))}
+          onSalvo={depois => aoEditar(fluxo.compromisso, depois)}
+          onFechar={fecharFluxo}
+        />,
+        document.body,
+      )}
+      {fluxo?.acao === 'excluir' && createPortal(
+        <Modal isOpen onClose={fecharFluxo} title="Excluir compromisso" size="sm">
+          <ConfirmacaoDoPrazo
+            pergunta={`Excluir o compromisso "${fluxo.compromisso.titulo}"?`}
+            detalhe="Ele sai da agenda. Não dá para desfazer."
+            rotuloConfirmar="Sim, excluir"
+            rotuloEnviando="Excluindo…"
+            perigo
+            enviando={excluindo}
+            erro={null}
+            onCancelar={fecharFluxo}
+            onConfirmar={excluir}
+          />
+        </Modal>,
+        document.body,
+      )}
 
       <div className="agenda-filtro" role="group" aria-label="Visão da agenda">
         {VISOES.map(v => (
@@ -186,6 +357,7 @@ export function Agenda() {
             onClick={() => {
               if (v.valor === visao) return;
               marcarTentativa(null);
+              setDetalheAberto(null);
               setVisao(v.valor);
             }}
           >
@@ -243,8 +415,8 @@ export function Agenda() {
             </p>
           )}
           {visao === 'mes'
-            ? <CalendarioDoMes key={mes} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
-            : <ListaDosProximos alvoDoFocoRef={alvoDoFocoRef} hoje={hoje} fim={periodo.fim} itens={itens} vencidos={vencidosEmAberto(prazos.prazos, hoje, prazos.temMais, prazos.fronteira)} completo={completo} />}
+            ? <CalendarioDoMes key={mes} acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
+            : <ListaDosProximos acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} hoje={hoje} fim={periodo.fim} itens={itens} vencidos={vencidosEmAberto(prazos.prazos, hoje, prazos.temMais, prazos.fronteira)} completo={completo} />}
         </>
       )}
     </Layout>
@@ -252,6 +424,7 @@ export function Agenda() {
 }
 
 interface CalendarioDoMesProps {
+  acoes: AcoesDoCompromisso;
   // O título do dia escolhido: recebe o foco quando a agenda se atualiza.
   alvoDoFocoRef: Ref<HTMLHeadingElement>;
   mes: string;
@@ -265,7 +438,7 @@ interface CalendarioDoMesProps {
 
 // A grade do mês, de domingo a sábado, e abaixo os itens do dia escolhido.
 // Começa no hoje, quando o mês é o atual, ou no dia 1.
-function CalendarioDoMes({ alvoDoFocoRef, mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
+function CalendarioDoMes({ acoes, alvoDoFocoRef, mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
   const idDoDia = useId();
   const [escolhido, setEscolhido] = useState(() => (mesDe(hoje) === mes ? hoje : periodoDoMes(mes).inicio));
   const porDia = itensPorDia(itens);
@@ -330,7 +503,7 @@ function CalendarioDoMes({ alvoDoFocoRef, mes, hoje, itens, completo, truncada, 
         <h3 id={`${idDoDia}-titulo`} ref={alvoDoFocoRef} tabIndex={-1} className="agenda-dia-titulo">{rotuloDoDia(escolhido)}</h3>
         {doDia.length > 0 ? (
           <ul className="agenda-lista">
-            {doDia.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} />)}
+            {doDia.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} acoes={acoes} />)}
           </ul>
         ) : (
           <p className="agenda-grupo-vazio">
@@ -349,6 +522,7 @@ function classeDaMarca(item: ItemDaAgenda): string {
 }
 
 interface ListaDosProximosProps {
+  acoes: AcoesDoCompromisso;
   // O título do primeiro grupo: recebe o foco quando a agenda se atualiza. Com
   // a lista vazia não há grupo, e o foco vai para o título da página.
   alvoDoFocoRef: Ref<HTMLHeadingElement>;
@@ -363,7 +537,7 @@ interface ListaDosProximosProps {
 
 // Os vencidos em aberto no topo, quando há; depois os itens de hoje até o fim
 // da lista, por dia, em ordem cronológica.
-function ListaDosProximos({ alvoDoFocoRef, hoje, fim, itens, vencidos, completo }: ListaDosProximosProps) {
+function ListaDosProximos({ acoes, alvoDoFocoRef, hoje, fim, itens, vencidos, completo }: ListaDosProximosProps) {
   const idVencidos = useId();
   return (
     <div className="agenda-grupos">
@@ -382,7 +556,7 @@ function ListaDosProximos({ alvoDoFocoRef, hoje, fim, itens, vencidos, completo 
             </p>
           )}
           <ul className="agenda-lista">
-            {vencidos.itens.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} />)}
+            {vencidos.itens.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} acoes={acoes} />)}
           </ul>
         </section>
       )}
@@ -408,7 +582,7 @@ function ListaDosProximos({ alvoDoFocoRef, hoje, fim, itens, vencidos, completo 
               {dia === hoje ? `Hoje, ${rotuloDoDia(dia)}` : rotuloDoDia(dia)}
             </h3>
             <ul className="agenda-lista">
-              {doDia.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} />)}
+              {doDia.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} acoes={acoes} />)}
             </ul>
           </section>
         ))
