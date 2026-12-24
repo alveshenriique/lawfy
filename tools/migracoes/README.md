@@ -9,6 +9,15 @@ Aplica as migrações de `database/` em cada banco e registra as aplicadas, para
 - **Erro:** a mensagem diz qual migração falhou e, em erro de sintaxe, a linha do arquivo.
 - **Lock:** a ferramenta segura um lock de sessão no banco, e duas execuções ao mesmo tempo não se cruzam.
 
+## Como trabalhar com as migrações
+
+O ciclo de uma migração neste projeto, do arquivo SQL à produção.
+
+- **Nova migração:** criar `database/NNN_descricao.sql` com o próximo número da sequência, SQL puro sem `BEGIN`/`COMMIT`, e abrir um PR. O CI aplica a migração no lawfy-test e roda os testes de integração automaticamente. O merge acontece com o CI verde. Nenhum passo manual no lawfy-test. As regras do arquivo estão na seção "Convenção para migração nova".
+- **Aplicar na produção:** as migrações não sobem para a produção pelo merge. Cada uma é aplicada à mão pelo comando da seção "Produção" (`aplicar:producao`), por quem tem a URL de produção no ambiente. O CI nunca toca a produção.
+- **Inspecionar o estado:** `npm run status:teste` e `npm run status:producao` listam aplicadas e pendentes em cada banco, sem gravar.
+- **Primeira configuração:** a reconciliação inicial dos dois bancos já foi executada (seção "Reconciliação inicial", mantida como histórico). Ela só vale para um banco novo e não se repete nos existentes.
+
 ## Convenção para migração nova
 
 - Nome `NNN_descricao.sql`: três dígitos, o próximo da sequência, e o nome em minúsculas com sublinhado. Arquivo numerado fora do padrão ou número repetido aborta a execução, em vez de ser pulado.
