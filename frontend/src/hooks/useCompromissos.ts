@@ -1,0 +1,120 @@
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { compromissosService } from '../services/compromissos';
+import type { DadosDoCompromisso, Compromisso } from '../types/compromisso';
+import { erroAoSalvarCompromisso, type ResultadoDaGravacao } from '../utils/compromisso';
+import { respostaDoErro } from '../utils/prazo';
+
+// periodo: o período mudou; a lista começa vazia. repetir: o "tentar de novo"
+// depois de um erro. sincronizar: depois de uma gravação, sem loading e sem
+// esvaziar, para a tela não piscar.
+type ModoDaCarga = 'periodo' | 'repetir' | 'sincronizar';
+
+// A lista, o loading e o erro valem para um período só, o da chave.
+interface EstadoDaAgenda {
+  chave: string;
+  compromissos: Compromisso[];
+  loading: boolean;
+  error: string | null;
+}
+
+const chaveDo = (p: { inicio: string; fim: string }) => `${p.inicio}|${p.fim}`;
+// Uma lista vazia só, para a identidade não mudar a cada renderização.
+const NENHUM: Compromisso[] = [];
+const carregando = (chave: string): EstadoDaAgenda => ({ chave, compromissos: NENHUM, loading: true, error: null });
+
+// Compromissos de um período da agenda ('YYYY-MM-DD', as duas pontas incluídas),
+// na ordem da API.
+//
+// Depois de cada gravação a lista vem de novo do servidor: o compromisso entra
+// no período certo, e uma carga que estava no ar com o retrato de antes não
+// tira da tela o que acabou de ser criado nem devolve o que foi removido.
+//
+// criar e atualizar devolvem o gravado ou o erro já traduzido para o form; a
+// trava do envio e a mensagem moram em quem usa o form, como no prazo.
+export function useCompromissos(inicio: string, fim: string) {
+  const chave = chaveDo({ inicio, fim });
+  const [estado, setEstado] = useState<EstadoDaAgenda>(() => carregando(chave));
+  // O estado é de outro período até a carga deste começar: na mesma renderização
+  // em que o período muda, devolve vazio e carregando, nunca o mês anterior. O
+  // effect que pede o período novo só roda depois dela.
+  const doPeriodo = estado.chave === chave ? estado : carregando(chave);
+  // Só a carga mais recente vale: a resposta de uma superada (outro período, o
+  // retrato de antes de uma gravação ou a dupla do StrictMode) é ignorada.
+  const cargaAtual = useRef(0);
+  // O período na tela. A carga lê daqui, e não da closure, para a sincronização
+  // de uma gravação que volta depois de trocar o período pedir o período novo.
+  const periodo = useRef({ inicio, fim });
+
+  const carregar = useCallback(async (modo: ModoDaCarga) => {
+    const carga = ++cargaAtual.current;
+    const pedido = periodo.current;
+    const chaveDoPedido = chaveDo(pedido);
+    if (modo === 'periodo') setEstado(carregando(chaveDoPedido));
+    if (modo === 'repetir') {
+      setEstado(e => (e.chave === chaveDoPedido ? { ...e, loading: true, error: null } : carregando(chaveDoPedido)));
+    }
+    try {
+      const lista = await compromissosService.listar(pedido.inicio, pedido.fim);
+      if (carga !== cargaAtual.current) return;
+      setEstado({ chave: chaveDoPedido, compromissos: lista, loading: false, error: null });
+    } catch (err) {
+      if (carga !== cargaAtual.current) return;
+      setEstado(e => ({
+        chave: chaveDoPedido,
+        compromissos: e.chave === chaveDoPedido ? e.compromissos : NENHUM,
+        loading: false,
+        error: 'Não foi possível carregar os compromissos.',
+      }));
+      console.error(err);
+    }
+  }, []);
+
+  const refresh = useCallback(() => carregar('repetir'), [carregar]);
+
+  const criar = useCallback(async (dados: DadosDoCompromisso): Promise<ResultadoDaGravacao> => {
+    try {
+      return { ok: true, compromisso: await compromissosService.criar(dados) };
+    } catch (err) {
+      console.error(err);
+      return { ok: false, erro: erroAoSalvarCompromisso('criar', respostaDoErro(err), dados) };
+    } finally {
+      // Também na falha: sem resposta, o compromisso pode ter sido gravado.
+      void carregar('sincronizar');
+    }
+  }, [carregar]);
+
+  const atualizar = useCallback(async (id: string, mudancas: Partial<DadosDoCompromisso>): Promise<ResultadoDaGravacao> => {
+    try {
+      return { ok: true, compromisso: await compromissosService.atualizar(id, mudancas) };
+    } catch (err) {
+      console.error(err);
+      return { ok: false, erro: erroAoSalvarCompromisso('editar', respostaDoErro(err), mudancas) };
+    } finally {
+      void carregar('sincronizar');
+    }
+  }, [carregar]);
+
+  // Sem form, o erro de remover sobe cru para quem chamou.
+  const remover = useCallback(async (id: string) => {
+    try {
+      await compromissosService.remover(id);
+    } finally {
+      void carregar('sincronizar');
+    }
+  }, [carregar]);
+
+  useEffect(() => {
+    periodo.current = { inicio, fim };
+    carregar('periodo');
+  }, [inicio, fim, carregar]);
+
+  return {
+    compromissos: doPeriodo.compromissos,
+    loading: doPeriodo.loading,
+    error: doPeriodo.error,
+    refresh,
+    criar,
+    atualizar,
+    remover,
+  };
+}
