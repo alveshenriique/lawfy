@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatarDataIso, hojeEmSaoPaulo } from './formatters';
+import { formatarDataIso, hojeEmSaoPaulo, horaEmSaoPaulo } from './formatters';
 
 describe('formatarDataIso', () => {
   it.each([
@@ -35,5 +35,13 @@ describe('hojeEmSaoPaulo', () => {
 
   it('data inválida estoura em vez de devolver lixo', () => {
     expect(() => hojeEmSaoPaulo(new Date('não é data'))).toThrow(RangeError);
+  });
+});
+
+describe('horaEmSaoPaulo', () => {
+  it('a hora do instante em São Paulo, HH:MM de 00:00 a 23:59', () => {
+    expect(horaEmSaoPaulo(new Date('2026-11-10T13:05:00Z'))).toBe('10:05');
+    expect(horaEmSaoPaulo(new Date('2026-11-11T02:59:00Z'))).toBe('23:59');
+    expect(horaEmSaoPaulo(new Date('2026-11-11T03:00:00Z'))).toBe('00:00');
   });
 });

@@ -49,3 +49,18 @@ export function hojeEmSaoPaulo(agora: Date = new Date()): string {
   );
   return `${partes.year}-${partes.month}-${partes.day}`;
 }
+
+const FORMATO_HORA_SAO_PAULO = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/Sao_Paulo',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+// Hora 'HH:MM' de um instante em America/Sao_Paulo, de 00:00 a 23:59.
+export function horaEmSaoPaulo(instante: Date): string {
+  const partes = Object.fromEntries(
+    FORMATO_HORA_SAO_PAULO.formatToParts(instante).map(p => [p.type, p.value]),
+  );
+  return `${partes.hour}:${partes.minute}`;
+}

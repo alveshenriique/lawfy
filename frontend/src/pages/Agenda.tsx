@@ -1,9 +1,10 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Info, RotateCw } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Info, Plus, RotateCw } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ItemDaAgendaNaLista } from '../components/ui/ItemDaAgendaNaLista';
+import { NovoCompromisso } from '../components/ui/NovoCompromisso';
 import { useCompromissos } from '../hooks/useCompromissos';
 import { POR_PAGINA_ABERTOS, usePrazos } from '../hooks/usePrazos';
 import {
@@ -12,8 +13,15 @@ import {
   VENCIDOS_ALEM_DO_CORTE, type ItemDaAgenda, type VencidosEmAberto,
 } from '../utils/calendario';
 import { formatarDataIso, hojeEmSaoPaulo } from '../utils/formatters';
+import type { Compromisso, DadosDoCompromisso } from '../types/compromisso';
 
 type Visao = 'mes' | 'lista';
+
+// A tentativa de refazer a recarga que falhou: no ar, ou que deu certo, no período `chave`.
+interface TentativaDeRecarga {
+  chave: string;
+  fase: 'tentando' | 'ok';
+}
 
 const VISOES: { valor: Visao; rotulo: string }[] = [
   { valor: 'mes', rotulo: 'Mês' },
@@ -23,8 +31,9 @@ const VISOES: { valor: Visao; rotulo: string }[] = [
 // Marcas visíveis por casa do calendário; o resto vira "+N".
 const MARCAS_POR_DIA = 3;
 
-// Agenda, só leitura: prazos abertos e compromissos juntos, num calendário de
-// mês ou numa lista dos próximos dias. O hoje é o de São Paulo.
+// Agenda: prazos abertos e compromissos juntos, num calendário de mês ou numa
+// lista dos próximos dias. O hoje é o de São Paulo. Daqui se cria compromisso;
+// editar e excluir ainda não.
 export function Agenda() {
   const hoje = hojeEmSaoPaulo();
   const [visao, setVisao] = useState<Visao>('mes');
@@ -46,19 +55,126 @@ export function Agenda() {
     if (compromissos.error) compromissos.refresh();
   }
 
+  // "Tentar novamente" do aviso de recarga, como o "carregar mais" de Prazos.
+  // A trava e o "atualizados" são um estado só, do período em que a tentativa
+  // começou: valem só enquanto a agenda mostra esse período. Toda carga nova
+  // (tentativa, envio e a recarga dele, troca de mês ou de visão) o zera, como
+  // o ultimaCarga de Prazos; a virada do dia não passa por aqui e o invalida
+  // pela chave do período, sem zerar.
+  const chaveDoPeriodo = `${periodo.inicio}|${periodo.fim}`;
+  const [tentativa, setTentativa] = useState<TentativaDeRecarga | null>(null);
+  // O mesmo valor, lido na hora: trava síncrona contra cliques repetidos, e a
+  // tentativa que termina depois de outra carga começar não mexe mais no estado.
+  const tentativaRef = useRef<TentativaDeRecarga | null>(null);
+  const tentativaDoPeriodo = tentativa?.chave === chaveDoPeriodo ? tentativa : null;
+  const tentandoRecarga = tentativaDoPeriodo?.fase === 'tentando';
+
+  function marcarTentativa(nova: TentativaDeRecarga | null) {
+    tentativaRef.current = nova;
+    setTentativa(nova);
+  }
+
+  // Quando a tentativa dá certo, o aviso sai da tela com o botão focado: o foco
+  // vai para perto do conteúdo, como em Prazos. Muda a cada sucesso.
+  const [focarConteudo, setFocarConteudo] = useState(0);
+  const alvoDoFocoRef = useRef<HTMLHeadingElement>(null);
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+
+  function mudarMes(n: number) {
+    marcarTentativa(null);
+    setMes(m => somarMeses(m, n));
+  }
+
+  async function repetirRecarga() {
+    const atual = tentativaRef.current;
+    if (atual?.fase === 'tentando' && atual.chave === chaveDoPeriodo) return;
+    const esta: TentativaDeRecarga = { chave: chaveDoPeriodo, fase: 'tentando' };
+    marcarTentativa(esta);
+    // Sem try/finally: o recarregar nunca rejeita (veja o useCompromissos).
+    const fim = await compromissos.recarregar();
+    // Outra carga começou depois desta (envio, troca de mês ou de visão): ela
+    // já zerou o estado, e esta tentativa não mexe mais nele.
+    if (tentativaRef.current !== esta) return;
+    // Falhou ou foi superada: nada a anunciar como sucesso.
+    marcarTentativa(fim === 'ok' ? { chave: esta.chave, fase: 'ok' } : null);
+    if (fim === 'ok') setFocarConteudo(n => n + 1);
+  }
+
+  const [criando, setCriando] = useState(false);
+
+  // Depois do render com a lista nova. Só tira o foco do corpo da página, onde
+  // ele cai quando o botão do aviso sai da tela: se a usuária já foi para um dia
+  // ou abriu o "Novo compromisso", o foco fica onde ela está. Ao fechar o modal,
+  // o foco já está no botão que o abriu, e nada se move.
+  useEffect(() => {
+    if (!focarConteudo || criando) return;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    (alvoDoFocoRef.current ?? tituloRef.current)?.focus();
+  }, [focarConteudo, criando]);
+
+  // O erro sai daqui, não de um role=alert: o texto muda a cada tentativa, e
+  // uma segunda falha seguida também é lida.
+  let anuncioDaRecarga = '';
+  if (tentandoRecarga) anuncioDaRecarga = 'Tentando atualizar os compromissos';
+  else if (compromissos.erroAoRecarregar) anuncioDaRecarga = compromissos.erroAoRecarregar;
+  else if (tentativaDoPeriodo?.fase === 'ok') anuncioDaRecarga = 'Compromissos atualizados.';
+
+  // O botão que abriu o modal recebe o foco de volta ao fechar.
+  const botaoNovoRef = useRef<HTMLButtonElement>(null);
+  // Aviso do último compromisso criado, para quem vê e para o leitor de tela.
+  const [criado, setCriado] = useState<string | null>(null);
+
+  function fecharNovo() {
+    setCriando(false);
+    botaoNovoRef.current?.focus();
+  }
+
+  // Todo envio recarrega a agenda, até o que falha (sem resposta, pode ter
+  // gravado): desde o início dele, a tentativa de antes não trava nem anuncia mais.
+  async function criarCompromisso(dados: DadosDoCompromisso) {
+    marcarTentativa(null);
+    const resultado = await compromissos.criar(dados);
+    // Aqui a recarga do envio já começou, e supera uma tentativa acionada
+    // durante o envio (o botão do aviso segue alcançável atrás do modal).
+    marcarTentativa(null);
+    return resultado;
+  }
+
+  // A agenda se atualiza sozinha: o criar do useCompromissos recarrega o período.
+  function aoCriar(compromisso: Compromisso) {
+    setCriado(`Compromisso "${compromisso.titulo}" criado para ${formatarDataIso(compromisso.data)}.`);
+    fecharNovo();
+  }
+
   return (
     <Layout>
       <header className="page-header-actions">
         <div>
-          <h2 className="page-title">Agenda</h2>
+          <h2 ref={tituloRef} tabIndex={-1} className="page-title outline-none">Agenda</h2>
           <p className="page-subtitle">Prazos abertos e compromissos, por dia.</p>
         </div>
-        {/* No celular, a barra de baixo leva à Agenda e não a Prazos: o caminho para lá é este. */}
-        <Link className="intimacao-link" to="/prazos">
-          Ver todos os prazos
-          <ArrowRight size={14} aria-hidden="true" />
-        </Link>
+        <div className="flex flex-wrap items-center gap-4">
+          {/* No celular, a barra de baixo leva à Agenda e não a Prazos: o caminho para lá é este. */}
+          <Link className="intimacao-link" to="/prazos">
+            Ver todos os prazos
+            <ArrowRight size={14} aria-hidden="true" />
+          </Link>
+          <button
+            ref={botaoNovoRef}
+            type="button"
+            className="btn-new-entity gap-2"
+            onClick={() => { setCriado(null); setCriando(true); }}
+          >
+            <Plus size={16} aria-hidden="true" />
+            Novo compromisso
+          </button>
+        </div>
       </header>
+
+      {/* Sempre montado e visível ao leitor de tela, para anunciar quando o texto muda. */}
+      <p className={criado ? 'agenda-aviso-marcado' : undefined} role="status">{criado}</p>
+
+      {criando && <NovoCompromisso onCriar={criarCompromisso} onCriado={aoCriar} onFechar={fecharNovo} />}
 
       <div className="agenda-filtro" role="group" aria-label="Visão da agenda">
         {VISOES.map(v => (
@@ -67,7 +183,11 @@ export function Agenda() {
             type="button"
             className="agenda-filtro-opcao"
             aria-pressed={visao === v.valor}
-            onClick={() => setVisao(v.valor)}
+            onClick={() => {
+              if (v.valor === visao) return;
+              marcarTentativa(null);
+              setVisao(v.valor);
+            }}
           >
             {v.rotulo}
           </button>
@@ -77,15 +197,29 @@ export function Agenda() {
       {/* A navegação fica montada durante a carga: o foco não sai do botão. */}
       {visao === 'mes' && (
         <div className="agenda-mes-navegacao">
-          <button type="button" className="agenda-mes-botao" aria-label="Mês anterior" onClick={() => setMes(m => somarMeses(m, -1))}>
+          <button type="button" className="agenda-mes-botao" aria-label="Mês anterior" onClick={() => mudarMes(-1)}>
             <ChevronLeft size={18} aria-hidden="true" />
           </button>
           <h3 className="agenda-mes-titulo" aria-live="polite">{rotuloDoMes(mes)}</h3>
-          <button type="button" className="agenda-mes-botao" aria-label="Próximo mês" onClick={() => setMes(m => somarMeses(m, 1))}>
+          <button type="button" className="agenda-mes-botao" aria-label="Próximo mês" onClick={() => mudarMes(1)}>
             <ChevronRight size={18} aria-hidden="true" />
           </button>
         </div>
       )}
+
+      {/* A recarga depois de gravar falhou: a agenda fica na tela, com o aviso
+          de que pode estar desatualizada, como o "carregar mais" que falha. */}
+      {!loading && !erro && compromissos.erroAoRecarregar && (
+        <div className="alert-error justify-between flex-wrap">
+          <span>{compromissos.erroAoRecarregar}</span>
+          {/* aria-disabled em vez de disabled: o botão desabilitado perderia o foco. */}
+          <button type="button" className="btn-repetir" onClick={repetirRecarga} aria-disabled={tentandoRecarga}>
+            <RotateCw size={14} aria-hidden="true" />
+            {tentandoRecarga ? 'Tentando…' : 'Tentar novamente'}
+          </button>
+        </div>
+      )}
+      <p className="sr-only" role="status">{anuncioDaRecarga}</p>
 
       {loading ? (
         <AgendaCarregando />
@@ -109,8 +243,8 @@ export function Agenda() {
             </p>
           )}
           {visao === 'mes'
-            ? <CalendarioDoMes key={mes} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
-            : <ListaDosProximos hoje={hoje} fim={periodo.fim} itens={itens} vencidos={vencidosEmAberto(prazos.prazos, hoje, prazos.temMais, prazos.fronteira)} completo={completo} />}
+            ? <CalendarioDoMes key={mes} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
+            : <ListaDosProximos alvoDoFocoRef={alvoDoFocoRef} hoje={hoje} fim={periodo.fim} itens={itens} vencidos={vencidosEmAberto(prazos.prazos, hoje, prazos.temMais, prazos.fronteira)} completo={completo} />}
         </>
       )}
     </Layout>
@@ -118,6 +252,8 @@ export function Agenda() {
 }
 
 interface CalendarioDoMesProps {
+  // O título do dia escolhido: recebe o foco quando a agenda se atualiza.
+  alvoDoFocoRef: Ref<HTMLHeadingElement>;
   mes: string;
   hoje: string;
   // Só os do mês, já em ordem.
@@ -129,7 +265,7 @@ interface CalendarioDoMesProps {
 
 // A grade do mês, de domingo a sábado, e abaixo os itens do dia escolhido.
 // Começa no hoje, quando o mês é o atual, ou no dia 1.
-function CalendarioDoMes({ mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
+function CalendarioDoMes({ alvoDoFocoRef, mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
   const idDoDia = useId();
   const [escolhido, setEscolhido] = useState(() => (mesDe(hoje) === mes ? hoje : periodoDoMes(mes).inicio));
   const porDia = itensPorDia(itens);
@@ -191,7 +327,7 @@ function CalendarioDoMes({ mes, hoje, itens, completo, truncada, fronteira }: Ca
       </table>
 
       <section id={idDoDia} className="agenda-grupo" aria-labelledby={`${idDoDia}-titulo`}>
-        <h3 id={`${idDoDia}-titulo`} className="agenda-dia-titulo">{rotuloDoDia(escolhido)}</h3>
+        <h3 id={`${idDoDia}-titulo`} ref={alvoDoFocoRef} tabIndex={-1} className="agenda-dia-titulo">{rotuloDoDia(escolhido)}</h3>
         {doDia.length > 0 ? (
           <ul className="agenda-lista">
             {doDia.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} />)}
@@ -213,6 +349,9 @@ function classeDaMarca(item: ItemDaAgenda): string {
 }
 
 interface ListaDosProximosProps {
+  // O título do primeiro grupo: recebe o foco quando a agenda se atualiza. Com
+  // a lista vazia não há grupo, e o foco vai para o título da página.
+  alvoDoFocoRef: Ref<HTMLHeadingElement>;
   hoje: string;
   fim: string;
   itens: ItemDaAgenda[];
@@ -224,14 +363,14 @@ interface ListaDosProximosProps {
 
 // Os vencidos em aberto no topo, quando há; depois os itens de hoje até o fim
 // da lista, por dia, em ordem cronológica.
-function ListaDosProximos({ hoje, fim, itens, vencidos, completo }: ListaDosProximosProps) {
+function ListaDosProximos({ alvoDoFocoRef, hoje, fim, itens, vencidos, completo }: ListaDosProximosProps) {
   const idVencidos = useId();
   return (
     <div className="agenda-grupos">
       {vencidos.itens.length > 0 && (
         <section className="agenda-grupo agenda-grupo-vencidos agenda-grupo-alerta" aria-labelledby={idVencidos}>
           {/* A contagem da página Prazos: "N+" quando a lista veio cortada. */}
-          <h3 id={idVencidos} className="agenda-grupo-titulo">
+          <h3 id={idVencidos} ref={alvoDoFocoRef} tabIndex={-1} className="agenda-grupo-titulo">
             Vencidos em aberto
             <span className="agenda-grupo-contagem" aria-hidden="true">{vencidos.contagem.visivel}</span>
             <span className="sr-only">, {vencidos.contagem.leitor}</span>
@@ -258,9 +397,14 @@ function ListaDosProximos({ hoje, fim, itens, vencidos, completo }: ListaDosProx
           />
         </section>
       ) : (
-        [...itensPorDia(itens)].map(([dia, doDia]) => (
+        [...itensPorDia(itens)].map(([dia, doDia], i) => (
           <section key={dia} className="agenda-grupo" aria-labelledby={`dia-${dia}`}>
-            <h3 id={`dia-${dia}`} className="agenda-dia-titulo">
+            <h3
+              id={`dia-${dia}`}
+              ref={i === 0 && vencidos.itens.length === 0 ? alvoDoFocoRef : undefined}
+              tabIndex={-1}
+              className="agenda-dia-titulo"
+            >
               {dia === hoje ? `Hoje, ${rotuloDoDia(dia)}` : rotuloDoDia(dia)}
             </h3>
             <ul className="agenda-lista">

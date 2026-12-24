@@ -1,5 +1,9 @@
-import type { Compromisso, DadosDoCompromisso, TipoDeCompromisso } from '../types/compromisso';
+import type { Cliente } from '../types/cliente';
+import type { Devedor } from '../types/devedor';
+import type { Compromisso, DadosDoCompromisso, OpcaoDeVinculo, TipoDeCompromisso } from '../types/compromisso';
+import type { Processo, ProcessoStatus, ProcessoTipo } from '../types/processo';
 import type { CampoDoCompromisso, CompromissoFormData } from '../lib/validations/compromisso';
+import { formatarDataIso, formatCpfCnpj, hojeEmSaoPaulo, horaEmSaoPaulo } from './formatters';
 import type { RespostaDeErro } from './prazo';
 
 // Espelha TIPOS_DE_COMPROMISSO de backend/src/schemas/compromissoSchema.ts.
@@ -170,4 +174,103 @@ export function textoDoLembrete(dias: number | null): string {
   if (dias === null) return 'Sem lembrete';
   if (dias === 0) return 'No dia';
   return `${dias} ${dias === 1 ? 'dia' : 'dias'} antes`;
+}
+
+const porRotulo = (a: OpcaoDeVinculo, b: OpcaoDeVinculo) => a.rotulo.localeCompare(b.rotulo, 'pt-BR') || a.id - b.id;
+
+type Rotulado<T> = { item: T; rotulo: string };
+
+// Só os rótulos repetidos ganham um complemento, um nível por vez: o primeiro
+// complemento que existe para o item é acrescentado, e os que ficaram únicos
+// param ali. Cada complemento traz o próprio separador.
+function semRepetidos<T>(rotulados: Rotulado<T>[], complementos: ((item: T) => string | null)[]): Rotulado<T>[] {
+  return complementos.reduce((atuais, complemento) => {
+    const vezes = new Map<string, number>();
+    for (const { rotulo } of atuais) vezes.set(rotulo, (vezes.get(rotulo) ?? 0) + 1);
+    return atuais.map(o => {
+      if ((vezes.get(o.rotulo) ?? 0) < 2) return o;
+      const extra = complemento(o.item);
+      return extra ? { ...o, rotulo: `${o.rotulo}${extra}` } : o;
+    });
+  }, rotulados);
+}
+
+// O instante do cadastro, ou nulo se o valor não for um instante válido.
+function instanteDoCadastro(criadoEm: string): Date | null {
+  const instante = new Date(criadoEm);
+  return Number.isNaN(instante.getTime()) ? null : instante;
+}
+
+// Data e hora do cadastro, no dia e na hora de São Paulo: o desempate de quem
+// fica igual. A hora só entra se a data também se repete.
+const DESEMPATE_DO_CADASTRO = [
+  (item: { criado_em: string }) => {
+    const instante = instanteDoCadastro(item.criado_em);
+    return instante ? ` · cadastrado em ${formatarDataIso(hojeEmSaoPaulo(instante))}` : null;
+  },
+  (item: { criado_em: string }) => {
+    const instante = instanteDoCadastro(item.criado_em);
+    return instante ? ` às ${horaEmSaoPaulo(instante)}` : null;
+  },
+];
+
+// O documento do cliente, como a tela de Clientes o mostra.
+function documentoDoCliente(cliente: { cpf_cnpj: string }): string | null {
+  const digitos = (cliente.cpf_cnpj ?? '').replace(/\D/g, '');
+  if (digitos.length === 11) return ` · CPF ${formatCpfCnpj(digitos)}`;
+  if (digitos.length === 14) return ` · CNPJ ${formatCpfCnpj(digitos)}`;
+  return cliente.cpf_cnpj?.trim() ? ` · documento ${cliente.cpf_cnpj.trim()}` : null;
+}
+
+type ClienteDaOpcao = Pick<Cliente, 'id' | 'nome' | 'cpf_cnpj' | 'criado_em'>;
+
+// Clientes da usuária para o vínculo, pelo nome, em ordem alfabética. Nomes
+// iguais ganham o CPF ou CNPJ (único no banco) e, sem ele, a data do cadastro.
+export function opcoesDeClientes(clientes: ClienteDaOpcao[]): OpcaoDeVinculo[] {
+  return semRepetidos(clientes.map(c => ({ item: c, rotulo: c.nome })), [documentoDoCliente, ...DESEMPATE_DO_CADASTRO])
+    .map(o => ({ id: o.item.id, rotulo: o.rotulo }))
+    .sort(porRotulo);
+}
+const ROTULO_DO_TIPO_DE_PROCESSO: Record<ProcessoTipo, string> = { judicial: 'Judicial', extrajudicial: 'Extrajudicial' };
+const ROTULO_DO_STATUS: Record<ProcessoStatus, string> = { ativo: 'Ativo', arquivado: 'Arquivado', encerrado: 'Encerrado' };
+const PARTES_NO_ROTULO = 2;
+const MAXIMO_DA_OBSERVACAO = 40;
+
+type ProcessoDaOpcao = Pick<Processo, 'id' | 'numero_processo' | 'nome_partes' | 'tipo' | 'status' | 'criado_em' | 'clientes'>
+  & { devedores?: Pick<Devedor, 'nome'>[] };
+
+const encurtar = (texto: string, maximo: number) => (texto.length > maximo ? `${texto.slice(0, maximo - 1).trimEnd()}…` : texto);
+
+// O que identifica o processo dentro do cliente: o número; sem ele, o tipo e a
+// parte contrária ou, sem parte visível, a observação sobre as partes.
+function identificacaoDoProcesso(p: ProcessoDaOpcao): string {
+  const numero = p.numero_processo?.trim();
+  if (numero) return numero;
+  const tipo = ROTULO_DO_TIPO_DE_PROCESSO[p.tipo] ?? 'Processo';
+  // Em ordem alfabética antes de cortar: o embed do backend não tem ordem, e o
+  // rótulo fica o mesmo de uma carga para outra.
+  const partes = (p.devedores ?? []).map(d => d.nome.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  if (partes.length) {
+    const resto = partes.length - PARTES_NO_ROTULO;
+    return `${tipo}, contra ${partes.slice(0, PARTES_NO_ROTULO).join(', ')}${resto > 0 ? ` e mais ${resto}` : ''}`;
+  }
+  const observacao = p.nome_partes?.trim();
+  if (observacao) return `${tipo}, ${encurtar(observacao, MAXIMO_DA_OBSERVACAO)}`;
+  return `${tipo}, sem número`;
+}
+
+// Processos da usuária para o vínculo: o nome do cliente, o que identifica o
+// processo e a situação, que fica à vista para não vincular a um encerrado às
+// cegas. Rótulos que ainda coincidem (mesmo cliente, sem número nem parte)
+// ganham a data do cadastro e, se ela também coincide, a hora. Em ordem
+// alfabética do rótulo. Processo com o cliente fora do alcance do RLS ainda
+// aparece, com o que se sabe dele.
+export function opcoesDeProcessos(processos: ProcessoDaOpcao[]): OpcaoDeVinculo[] {
+  const base = processos.map(p => ({
+    item: p,
+    rotulo: `${p.clientes?.nome ?? 'Cliente não visível'} · ${identificacaoDoProcesso(p)} · ${ROTULO_DO_STATUS[p.status] ?? p.status}`,
+  }));
+  return semRepetidos(base, DESEMPATE_DO_CADASTRO)
+    .map(o => ({ id: o.item.id, rotulo: o.rotulo }))
+    .sort(porRotulo);
 }
