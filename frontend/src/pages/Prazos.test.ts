@@ -4,8 +4,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { PaginaDePrazos, PrazoDaAgenda } from '../types/intimacao';
 
-const { listar, atualizarStatus } = vi.hoisted(() => ({ listar: vi.fn(), atualizarStatus: vi.fn() }));
-vi.mock('../services/prazos', () => ({ prazosService: { listar, atualizarStatus } }));
+const { listar, atualizarStatus, editar, remover } = vi.hoisted(() => ({
+  listar: vi.fn(), atualizarStatus: vi.fn(), editar: vi.fn(), remover: vi.fn(),
+}));
+vi.mock('../services/prazos', () => ({ prazosService: { listar, atualizarStatus, editar, remover } }));
 // A moldura (menu, barra do topo) não entra aqui; o teste é da agenda.
 vi.mock('../components/layout/Layout', () => ({ Layout: ({ children }: { children: ReactNode }) => children }));
 vi.mock('../utils/formatters', async (original) => ({
@@ -64,6 +66,8 @@ describe('página Prazos, filtro Abertos', () => {
   beforeEach(() => {
     listar.mockReset();
     atualizarStatus.mockReset();
+    editar.mockReset();
+    remover.mockReset();
   });
   afterEach(() => {
     const montado = root;
@@ -123,6 +127,45 @@ describe('página Prazos, filtro Abertos', () => {
     expect(document.activeElement).not.toBe(status);
     // Nenhum novo pedido da lista: a tela se atualiza com a resposta do PATCH.
     expect(listar).toHaveBeenCalledTimes(1);
+  });
+
+  it('excluir: o prazo sai do grupo, o foco vai ao título e a mensagem sai no status', async () => {
+    listar.mockResolvedValue(pagina([prazo('a', '2026-12-20'), prazo('b', '2026-12-23')]));
+    remover.mockResolvedValue(undefined);
+    await montar();
+
+    const item = grupo('hoje').querySelector('li.agenda-item')!;
+    await clicar(item, 'Excluir');
+    await clicar(item, 'Sim, excluir');
+
+    expect(remover).toHaveBeenCalledWith('b');
+    expect(contagem('hoje')).toBe('0');
+    expect(container.querySelector('p[role="status"]')!.textContent).toBe('Prazo de 23/12/2026 excluído.');
+    expect(document.activeElement).toBe(grupo('hoje').querySelector('h3'));
+    expect(listar).toHaveBeenCalledTimes(1);
+  });
+
+  it('editar para um vencimento de outro grupo: o prazo muda de grupo, o foco vai ao título dele e a mensagem sai', async () => {
+    const b = prazo('b', '2026-12-23');
+    listar.mockResolvedValue(pagina([prazo('a', '2026-12-20'), b]));
+    // Como o backend: a linha de prazo, sem a intimação.
+    editar.mockResolvedValue({
+      id: 'b', descricao: 'Prazo b', dias: 30, tipo_contagem: 'uteis', data_inicio: '2026-12-01',
+      data_fim: '2027-02-01', status: 'aberto', responsavel: null, calendario_confirmado: true,
+    });
+    await montar();
+
+    const item = grupo('hoje').querySelector('li.agenda-item')!;
+    await clicar(item, 'Editar');
+    await act(async () => { item.querySelector('form')!.requestSubmit(); });
+
+    expect(editar).toHaveBeenCalledWith('b', { dias: 5, tipoContagem: 'uteis', descricao: 'Prazo b', responsavel: null });
+    expect(contagem('hoje')).toBe('0');
+    expect(contagem('depois')).toBe('1');
+    // O contexto da intimação fica o que já estava: o PATCH devolve só o prazo.
+    expect(grupo('depois').querySelector('.intimacao-numero')!.textContent).toBe('000b-00.2026.8.13.0024');
+    expect(container.querySelector('p[role="status"]')!.textContent).toBe('Prazo atualizado: vence em 01/02/2027.');
+    expect(document.activeElement).toBe(grupo('depois').querySelector('h3'));
   });
 
   it('"Ver intimação" leva à caixa com o id da intimação na URL', async () => {

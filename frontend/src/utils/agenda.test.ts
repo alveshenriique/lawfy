@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { PrazoDaAgenda, StatusPrazo } from '../types/intimacao';
 import {
-  VAZIO_INCOMPLETO, agruparPorUrgencia, contagemDoGrupo, erroAoMarcarPrazo, juntarPagina, somarDias, urgenciaDoPrazo,
+  VAZIO_INCOMPLETO, agruparPorUrgencia, contagemDoGrupo, erroAoMarcarPrazo, fronteiraDaPagina, juntarPagina, ordemDaAgenda,
+  somarDias, urgenciaDoPrazo,
 } from './agenda';
 import { hojeEmSaoPaulo } from './formatters';
 
@@ -185,6 +186,14 @@ describe('agruparPorUrgencia com a lista truncada (temMais)', () => {
     expect(grupos[2].vazio).toBe(VAZIO_INCOMPLETO);
   });
 
+  it('a fronteira da API vale mais que a da lista: editar um prazo para longe não completa grupo', () => {
+    // A API cortou em 26/12 (semana); a tela editou o último para março (depois).
+    const naTela = [prazo('a', '2026-12-01'), prazo('b', '2027-03-01')];
+    expect(agruparPorUrgencia(naTela, hoje, true).map(g => g.completo)).toEqual([true, true, true, false]);
+    expect(agruparPorUrgencia(naTela, hoje, true, '2026-12-26').map(g => g.completo)).toEqual([true, true, false, false]);
+    expect(agruparPorUrgencia(naTela, hoje, true, '2026-12-26')[2].vazio).toBe(VAZIO_INCOMPLETO);
+  });
+
   it('contagem no singular', () => {
     const [vencidos] = agruparPorUrgencia([prazo('a', '2026-12-01')], hoje);
     expect(contagemDoGrupo(vencidos)).toEqual({ visivel: '1', leitor: '1 prazo' });
@@ -221,5 +230,18 @@ describe('erroAoMarcarPrazo', () => {
   it('nunca mostra o corpo cru do servidor', () => {
     expect(erroAoMarcarPrazo({ status: 400, corpo: { erro: 'new row violates row-level security policy' } }))
       .not.toContain('row-level');
+  });
+});
+
+describe('fronteiraDaPagina e ordemDaAgenda', () => {
+  it('maior vencimento, somando ao atual; null sem nada', () => {
+    expect(fronteiraDaPagina([])).toBeNull();
+    expect(fronteiraDaPagina([prazo('a', '2026-12-01'), prazo('b', '2027-01-02')])).toBe('2027-01-02');
+    expect(fronteiraDaPagina([prazo('a', '2026-12-01')], '2026-12-31')).toBe('2026-12-31');
+  });
+
+  it('ordena por vencimento e, no empate, por id', () => {
+    const lista = [prazo('c', '2027-01-02'), prazo('b', '2026-12-01'), prazo('a', '2027-01-02')];
+    expect([...lista].sort(ordemDaAgenda).map(p => p.id)).toEqual(['b', 'a', 'c']);
   });
 });

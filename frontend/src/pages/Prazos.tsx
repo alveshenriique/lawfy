@@ -68,13 +68,14 @@ export function Prazos() {
 
 function AgendaDoFiltro({ filtro }: { filtro: StatusPrazo }) {
   const {
-    prazos, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, refresh, carregarMais, atualizarPrazo,
+    prazos, loading, carregandoMais, temMais, fronteira, error, erroAoCarregarMais, ultimaCarga, refresh, carregarMais,
+    atualizarPrazo, removerPrazo,
   } = usePrazos(filtro);
   const hoje = hojeEmSaoPaulo();
   const filtroAtual = FILTROS.find(f => f.valor === filtro)!;
-  // Último prazo marcado: o aviso sai no status, e o foco vai para o título do
-  // grupo de onde o prazo saiu. `vez` refaz o foco a cada marcação.
-  const [marcado, setMarcado] = useState<{ texto: string; urgencia: Urgencia; vez: number } | null>(null);
+  // Último prazo marcado, editado ou excluído: o aviso sai no status, e o foco
+  // vai para o título do grupo `urgencia`, quando há. `vez` refaz o foco a cada mudança.
+  const [marcado, setMarcado] = useState<{ texto: string; urgencia: Urgencia | null; vez: number } | null>(null);
 
   function aoMarcar(atualizado: PrazoDaIntimacao, conclusao: Conclusao) {
     atualizarPrazo(atualizado);
@@ -82,6 +83,29 @@ function AgendaDoFiltro({ filtro }: { filtro: StatusPrazo }) {
       texto: `Prazo de ${formatarDataIso(atualizado.data_fim)} marcado como ${conclusao}. Ele está agora em ${conclusao === 'cumprido' ? 'Cumpridos' : 'Perdidos'}.`,
       urgencia: urgenciaDoPrazo(atualizado.data_fim, hoje),
       vez: (anterior?.vez ?? 0) + 1,
+    }));
+  }
+
+  // Editado: se o novo vencimento muda o grupo, o item remonta no outro e
+  // perde o foco, que vai para o título desse grupo; senão, o foco fica no item.
+  function aoEditar(anterior: PrazoDaAgenda, atualizado: PrazoDaIntimacao) {
+    atualizarPrazo(atualizado);
+    const urgencia = urgenciaDoPrazo(atualizado.data_fim, hoje);
+    const mudouDeGrupo = filtro === 'aberto' && urgencia !== urgenciaDoPrazo(anterior.data_fim, hoje);
+    setMarcado(atual => ({
+      texto: `Prazo atualizado: vence em ${formatarDataIso(atualizado.data_fim)}.`,
+      urgencia: mudouDeGrupo ? urgencia : null,
+      vez: (atual?.vez ?? 0) + 1,
+    }));
+  }
+
+  // Excluído: como ao marcar, o foco vai para o título do grupo de onde o prazo saiu.
+  function aoRemover(removido: PrazoDaAgenda) {
+    removerPrazo(removido.id);
+    setMarcado(atual => ({
+      texto: `Prazo de ${formatarDataIso(removido.data_fim)} excluído.`,
+      urgencia: filtro === 'aberto' ? urgenciaDoPrazo(removido.data_fim, hoje) : null,
+      vez: (atual?.vez ?? 0) + 1,
     }));
   }
 
@@ -101,17 +125,15 @@ function AgendaDoFiltro({ filtro }: { filtro: StatusPrazo }) {
       hoje={hoje}
       focarAoMontar={prazo.id === ultimaCarga?.primeiroNovo}
       onAtualizado={aoMarcar}
+      onEditado={aoEditar}
+      onRemovido={aoRemover}
     />
   );
 
   return (
     <>
-      {filtro === 'aberto' && (
-        <>
-          {/* Sempre montado e visível ao leitor de tela, para anunciar quando o texto muda. */}
-          <p className={marcado ? 'agenda-aviso-marcado' : undefined} role="status">{marcado?.texto}</p>
-        </>
-      )}
+      {/* Sempre montado e visível ao leitor de tela, para anunciar quando o texto muda. */}
+      <p className={marcado ? 'agenda-aviso-marcado' : undefined} role="status">{marcado?.texto}</p>
 
       {loading ? (
         <ListaCarregando />
@@ -141,7 +163,7 @@ function AgendaDoFiltro({ filtro }: { filtro: StatusPrazo }) {
                 </p>
               )}
               <div className="agenda-grupos">
-                {agruparPorUrgencia(prazos, hoje, temMais).map(grupo => (
+                {agruparPorUrgencia(prazos, hoje, temMais, fronteira).map(grupo => (
                   <GrupoDaAgenda
                     key={grupo.urgencia}
                     grupo={grupo}

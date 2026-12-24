@@ -2,7 +2,8 @@ import { AxiosError, AxiosHeaders, type AxiosResponse } from 'axios';
 import { describe, expect, it } from 'vitest';
 import type { PrazoDaIntimacao, StatusPrazo, TipoContagem } from '../types/intimacao';
 import {
-  DIAS_MAXIMOS, erroAoAbrirPrazo, paraNovoPrazo, respostaDoErro, resumoDoPrazo, situacaoDoPrazo,
+  DIAS_MAXIMOS, erroAoAbrirPrazo, erroAoEditarPrazo, erroAoRemoverPrazo, paraEdicaoDePrazo, paraNovoPrazo, respostaDoErro,
+  resumoDoPrazo, situacaoDoPrazo, valoresDoPrazo,
 } from './prazo';
 
 function prazo(extra: Partial<PrazoDaIntimacao> = {}): PrazoDaIntimacao {
@@ -209,5 +210,74 @@ describe('respostaDoErro', () => {
     expect(erroAoAbrirPrazo(respostaDoErro(new Error('bug'))).mensagem).toContain('pode ter sido aberto');
     const erro503 = new AxiosError('x', 'ERR_BAD_RESPONSE', undefined, undefined, respostaHttp(503, { erro: 'Calendário de 2032 não cadastrado' }));
     expect(erroAoAbrirPrazo(respostaDoErro(erro503)).mensagem).toContain('O prazo não foi aberto');
+  });
+});
+
+describe('paraEdicaoDePrazo e valoresDoPrazo', () => {
+  it('manda todos os campos, com texto vazio como null para apagar', () => {
+    expect(paraEdicaoDePrazo({ dias: 10, tipoContagem: 'corridos', descricao: '', responsavel: 'Fulana' }))
+      .toEqual({ dias: 10, tipoContagem: 'corridos', descricao: null, responsavel: 'Fulana' });
+  });
+
+  it('o prazo vira os valores do form, com null como texto vazio', () => {
+    const prazo: PrazoDaIntimacao = {
+      id: 'p1', descricao: null, dias: 15, tipo_contagem: 'uteis', data_inicio: '2026-12-02', data_fim: '2026-12-22',
+      status: 'aberto', responsavel: 'Fulana', calendario_confirmado: false,
+    };
+    expect(valoresDoPrazo(prazo)).toEqual({ dias: '15', tipoContagem: 'uteis', descricao: '', responsavel: 'Fulana' });
+  });
+});
+
+describe('erroAoEditarPrazo', () => {
+  const REPETIR = 'Não foi possível confirmar a edição agora. Tente de novo.';
+
+  it.each([null, { status: 0, corpo: null }, { status: 502, corpo: '<html/>' }, { status: 504, corpo: null }])(
+    'sem resposta ou falha da borda (%j): repetir é seguro, a edição é idempotente',
+    (resposta) => {
+      expect(erroAoEditarPrazo(resposta)).toEqual({ mensagem: REPETIR, campos: {} });
+    },
+  );
+
+  it('400 de validação aponta os campos conhecidos, com texto daqui', () => {
+    const { mensagem, campos } = erroAoEditarPrazo({
+      status: 400, corpo: { error: 'x', details: [{ campo: 'dias', mensagem: 'cru' }, { campo: 'body', mensagem: 'cru' }] },
+    });
+    expect(mensagem).toBe('O prazo não foi alterado. Confira os campos destacados.');
+    expect(campos).toEqual({ dias: `O prazo deve ser um número inteiro de 1 a ${DIAS_MAXIMOS} dias.` });
+  });
+
+  it('400 sem campo conhecido: mensagem geral, sem o corpo cru', () => {
+    const { mensagem, campos } = erroAoEditarPrazo({ status: 400, corpo: { erro: 'detalhe interno do banco' } });
+    expect(mensagem).toBe('O prazo não foi alterado: o servidor recusou os dados. Confira e tente de novo.');
+    expect(mensagem).not.toContain('detalhe interno');
+    expect(campos).toEqual({});
+  });
+
+  it.each([
+    [401, 'Sua sessão expirou. Entre de novo para editar o prazo.'],
+    [404, 'Este prazo não foi encontrado. Ele pode ter sido excluído; recarregue a página.'],
+    [500, 'O novo vencimento não pôde ser calculado com segurança agora. O prazo não foi alterado; tente de novo em instantes.'],
+    [418, 'Não foi possível editar o prazo. Tente de novo.'],
+  ])('status %i', (status, esperado) => {
+    expect(erroAoEditarPrazo({ status, corpo: { erro: 'cru' } }).mensagem).toBe(esperado);
+  });
+
+  it('503 diz o ano do calendário que falta; sem o texto do calendário, cai na genérica', () => {
+    expect(erroAoEditarPrazo({ status: 503, corpo: { erro: 'Calendário de 2032 não cadastrado; o prazo não foi calculado' } }).mensagem)
+      .toBe('O calendário de feriados de 2032 ainda não foi cadastrado, então o novo vencimento não pode ser calculado. O prazo não foi alterado.');
+    expect(erroAoEditarPrazo({ status: 503, corpo: '<html/>' }).mensagem).toBe('Não foi possível editar o prazo. Tente de novo.');
+  });
+});
+
+describe('erroAoRemoverPrazo', () => {
+  it.each([
+    [null, 'Não foi possível confirmar a exclusão agora. Tente de novo.'],
+    [{ status: 0, corpo: null }, 'Não foi possível confirmar a exclusão agora. Tente de novo.'],
+    [{ status: 500, corpo: { erro: 'cru' } }, 'Não foi possível confirmar a exclusão agora. Tente de novo.'],
+    [{ status: 401, corpo: null }, 'Sua sessão expirou. Entre de novo para excluir o prazo.'],
+    [{ status: 404, corpo: null }, 'Este prazo não foi encontrado. Ele pode já ter sido excluído; recarregue a página.'],
+    [{ status: 400, corpo: { erro: 'cru' } }, 'Não foi possível excluir o prazo. Tente de novo.'],
+  ])('%j', (resposta, esperado) => {
+    expect(erroAoRemoverPrazo(resposta)).toBe(esperado);
   });
 });

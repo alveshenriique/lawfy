@@ -75,6 +75,26 @@ describe('usePrazos', () => {
     expect(listar).toHaveBeenCalledTimes(1);
   });
 
+  it('editar troca o prazo e volta a lista à ordem da API; a fronteira continua a do que a API entregou', async () => {
+    await montar('aberto');
+    expect(hook.fronteira).toBe('2027-01-30');
+    // p3 passa a vencer depois de todos e depois da fronteira.
+    act(() => hook.atualizarPrazo({ ...prazo(3), dias: 40, data_fim: '2027-03-01' }));
+    expect(hook.prazos.map(p => p.id).slice(-2)).toEqual(['p30', 'p3']);
+    expect(hook.prazos.find(p => p.id === 'p3')).toMatchObject({ dias: 40, data_fim: '2027-03-01' });
+    expect(hook.fronteira).toBe('2027-01-30');
+    expect(listar).toHaveBeenCalledTimes(1);
+  });
+
+  it('excluir tira o prazo da lista sem pedir nada ao servidor', async () => {
+    await montar('aberto');
+    act(() => hook.removerPrazo('p30'));
+    expect(hook.prazos).toHaveLength(29);
+    expect(hook.prazos.some(p => p.id === 'p30')).toBe(false);
+    expect(hook.fronteira).toBe('2027-01-30');
+    expect(listar).toHaveBeenCalledTimes(1);
+  });
+
   it('concluídos paginam de 20 em 20, sem repetir', async () => {
     noServidor = Array.from({ length: 25 }, (_, i) => prazo(i + 1, 'cumprido'));
     await montar('cumprido');

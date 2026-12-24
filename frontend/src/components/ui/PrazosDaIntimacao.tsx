@@ -1,17 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
 import { intimacoesService } from '../../services/intimacoes';
 import type { Intimacao, PrazoDaIntimacao } from '../../types/intimacao';
-import { prazoSchema, type PrazoFormData, type PrazoValidado } from '../../lib/validations/prazo';
+import type { PrazoValidado } from '../../lib/validations/prazo';
+import { formatarDataIso } from '../../utils/formatters';
 import {
   erroAoAbrirPrazo, paraNovoPrazo, respostaDoErro, resumoDoPrazo, situacaoDoPrazo,
-  type CampoDoPrazo, type ErroAoAbrirPrazo,
+  type ErroAoAbrirPrazo,
 } from '../../utils/prazo';
+import { AcoesDoPrazo } from './AcoesDoPrazo';
 import { Button } from './Button';
-import { Input } from './Input';
-import { Textarea } from './TextArea';
+import { FormDePrazo } from './FormDePrazo';
 import { SeloDoCalendario } from './SeloDoCalendario';
 
 interface PrazosDaIntimacaoProps {
@@ -19,12 +18,19 @@ interface PrazosDaIntimacaoProps {
   // 'YYYY-MM-DD' de São Paulo, para marcar o prazo aberto já vencido.
   hoje: string;
   onPrazoCriado: (prazo: PrazoDaIntimacao) => void;
+  onPrazoEditado: (prazo: PrazoDaIntimacao) => void;
+  onPrazoRemovido: (prazo: PrazoDaIntimacao) => void;
 }
 
 // Prazos de uma intimação, no detalhe dela: os que já existem e o form de abrir
 // outro. Uma intimação pode ter vários prazos, então o botão fica sempre ali.
-export function PrazosDaIntimacao({ intimacao, hoje, onPrazoCriado }: PrazosDaIntimacaoProps) {
+export function PrazosDaIntimacao({
+  intimacao, hoje, onPrazoCriado, onPrazoEditado, onPrazoRemovido,
+}: PrazosDaIntimacaoProps) {
   const idTitulo = useId();
+  const tituloRef = useRef<HTMLHeadingElement>(null);
+  // Aviso da última edição ou exclusão, para o leitor de tela.
+  const [aviso, setAviso] = useState('');
   const [formAberto, setFormAberto] = useState(false);
   // Foco de volta no "Abrir prazo" quando o form fecha sem criar.
   const [focarBotao, setFocarBotao] = useState(false);
@@ -72,7 +78,8 @@ export function PrazosDaIntimacao({ intimacao, hoje, onPrazoCriado }: PrazosDaIn
 
   return (
     <section className="prazos-secao" aria-labelledby={idTitulo}>
-      <h3 id={idTitulo} className="cliente-detalhe-label">Prazos</h3>
+      <h3 id={idTitulo} ref={tituloRef} tabIndex={-1} className="cliente-detalhe-label outline-none">Prazos</h3>
+      <p className="sr-only" role="status">{aviso}</p>
 
       {prazos.length > 0 ? (
         <ul className="prazos-lista">
@@ -100,6 +107,19 @@ export function PrazosDaIntimacao({ intimacao, hoje, onPrazoCriado }: PrazosDaIn
                     <span className="text-lawfy-text-soft">Responsável: </span>{prazo.responsavel}
                   </span>
                 )}
+                <AcoesDoPrazo
+                  prazo={prazo}
+                  onEditado={atualizado => {
+                    onPrazoEditado(atualizado);
+                    setAviso(`Prazo atualizado: vence em ${formatarDataIso(atualizado.data_fim)}.`);
+                  }}
+                  onRemovido={removido => {
+                    onPrazoRemovido(removido);
+                    setAviso(`Prazo de ${formatarDataIso(removido.data_fim)} excluído.`);
+                    // O item some com o foco dentro: o foco vai para o título da seção.
+                    tituloRef.current?.focus();
+                  }}
+                />
               </li>
             );
           })}
@@ -110,6 +130,7 @@ export function PrazosDaIntimacao({ intimacao, hoje, onPrazoCriado }: PrazosDaIn
 
       {formAberto ? (
         <FormDePrazo
+          titulo="Abrir prazo"
           enviando={enviando}
           erro={erro}
           onEnviar={criar}
@@ -138,110 +159,5 @@ export function PrazosDaIntimacao({ intimacao, hoje, onPrazoCriado }: PrazosDaIn
         </div>
       )}
     </section>
-  );
-}
-
-interface FormDePrazoProps {
-  enviando: boolean;
-  // Erro geral do último envio, mostrado acima dos botões.
-  erro: string | null;
-  onEnviar: (dados: PrazoValidado) => Promise<ErroAoAbrirPrazo['campos']>;
-  // A validação do form falhou: o alerta do servidor de antes já não vale.
-  onFormInvalido: () => void;
-  onCancelar: () => void;
-}
-
-function FormDePrazo({ enviando, erro, onEnviar, onFormInvalido, onCancelar }: FormDePrazoProps) {
-  const id = useId();
-  const {
-    register,
-    handleSubmit,
-    setError,
-    formState: { errors },
-  } = useForm<PrazoFormData, unknown, PrazoValidado>({
-    resolver: zodResolver(prazoSchema),
-    defaultValues: { dias: '', tipoContagem: 'uteis', descricao: '', responsavel: '' },
-  });
-  async function enviar(dados: PrazoValidado) {
-    const campos = await onEnviar(dados);
-    for (const [campo, msg] of Object.entries(campos)) {
-      setError(campo as CampoDoPrazo, { message: msg });
-    }
-  }
-
-  const idContagem = `${id}-contagem`;
-
-  return (
-    <form className="prazo-form" onSubmit={handleSubmit(enviar, onFormInvalido)} noValidate aria-label="Abrir prazo">
-      <div className="prazo-form-campos">
-        <Input
-          id={`${id}-dias`}
-          label="Dias do prazo"
-          inputMode="numeric"
-          autoComplete="off"
-          autoFocus
-          {...register('dias')}
-          error={errors.dias?.message}
-        />
-        <div className="flex flex-col gap-2 w-full text-left">
-          <label className="input-label" htmlFor={idContagem}>Contagem</label>
-          <select
-            id={idContagem}
-            className={`input-base ${errors.tipoContagem ? 'input-error' : ''}`}
-            aria-invalid={errors.tipoContagem ? true : undefined}
-            aria-describedby={errors.tipoContagem ? `${idContagem}-erro` : undefined}
-            {...register('tipoContagem')}
-          >
-            <option value="uteis">Dias úteis</option>
-            <option value="corridos">Dias corridos</option>
-          </select>
-          {errors.tipoContagem && (
-            <span id={`${idContagem}-erro`} className="input-error-msg">{errors.tipoContagem.message}</span>
-          )}
-        </div>
-      </div>
-
-      <Textarea
-        id={`${id}-descricao`}
-        label="Descrição (opcional)"
-        rows={2}
-        {...register('descricao')}
-        error={errors.descricao?.message}
-      />
-      <Input
-        id={`${id}-responsavel`}
-        label="Responsável (opcional)"
-        autoComplete="off"
-        {...register('responsavel')}
-        error={errors.responsavel?.message}
-      />
-
-      {erro && <div className="alert-error mb-0" role="alert">{erro}</div>}
-
-      <div className="prazo-form-acoes">
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth={false}
-          aria-disabled={enviando}
-          onClick={onCancelar}
-        >
-          Cancelar
-        </Button>
-        {/* aria-disabled em vez de disabled: o botão desabilitado perderia o foco.
-            O clique repetido para na trava do enviar. */}
-        <Button type="submit" fullWidth={false} aria-disabled={enviando}>
-          <span className="inline-flex items-center gap-2">
-            {enviando && (
-              <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-lawfy-on-primary/30 border-t-lawfy-on-primary"
-                aria-hidden="true"
-              />
-            )}
-            {enviando ? 'Salvando prazo…' : 'Salvar prazo'}
-          </span>
-        </Button>
-      </div>
-    </form>
   );
 }

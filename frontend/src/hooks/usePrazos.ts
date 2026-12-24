@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { prazosService } from '../services/prazos';
 import type { PrazoDaAgenda, PrazoDaIntimacao, StatusPrazo } from '../types/intimacao';
-import { juntarPagina } from '../utils/agenda';
+import { fronteiraDaPagina, juntarPagina, ordemDaAgenda } from '../utils/agenda';
 
 // Os abertos vêm de uma vez, no limite da rota (POR_PAGINA_MAXIMO do backend):
 // a agenda agrupa e conta tudo, e marcar um prazo não desloca página nenhuma.
@@ -16,6 +16,8 @@ export function usePrazos(filtro: StatusPrazo) {
   const [prazos, setPrazos] = useState<PrazoDaAgenda[]>([]);
   const [pagina, setPagina] = useState(0);
   const [temMais, setTemMais] = useState(false);
+  // Maior vencimento que a API entregou: editar ou excluir na tela não a muda.
+  const [fronteira, setFronteira] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [carregandoMais, setCarregandoMais] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -37,6 +39,7 @@ export function usePrazos(filtro: StatusPrazo) {
       const resposta = await prazosService.listar(1, porPagina, filtro);
       if (carga !== cargaAtual.current) return;
       setPrazos(resposta.dados);
+      setFronteira(fronteiraDaPagina(resposta.dados));
       setPagina(1);
       setTemMais(resposta.temMais);
     } catch (err) {
@@ -55,6 +58,7 @@ export function usePrazos(filtro: StatusPrazo) {
       const resposta = await prazosService.listar(pagina + 1, porPagina, filtro);
       // Sem repetir: um prazo concluído em outra aba empurra os outros uma posição.
       setPrazos(atuais => juntarPagina(atuais, resposta.dados));
+      setFronteira(atual => fronteiraDaPagina(resposta.dados, atual));
       // Só para o anúncio e o foco da tela; a lista já está protegida acima.
       const vistos = new Set(prazos.map(p => p.id));
       const novos = resposta.dados.filter(p => !vistos.has(p.id));
@@ -72,8 +76,13 @@ export function usePrazos(filtro: StatusPrazo) {
   }
 
   // O PATCH devolve só o prazo; o contexto da intimação fica o que já estava.
+  // A edição pode mudar o vencimento: a lista volta à ordem da API.
   const atualizarPrazo = useCallback((atualizado: PrazoDaIntimacao) => {
-    setPrazos(atuais => atuais.map(p => (p.id === atualizado.id ? { ...p, ...atualizado } : p)));
+    setPrazos(atuais => atuais.map(p => (p.id === atualizado.id ? { ...p, ...atualizado } : p)).sort(ordemDaAgenda));
+  }, []);
+
+  const removerPrazo = useCallback((id: string) => {
+    setPrazos(atuais => atuais.filter(p => p.id !== id));
   }, []);
 
   useEffect(() => {
@@ -85,11 +94,13 @@ export function usePrazos(filtro: StatusPrazo) {
     loading,
     carregandoMais,
     temMais,
+    fronteira,
     error,
     erroAoCarregarMais,
     ultimaCarga,
     refresh: carregarPrimeiraPagina,
     carregarMais,
     atualizarPrazo,
+    removerPrazo,
   };
 }

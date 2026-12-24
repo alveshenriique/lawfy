@@ -43,6 +43,7 @@ describe('rotas de intimações e prazos', () => {
   const ids = {
     oabA: '', oabB: '', oabUfInvalida: '', cliente: 0, intimacao0: '', intimacao1: '', intimacaoB: '',
     intimacaoSemData: '', intimacaoFimDaSemente: '', intimacaoUfInvalida: '', prazoA: '', prazoB: '',
+    intimacaoEdicao: '', intimacaoRemocao: '',
   };
   // Intimações do calendário por tribunal (migration 008), por chave 'sigla|data'.
   const porTribunal = new Map<string, string>();
@@ -51,6 +52,7 @@ describe('rotas de intimações e prazos', () => {
     get: (url: string) => request(app).get(url).set('Authorization', `Bearer ${s.token}`),
     post: (url: string, corpo: object) => request(app).post(url).set('Authorization', `Bearer ${s.token}`).send(corpo),
     patch: (url: string, corpo: object) => request(app).patch(url).set('Authorization', `Bearer ${s.token}`).send(corpo),
+    delete: (url: string) => request(app).delete(url).set('Authorization', `Bearer ${s.token}`),
   });
 
   const prazosReais = async (intimacaoId: string) => {
@@ -136,6 +138,10 @@ describe('rotas de intimações e prazos', () => {
     for (const [sigla, data] of pares) {
       porTribunal.set(`${sigla}|${data}`, await gravarIntimacao(ids.oabA, `tribunal ${sigla} ${data}`, data, sigla));
     }
+    // Editar e remover prazo, cada um na sua intimação. TRF6 em 01/06/2026:
+    // Corpus Christi (04/06) e 05/06 fecham o tribunal.
+    ids.intimacaoEdicao = await gravarIntimacao(ids.oabA, 'edição de prazo', '2026-06-01', 'TRF-6');
+    ids.intimacaoRemocao = await gravarIntimacao(ids.oabA, 'remoção de prazo', '2026-06-01', 'TJMG');
   });
 
   afterAll(async () => {
@@ -538,6 +544,185 @@ describe('rotas de intimações e prazos', () => {
 
     it('recusa id que não é uuid com 400', async () => {
       expect((await como(a).patch('/prazos/abc', { status: 'aberto' })).status).toBe(400);
+    });
+  });
+  // ── PATCH /prazos/:id: edição ───────────────────────────────────────────────
+
+  describe('PATCH /prazos/:id: edição', () => {
+    let prazoId = '';
+    const prazoReal = async () => (await prazosReais(ids.intimacaoEdicao)).find((p) => p.id === prazoId);
+
+    beforeAll(async () => {
+      const resposta = await como(a).post(`/intimacoes/${ids.intimacaoEdicao}/prazo`, {
+        dias: 5, descricao: `${MARCADOR} réplica`, responsavel: 'Fulana',
+      });
+      if (resposta.status !== 201) throw new Error(`abrir prazo para editar: ${resposta.status}`);
+      prazoId = resposta.body.id;
+      // Ponto de partida: 5 dias úteis no TRF6 a partir de 01/06/2026.
+      expect(resposta.body).toMatchObject({ data_fim: '2026-06-11', tribunal: 'TRF6', calendario_confirmado: true });
+    });
+
+    it('mudar os dias recalcula as datas pelo calendário do tribunal, como no criar', async () => {
+      // Arrange
+      const esperado = await prazoDoMotor(a, '2026-06-01', 15, 'uteis', 'TRF-6');
+
+      // Act
+      const resposta = await como(a).patch(`/prazos/${prazoId}`, { dias: 15 });
+
+      // Assert: datas do motor, contagem mantida, texto intacto
+      expect(resposta.status).toBe(200);
+      expect(resposta.body).toMatchObject({
+        id: prazoId, dias: 15, tipo_contagem: 'uteis', data_inicio: esperado.dataInicio, data_fim: esperado.dataVencimento,
+        tribunal: 'TRF6', calendario_confirmado: true, descricao: `${MARCADOR} réplica`, responsavel: 'Fulana', status: 'aberto',
+      });
+      expect(await prazoReal()).toMatchObject({ dias: 15, data_fim: esperado.dataVencimento });
+    });
+
+    it('mudar a contagem recalcula com os dias atuais', async () => {
+      // Arrange
+      const esperado = await prazoDoMotor(a, '2026-06-01', 15, 'corridos', 'TRF-6');
+
+      // Act
+      const resposta = await como(a).patch(`/prazos/${prazoId}`, { tipoContagem: 'corridos' });
+
+      // Assert
+      expect(resposta.status).toBe(200);
+      expect(resposta.body).toMatchObject({
+        dias: 15, tipo_contagem: 'corridos', data_inicio: esperado.dataInicio, data_fim: esperado.dataVencimento,
+      });
+    });
+
+    it('o selo recalcula: vencimento em 2027, ano sem calendário oficial, fica preliminar', async () => {
+      // Arrange
+      const esperado = await prazoDoMotor(a, '2026-06-01', 200, 'uteis', 'TRF-6');
+
+      // Act
+      const resposta = await como(a).patch(`/prazos/${prazoId}`, { dias: 200, tipoContagem: 'uteis' });
+
+      // Assert
+      expect(resposta.status).toBe(200);
+      expect(resposta.body.data_fim.slice(0, 4)).toBe('2027');
+      expect(resposta.body).toMatchObject({
+        data_fim: esperado.dataVencimento, tribunal: 'TRF6', calendario_confirmado: false,
+      });
+      expect(await prazoReal()).toMatchObject({ dias: 200, calendario_confirmado: false });
+    });
+
+    it('vencimento num ano sem calendário cadastrado responde 503, como no criar, e nada muda', async () => {
+      // Arrange: o mesmo caso do 503 do criar; muda de ano junto com ele
+      const antes = await prazoReal();
+
+      // Act
+      const resposta = await como(a).patch(`/prazos/${prazoId}`, { dias: 2000 });
+
+      // Assert
+      expect(resposta.status).toBe(503);
+      expect(resposta.body.erro).toMatch(/^Calendário de 2032 não cadastrado/);
+      expect(await prazoReal()).toEqual(antes);
+    });
+
+    it('só descrição e responsável não mexem nas datas, nem com os mesmos dias reenviados', async () => {
+      // Arrange: a dona grava um vencimento que o motor não daria, pelo próprio
+      // JWT; se a edição recalculasse, ele voltaria ao do motor
+      const { error } = await a.db.from('prazo').update({ data_fim: '2027-12-31' }).eq('id', prazoId);
+      if (error) throw new Error(`preparar vencimento: ${error.message}`);
+      const antes = await prazoReal();
+
+      // Act
+      const soTexto = await como(a).patch(`/prazos/${prazoId}`, { descricao: `${MARCADOR} tréplica`, responsavel: null });
+      const mesmosDias = await como(a).patch(`/prazos/${prazoId}`, {
+        dias: 200, tipoContagem: 'uteis', descricao: `${MARCADOR} tréplica`, responsavel: 'Beltrana',
+      });
+
+      // Assert
+      expect(soTexto.status).toBe(200);
+      expect(soTexto.body).toMatchObject({ descricao: `${MARCADOR} tréplica`, responsavel: null, data_fim: '2027-12-31' });
+      expect(mesmosDias.status).toBe(200);
+      expect(await prazoReal()).toEqual({ ...antes, descricao: `${MARCADOR} tréplica`, responsavel: 'Beltrana' });
+    });
+
+    it('a outra usuária recebe 404 e o prazo da dona não muda', async () => {
+      // Arrange
+      const antes = await prazoReal();
+
+      // Act
+      const resposta = await como(b).patch(`/prazos/${prazoId}`, { dias: 3, descricao: 'da B' });
+
+      // Assert
+      expect(resposta.status).toBe(404);
+      expect(await prazoReal()).toEqual(antes);
+    });
+
+    it.each([
+      { corpo: { status: 'cumprido', dias: 3 }, caso: 'situação e edição juntas', campo: undefined },
+      { corpo: { dias: 0 }, caso: 'zero dias', campo: 'dias' },
+      { corpo: { dias: DIAS_MAXIMOS + 1 }, caso: 'dias acima do teto', campo: 'dias' },
+      { corpo: { tipoContagem: 'semanas' }, caso: 'contagem desconhecida', campo: 'tipoContagem' },
+      { corpo: { descricao: 'x'.repeat(501) }, caso: 'descrição longa demais', campo: 'descricao' },
+    ])('recusa $caso com 400, sem gravar', async ({ corpo, campo }) => {
+      // Arrange
+      const antes = await prazoReal();
+
+      // Act
+      const resposta = await como(a).patch(`/prazos/${prazoId}`, corpo);
+
+      // Assert
+      expect(resposta.status).toBe(400);
+      if (campo) expect(resposta.body.details.map((d: { campo: string }) => d.campo)).toContain(campo);
+      expect(await prazoReal()).toEqual(antes);
+    });
+
+    it('a situação continua sendo marcada pelo mesmo PATCH, sem mexer nas datas', async () => {
+      // Arrange
+      const antes = await prazoReal();
+
+      // Act
+      const resposta = await como(a).patch(`/prazos/${prazoId}`, { status: 'perdido' });
+
+      // Assert
+      expect(resposta.status).toBe(200);
+      expect(await prazoReal()).toEqual({ ...antes, status: 'perdido' });
+    });
+  });
+
+  // ── DELETE /prazos/:id ──────────────────────────────────────────────────────
+
+  describe('DELETE /prazos/:id', () => {
+    let prazoId = '';
+
+    beforeAll(async () => {
+      const resposta = await como(a).post(`/intimacoes/${ids.intimacaoRemocao}/prazo`, { dias: 5 });
+      if (resposta.status !== 201) throw new Error(`abrir prazo para remover: ${resposta.status}`);
+      prazoId = resposta.body.id;
+    });
+
+    it('a outra usuária recebe 404 e nada é apagado', async () => {
+      // Act
+      const resposta = await como(b).delete(`/prazos/${prazoId}`);
+
+      // Assert
+      expect(resposta.status).toBe(404);
+      expect(await prazosReais(ids.intimacaoRemocao)).toEqual([expect.objectContaining({ id: prazoId })]);
+    });
+
+    it('recusa id que não é uuid com 400', async () => {
+      expect((await como(a).delete('/prazos/abc')).status).toBe(400);
+    });
+
+    it('a dona apaga com 204; o prazo sai do banco e da agenda', async () => {
+      // Act
+      const resposta = await como(a).delete(`/prazos/${prazoId}`);
+
+      // Assert
+      expect(resposta.status).toBe(204);
+      expect(resposta.text).toBe('');
+      expect(await prazosReais(ids.intimacaoRemocao)).toEqual([]);
+      const agenda = await como(a).get('/prazos?porPagina=100');
+      expect(agenda.body.dados.map((p: { id: string }) => p.id)).not.toContain(prazoId);
+    });
+
+    it('apagar de novo responde 404', async () => {
+      expect((await como(a).delete(`/prazos/${prazoId}`)).status).toBe(404);
     });
   });
 });

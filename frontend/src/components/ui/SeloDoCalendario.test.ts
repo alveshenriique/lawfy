@@ -75,7 +75,9 @@ describe('selo do calendário nos prazos da intimação', () => {
   };
 
   it('cada prazo mostra o selo do próprio calendário', async () => {
-    await montar(createElement(PrazosDaIntimacao, { intimacao, hoje: '2026-06-01', onPrazoCriado: () => {} }));
+    await montar(createElement(PrazosDaIntimacao, {
+      intimacao, hoje: '2026-06-01', onPrazoCriado: () => {}, onPrazoEditado: () => {}, onPrazoRemovido: () => {},
+    }));
     const itens = [...container.querySelectorAll('li.prazo-item')];
 
     expect(itens).toHaveLength(2);

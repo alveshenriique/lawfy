@@ -12,7 +12,8 @@ import { estadoDaBusca, focoSoNoAlvo } from '../utils/intimacao';
 // usuária, das mais recentes para as mais antigas, com o detalhe de cada uma.
 export function Intimacoes() {
   const {
-    intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, pagina, refresh, carregarMais, adicionarPrazo,
+    intimacoes, loading, carregandoMais, temMais, error, erroAoCarregarMais, ultimaCarga, pagina, refresh, carregarMais,
+    adicionarPrazo, atualizarPrazo, removerPrazo,
   } = useIntimacoes();
   const hoje = hojeEmSaoPaulo();
 
@@ -98,6 +99,8 @@ export function Intimacoes() {
                 focarAoMontar={focarAlvo ? intimacao.id === alvo : intimacao.id === ultimaCarga?.primeiraNova}
                 abertaAoMontar={intimacao.id === alvo}
                 onPrazoCriado={prazo => adicionarPrazo(intimacao.id, prazo)}
+                onPrazoEditado={prazo => atualizarPrazo(intimacao.id, prazo)}
+                onPrazoRemovido={prazo => removerPrazo(intimacao.id, prazo.id)}
               />
             ))}
           </ul>

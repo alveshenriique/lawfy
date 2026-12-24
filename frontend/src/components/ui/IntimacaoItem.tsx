@@ -16,10 +16,14 @@ interface IntimacaoItemProps {
   // Já monta com o detalhe aberto: a intimação que a agenda de prazos pediu.
   abertaAoMontar?: boolean;
   onPrazoCriado: (prazo: PrazoDaIntimacao) => void;
+  onPrazoEditado: (prazo: PrazoDaIntimacao) => void;
+  onPrazoRemovido: (prazo: PrazoDaIntimacao) => void;
 }
 
 // Uma intimação da lista: o resumo é um botão que abre e fecha o detalhe logo abaixo.
-export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false, abertaAoMontar = false, onPrazoCriado }: IntimacaoItemProps) {
+export function IntimacaoItem({
+  intimacao, hoje, focarAoMontar = false, abertaAoMontar = false, onPrazoCriado, onPrazoEditado, onPrazoRemovido,
+}: IntimacaoItemProps) {
   const [aberta, setAberta] = useState(abertaAoMontar);
   // O detalhe monta na primeira abertura e depois só se esconde: um prazo em
   // envio, com a trava e o erro dele, sobrevive a fechar e reabrir a intimação.
@@ -123,7 +127,13 @@ export function IntimacaoItem({ intimacao, hoje, focarAoMontar = false, abertaAo
             </a>
           )}
 
-          <PrazosDaIntimacao intimacao={intimacao} hoje={hoje} onPrazoCriado={onPrazoCriado} />
+          <PrazosDaIntimacao
+            intimacao={intimacao}
+            hoje={hoje}
+            onPrazoCriado={onPrazoCriado}
+            onPrazoEditado={onPrazoEditado}
+            onPrazoRemovido={onPrazoRemovido}
+          />
         </div>
       )}
     </li>
