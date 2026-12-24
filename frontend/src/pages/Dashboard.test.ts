@@ -106,6 +106,21 @@ describe('Dashboard: card de prazos', () => {
     expect(container.textContent).toContain('Nenhum prazo vencido ou vencendo nos próximos 7 dias.');
   });
 
+  it('parcela que vence hoje diz "Vence hoje", não "Vence em 0d"', async () => {
+    vi.setSystemTime(new Date('2026-12-30T15:00:00Z'));
+    useDashboard.mockReturnValue({
+      resumo: { ...resumo, parcelasVencendo: [{ ...resumo.parcelasVencendo[0], data_vencimento: '2026-12-30' }] },
+      loading: false, error: null, refresh: vi.fn(),
+    });
+    listar.mockResolvedValue(pagina([]));
+
+    await montar();
+
+    const parcela = [...container.querySelectorAll('.dashboard-list-item')].find(li => li.textContent?.includes('Cliente da parcela'))!;
+    expect(parcela.querySelector('.dashboard-tag')!.textContent).toBe('Vence hoje');
+    expect(parcela.querySelector('.dashboard-tag')!.className).toContain('tag-vencimento-urgente');
+  });
+
   it('erro na agenda fica no card de prazos; as parcelas seguem na tela', async () => {
     const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
     listar.mockRejectedValue(new Error('rede'));

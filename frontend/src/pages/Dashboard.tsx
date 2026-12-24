@@ -59,6 +59,8 @@ export function Dashboard() {
   }
 
   function getTagVencimento(dias: number) {
+    // Zero (ou o -0 do arredondamento no próprio dia) é o vencimento de hoje.
+    if (dias <= 0) return { label: 'Vence hoje', classe: 'tag-vencimento-urgente' };
     if (dias <= 5) return { label: `Vence em ${dias}d`, classe: 'tag-vencimento-urgente' };
     if (dias <= 15) return { label: `Vence em ${dias}d`, classe: 'tag-vencimento-alerta' };
     return { label: `Vence em ${dias}d`, classe: 'tag-vencimento-ok' };
