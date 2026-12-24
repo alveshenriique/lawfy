@@ -347,7 +347,7 @@ describe('useCompromissos', () => {
       expect(ids()).toEqual(['f']);
     });
 
-    it('recarga que falha depois de gravar: mostra o erro e mantém a lista que estava', async () => {
+    it('recarga que falha depois de gravar: a lista fica, e o erro é o da recarga, não o da carga', async () => {
       await montar(JANEIRO);
       criar.mockResolvedValueOnce(compromisso('n', '2027-01-15'));
       listar.mockRejectedValueOnce(new Error('rede'));
@@ -355,8 +355,94 @@ describe('useCompromissos', () => {
       await act(async () => { resultado = await hook.criar(dados); });
       await assentar();
       expect(resultado?.ok).toBe(true);
-      expect(hook.error).toBe('Não foi possível carregar os compromissos.');
+      expect(hook.error).toBeNull();
+      expect(hook.loading).toBe(false);
+      expect(hook.erroAoRecarregar).toBe('Não foi possível atualizar os compromissos. A agenda pode estar desatualizada.');
       expect(ids()).toEqual(['a', 'b']);
+    });
+
+    it('recarregar depois da recarga que falhou: sem loading, e o sucesso traz a lista e limpa o erro', async () => {
+      await montar(JANEIRO);
+      criar.mockResolvedValueOnce(compromisso('n', '2027-01-15'));
+      listar.mockRejectedValueOnce(new Error('rede'));
+      await act(async () => { await hook.criar(dados); });
+      await assentar();
+
+      const resposta = adiada<Compromisso[]>();
+      listar.mockReturnValueOnce(resposta.promessa);
+      await act(async () => { void hook.recarregar(); });
+      // A lista segue na tela enquanto tenta.
+      expect(hook.loading).toBe(false);
+      expect(ids()).toEqual(['a', 'b']);
+      await act(async () => { resposta.soltar([compromisso('a', '2027-01-10'), compromisso('n', '2027-01-15')]); });
+      expect(hook.erroAoRecarregar).toBeNull();
+      expect(hook.error).toBeNull();
+      expect(ids()).toEqual(['a', 'n']);
+    });
+
+    it('recarregar que falha de novo: segue sem bloquear a lista', async () => {
+      await montar(JANEIRO);
+      criar.mockResolvedValueOnce(compromisso('n', '2027-01-15'));
+      listar.mockRejectedValueOnce(new Error('rede')).mockRejectedValueOnce(new Error('rede'));
+      await act(async () => { await hook.criar(dados); });
+      await assentar();
+      await act(async () => { await hook.recarregar(); });
+      expect(hook.error).toBeNull();
+      expect(hook.erroAoRecarregar).not.toBeNull();
+      expect(ids()).toEqual(['a', 'b']);
+    });
+
+    it('sem lista carregada (a primeira carga falhou), a recarga que falha segue como erro da carga', async () => {
+      listar.mockReset().mockRejectedValueOnce(new Error('rede')).mockRejectedValueOnce(new Error('rede'));
+      await montar(JANEIRO);
+      expect(hook.error).toBe('Não foi possível carregar os compromissos.');
+      criar.mockResolvedValueOnce(compromisso('n', '2027-01-15'));
+      await act(async () => { await hook.criar(dados); });
+      await assentar();
+      expect(hook.error).toBe('Não foi possível carregar os compromissos.');
+      expect(hook.erroAoRecarregar).toBeNull();
+    });
+
+    it('sincronização que supera a primeira carga e falha: erro da carga, não uma lista vazia como se estivesse em dia', async () => {
+      const primeira = adiada<Compromisso[]>();
+      listar.mockReset().mockReturnValueOnce(primeira.promessa).mockRejectedValueOnce(new Error('rede'));
+      await montar(JANEIRO);
+      criar.mockResolvedValueOnce(compromisso('n', '2027-01-15'));
+      await act(async () => { await hook.criar(dados); });
+      await assentar();
+      expect(hook.loading).toBe(false);
+      expect(hook.error).toBe('Não foi possível carregar os compromissos.');
+      expect(hook.erroAoRecarregar).toBeNull();
+    });
+
+    it('recarregar diz como terminou: ok, falhou ou superada por uma carga mais nova', async () => {
+      await montar(JANEIRO);
+      let fim: string | undefined;
+      await act(async () => { fim = await hook.recarregar(); });
+      expect(fim).toBe('ok');
+
+      listar.mockRejectedValueOnce(new Error('rede'));
+      await act(async () => { fim = await hook.recarregar(); });
+      expect(fim).toBe('falhou');
+
+      const antiga = adiada<Compromisso[]>();
+      listar.mockReturnValueOnce(antiga.promessa);
+      let pendente: Promise<string> | undefined;
+      await act(async () => { pendente = hook.recarregar(); });
+      await montar(FEVEREIRO);
+      await act(async () => { antiga.soltar([compromisso('x', '2027-01-02')]); });
+      expect(await pendente).toBe('superada');
+    });
+
+    it('trocar de período limpa o erro da recarga', async () => {
+      await montar(JANEIRO);
+      criar.mockResolvedValueOnce(compromisso('n', '2027-01-15'));
+      listar.mockRejectedValueOnce(new Error('rede'));
+      await act(async () => { await hook.criar(dados); });
+      await assentar();
+      expect(hook.erroAoRecarregar).not.toBeNull();
+      await montar(FEVEREIRO);
+      expect(hook.erroAoRecarregar).toBeNull();
     });
   });
 

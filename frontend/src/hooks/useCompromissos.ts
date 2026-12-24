@@ -9,18 +9,31 @@ import { respostaDoErro } from '../utils/prazo';
 // esvaziar, para a tela não piscar.
 type ModoDaCarga = 'periodo' | 'repetir' | 'sincronizar';
 
-// A lista, o loading e o erro valem para um período só, o da chave.
+// Como a carga terminou: a lista veio; falhou; ou outra carga mais nova a
+// superou e a resposta foi ignorada.
+export type FimDaCarga = 'ok' | 'falhou' | 'superada';
+
+// A lista, o loading e os erros valem para um período só, o da chave.
 interface EstadoDaAgenda {
   chave: string;
   compromissos: Compromisso[];
   loading: boolean;
+  // A lista do período não carregou: não há o que mostrar.
   error: string | null;
+  // A lista carregou, mas a recarga depois de uma gravação falhou: a lista
+  // fica na tela, talvez desatualizada. Separado de error porque o retry desta
+  // falha não pode trocar a agenda pelo carregamento.
+  erroAoRecarregar: string | null;
 }
 
 const chaveDo = (p: { inicio: string; fim: string }) => `${p.inicio}|${p.fim}`;
 // Uma lista vazia só, para a identidade não mudar a cada renderização.
 const NENHUM: Compromisso[] = [];
-const carregando = (chave: string): EstadoDaAgenda => ({ chave, compromissos: NENHUM, loading: true, error: null });
+const carregando = (chave: string): EstadoDaAgenda => ({
+  chave, compromissos: NENHUM, loading: true, error: null, erroAoRecarregar: null,
+});
+const ERRO_DA_CARGA = 'Não foi possível carregar os compromissos.';
+const ERRO_DA_RECARGA = 'Não foi possível atualizar os compromissos. A agenda pode estar desatualizada.';
 
 // Compromissos de um período da agenda ('YYYY-MM-DD', as duas pontas incluídas),
 // na ordem da API.
@@ -45,31 +58,48 @@ export function useCompromissos(inicio: string, fim: string) {
   // de uma gravação que volta depois de trocar o período pedir o período novo.
   const periodo = useRef({ inicio, fim });
 
-  const carregar = useCallback(async (modo: ModoDaCarga) => {
+  const carregar = useCallback(async (modo: ModoDaCarga): Promise<FimDaCarga> => {
     const carga = ++cargaAtual.current;
     const pedido = periodo.current;
     const chaveDoPedido = chaveDo(pedido);
     if (modo === 'periodo') setEstado(carregando(chaveDoPedido));
     if (modo === 'repetir') {
-      setEstado(e => (e.chave === chaveDoPedido ? { ...e, loading: true, error: null } : carregando(chaveDoPedido)));
+      setEstado(e => (e.chave === chaveDoPedido ? { ...e, loading: true, error: null, erroAoRecarregar: null } : carregando(chaveDoPedido)));
     }
     try {
       const lista = await compromissosService.listar(pedido.inicio, pedido.fim);
-      if (carga !== cargaAtual.current) return;
-      setEstado({ chave: chaveDoPedido, compromissos: lista, loading: false, error: null });
+      if (carga !== cargaAtual.current) return 'superada';
+      setEstado({ chave: chaveDoPedido, compromissos: lista, loading: false, error: null, erroAoRecarregar: null });
+      return 'ok';
     } catch (err) {
-      if (carga !== cargaAtual.current) return;
-      setEstado(e => ({
-        chave: chaveDoPedido,
-        compromissos: e.chave === chaveDoPedido ? e.compromissos : NENHUM,
-        loading: false,
-        error: 'Não foi possível carregar os compromissos.',
-      }));
+      if (carga !== cargaAtual.current) return 'superada';
+      setEstado(e => {
+        // Uma sincronização sobre uma lista já carregada deste período: a lista
+        // fica, e o erro é o da recarga. Sem lista carregada (a primeira carga
+        // falhou ou foi superada pela sincronização), é o erro da carga.
+        const carregada = e.chave === chaveDoPedido && !e.loading && e.error === null;
+        if (modo === 'sincronizar' && carregada) return { ...e, erroAoRecarregar: ERRO_DA_RECARGA };
+        return {
+          chave: chaveDoPedido,
+          compromissos: e.chave === chaveDoPedido ? e.compromissos : NENHUM,
+          loading: false,
+          error: ERRO_DA_CARGA,
+          erroAoRecarregar: null,
+        };
+      });
       console.error(err);
+      return 'falhou';
     }
   }, []);
 
   const refresh = useCallback(() => carregar('repetir'), [carregar]);
+  // Tentar de novo a recarga que falhou, sem tirar a lista da tela. Não é o
+  // refresh: aquele liga o loading, e este retry não pode trocar a agenda pelo carregamento.
+  // Diz como terminou, para a tela só anunciar "atualizados" num sucesso real.
+  // Nunca rejeita: o carregar captura a falha e devolve 'falhou'. A trava do
+  // retry na Agenda conta com isso e não tem try/finally; se este contrato
+  // mudar, a trava prende para sempre.
+  const recarregar = useCallback(() => carregar('sincronizar'), [carregar]);
 
   const criar = useCallback(async (dados: DadosDoCompromisso): Promise<ResultadoDaGravacao> => {
     try {
@@ -112,7 +142,9 @@ export function useCompromissos(inicio: string, fim: string) {
     compromissos: doPeriodo.compromissos,
     loading: doPeriodo.loading,
     error: doPeriodo.error,
+    erroAoRecarregar: doPeriodo.erroAoRecarregar,
     refresh,
+    recarregar,
     criar,
     atualizar,
     remover,

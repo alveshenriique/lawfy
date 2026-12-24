@@ -3,7 +3,7 @@ import type { Compromisso } from '../types/compromisso';
 import { compromissoSchema } from '../lib/validations/compromisso';
 import {
   COMPROMISSO_VAZIO, erroAoSalvarCompromisso, horarioDoCompromisso, MSG_HORA_FINAL, MSG_HORA_INVALIDA, ROTULO_DO_TIPO, textoDoLembrete,
-  TIPOS_DE_COMPROMISSO, valoresDoCompromisso,
+  opcoesDeClientes, opcoesDeProcessos, TIPOS_DE_COMPROMISSO, valoresDoCompromisso,
 } from './compromisso';
 
 function compromisso(id: string, data: string, horaInicio: string | null = null): Compromisso {
@@ -193,5 +193,173 @@ describe('exibição na agenda', () => {
     expect(textoDoLembrete(0)).toBe('No dia');
     expect(textoDoLembrete(1)).toBe('1 dia antes');
     expect(textoDoLembrete(365)).toBe('365 dias antes');
+  });
+});
+
+describe('opções de vínculo', () => {
+  const cliente = (id: number, nome: string, extra: Partial<Parameters<typeof opcoesDeClientes>[0][number]> = {}) => ({
+    id, nome, cpf_cnpj: '', criado_em: '2026-11-10T15:00:00Z', ...extra,
+  });
+
+  it('clientes pelo nome, em ordem alfabética do português', () => {
+    expect(opcoesDeClientes([cliente(3, 'Zélia'), cliente(1, 'Álvaro'), cliente(2, 'Bruna')])).toEqual([
+      { id: 1, rotulo: 'Álvaro' }, { id: 2, rotulo: 'Bruna' }, { id: 3, rotulo: 'Zélia' },
+    ]);
+  });
+
+  it('dois clientes de mesmo nome: o CPF ou CNPJ os distingue', () => {
+    expect(opcoesDeClientes([
+      cliente(1, 'Ana Souza', { cpf_cnpj: '52998224725' }),
+      cliente(2, 'Ana Souza', { cpf_cnpj: '11222333000181' }),
+      cliente(3, 'Bruno Dias', { cpf_cnpj: '39053344705' }),
+    ])).toEqual([
+      { id: 2, rotulo: 'Ana Souza · CNPJ 11.222.333/0001-81' },
+      { id: 1, rotulo: 'Ana Souza · CPF 529.982.247-25' },
+      // Nome que não se repete fica só com o nome.
+      { id: 3, rotulo: 'Bruno Dias' },
+    ]);
+  });
+
+  it('documento já mascarado ou fora do tamanho ainda distingue', () => {
+    expect(opcoesDeClientes([
+      cliente(1, 'Ana', { cpf_cnpj: '529.982.247-25' }), cliente(2, 'Ana', { cpf_cnpj: '12345' }),
+    ]).map(o => o.rotulo)).toEqual(['Ana · CPF 529.982.247-25', 'Ana · documento 12345']);
+  });
+
+  it('o mesmo CPF gravado com e sem máscara (o banco aceita os dois): a data do cadastro distingue', () => {
+    expect(opcoesDeClientes([
+      cliente(1, 'Ana', { cpf_cnpj: '52998224725', criado_em: '2026-11-10T15:00:00Z' }),
+      cliente(2, 'Ana', { cpf_cnpj: '529.982.247-25', criado_em: '2026-11-12T15:00:00Z' }),
+    ]).map(o => o.rotulo)).toEqual([
+      'Ana · CPF 529.982.247-25 · cadastrado em 10/11/2026',
+      'Ana · CPF 529.982.247-25 · cadastrado em 12/11/2026',
+    ]);
+  });
+
+  it('mesmo nome sem documento: a data do cadastro, e a hora se a data também se repete', () => {
+    expect(opcoesDeClientes([
+      cliente(1, 'Ana', { criado_em: '2026-11-10T15:00:00Z' }),
+      cliente(2, 'Ana', { criado_em: '2026-11-10T18:30:00Z' }),
+      cliente(3, 'Ana', { criado_em: '2026-11-12T15:00:00Z' }),
+    ]).map(o => o.rotulo)).toEqual([
+      'Ana · cadastrado em 10/11/2026 às 12:00',
+      'Ana · cadastrado em 10/11/2026 às 15:30',
+      'Ana · cadastrado em 12/11/2026',
+    ]);
+  });
+
+  type ProcessoDeTeste = Parameters<typeof opcoesDeProcessos>[0][number];
+  const processo = (id: number, extra: Partial<ProcessoDeTeste> = {}): ProcessoDeTeste => ({
+    id, numero_processo: null, nome_partes: null, tipo: 'extrajudicial', status: 'ativo',
+    criado_em: '2026-11-10T15:00:00Z', clientes: { nome: 'Bruna' }, devedores: [], ...extra,
+  });
+  const rotulos = (lista: ProcessoDeTeste[]) => opcoesDeProcessos(lista).map(o => o.rotulo);
+
+  it('processos pelo nome do cliente, o número e a situação, em ordem do cliente', () => {
+    expect(opcoesDeProcessos([
+      processo(9, { numero_processo: '0002-00.2026.8.13.0024', tipo: 'judicial', clientes: { nome: 'Zélia' } }),
+      processo(4, { numero_processo: '0001-00.2026.8.13.0024', tipo: 'judicial', status: 'encerrado', clientes: { nome: 'Álvaro' } }),
+    ])).toEqual([
+      { id: 4, rotulo: 'Álvaro · 0001-00.2026.8.13.0024 · Encerrado' },
+      { id: 9, rotulo: 'Zélia · 0002-00.2026.8.13.0024 · Ativo' },
+    ]);
+  });
+
+  it('a situação fica no rótulo: ativo, arquivado e encerrado, sem esconder nenhum', () => {
+    expect(rotulos([
+      processo(1, { numero_processo: 'A' }), processo(2, { numero_processo: 'B', status: 'arquivado' }),
+      processo(3, { numero_processo: 'C', status: 'encerrado' }),
+    ])).toEqual(['Bruna · A · Ativo', 'Bruna · B · Arquivado', 'Bruna · C · Encerrado']);
+  });
+
+  it('dois processos do mesmo cliente sem número: a parte contrária os distingue', () => {
+    expect(rotulos([
+      processo(1, { devedores: [{ nome: 'Construtora Alfa' }] }),
+      processo(2, { devedores: [{ nome: 'Banco Beta' }] }),
+    ])).toEqual([
+      'Bruna · Extrajudicial, contra Banco Beta · Ativo',
+      'Bruna · Extrajudicial, contra Construtora Alfa · Ativo',
+    ]);
+  });
+
+  it('muitas partes contrárias: as duas primeiras em ordem alfabética e quantas mais', () => {
+    expect(rotulos([processo(1, { devedores: [{ nome: 'Dora' }, { nome: 'Carla' }, { nome: 'Álvaro' }, { nome: 'Bia' }] })]))
+      .toEqual(['Bruna · Extrajudicial, contra Álvaro, Bia e mais 2 · Ativo']);
+  });
+
+  it('o rótulo não depende da ordem em que as partes vêm da API', () => {
+    const partes = [{ nome: 'Carla' }, { nome: 'Álvaro' }, { nome: 'Bia' }];
+    expect(rotulos([processo(1, { devedores: partes })])).toEqual(rotulos([processo(1, { devedores: [...partes].reverse() })]));
+  });
+
+  it('sem parte contrária visível, a observação sobre as partes, encurtada', () => {
+    expect(rotulos([
+      processo(1, { nome_partes: 'Cobrança do aluguel do imóvel da rua das Flores, número 120, apartamento 3' }),
+      processo(2, { nome_partes: 'Acordo com o síndico' }),
+    ])).toEqual([
+      'Bruna · Extrajudicial, Acordo com o síndico · Ativo',
+      'Bruna · Extrajudicial, Cobrança do aluguel do imóvel da rua da… · Ativo',
+    ]);
+  });
+
+  it('sem número, parte nem observação: os iguais ganham a data do cadastro, no dia de São Paulo', () => {
+    expect(rotulos([
+      processo(1, { criado_em: '2026-11-09T15:00:00Z' }),
+      // 01h30 de 11/11 em UTC ainda é 10/11 em São Paulo.
+      processo(2, { criado_em: '2026-11-11T01:30:00Z' }),
+      processo(3, { criado_em: '2026-11-12T15:00:00Z' }),
+    ])).toEqual([
+      'Bruna · Extrajudicial, sem número · Ativo · cadastrado em 09/11/2026',
+      'Bruna · Extrajudicial, sem número · Ativo · cadastrado em 10/11/2026',
+      'Bruna · Extrajudicial, sem número · Ativo · cadastrado em 12/11/2026',
+    ]);
+  });
+
+  it('dois processos iguais cadastrados no mesmo dia: a hora do cadastro, de São Paulo, os distingue; o id não aparece', () => {
+    const r = rotulos([
+      processo(1, { criado_em: '2026-11-10T13:05:00Z' }),
+      processo(2, { criado_em: '2026-11-10T19:40:00Z' }),
+    ]);
+    expect(r).toEqual([
+      'Bruna · Extrajudicial, sem número · Ativo · cadastrado em 10/11/2026 às 10:05',
+      'Bruna · Extrajudicial, sem número · Ativo · cadastrado em 10/11/2026 às 16:40',
+    ]);
+    expect(r.some(x => x.includes('código'))).toBe(false);
+  });
+
+  it('o rótulo que não se repete não ganha data', () => {
+    expect(rotulos([processo(1), processo(2, { status: 'arquivado' })]))
+      .toEqual(['Bruna · Extrajudicial, sem número · Arquivado', 'Bruna · Extrajudicial, sem número · Ativo']);
+  });
+
+  it('combinações ruins ainda dão opções únicas, se o cadastro foi em minutos diferentes', () => {
+    const lista = [
+      processo(1, { criado_em: '2026-11-10T13:00:00Z' }), processo(2, { criado_em: '2026-11-10T13:01:00Z' }),
+      processo(5, { devedores: [{ nome: 'X' }], criado_em: '2026-11-10T13:00:00Z' }),
+      processo(6, { devedores: [{ nome: 'X' }], criado_em: '2026-11-11T13:00:00Z' }),
+      processo(7, { numero_processo: 'N', criado_em: '2026-11-10T13:00:00Z' }),
+      processo(8, { numero_processo: 'N', criado_em: '2026-12-10T13:00:00Z' }),
+      processo(9, { clientes: undefined }),
+    ];
+    expect(new Set(rotulos(lista)).size).toBe(lista.length);
+  });
+
+  it('sem data de cadastro válida, os iguais ficam iguais: não se inventa diferença', () => {
+    expect(rotulos([processo(1, { criado_em: 'inválido' }), processo(2, { criado_em: 'inválido' })]))
+      .toEqual(['Bruna · Extrajudicial, sem número · Ativo', 'Bruna · Extrajudicial, sem número · Ativo']);
+  });
+
+  it('processo com o cliente fora do alcance ainda aparece', () => {
+    expect(rotulos([processo(2, { numero_processo: '0003-00.2026.8.13.0024', tipo: 'judicial', clientes: undefined })]))
+      .toEqual(['Cliente não visível · 0003-00.2026.8.13.0024 · Ativo']);
+  });
+
+  it('rótulo idêntico até no minuto do cadastro (o resto que não se distingue): o menor id primeiro', () => {
+    expect(opcoesDeClientes([cliente(7, 'Ana'), cliente(2, 'Ana')]).map(o => o.id)).toEqual([2, 7]);
+  });
+
+  it('sem nada carregado, nenhuma opção', () => {
+    expect(opcoesDeClientes([])).toEqual([]);
+    expect(opcoesDeProcessos([])).toEqual([]);
   });
 });
