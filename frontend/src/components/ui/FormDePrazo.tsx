@@ -48,8 +48,8 @@ export function FormDePrazo({
   const idContagem = `${id}-contagem`;
 
   return (
-    <form className="prazo-form" onSubmit={handleSubmit(enviar, onFormInvalido)} noValidate aria-label={titulo}>
-      <div className="prazo-form-campos">
+    <form className="prazo-form prazo-form-compacto" onSubmit={handleSubmit(enviar, onFormInvalido)} noValidate aria-label={titulo}>
+      <div className="prazo-form-linha">
         <Input
           id={`${id}-dias`}
           label="Dias do prazo"
@@ -75,51 +75,54 @@ export function FormDePrazo({
             <span id={`${idContagem}-erro`} className="input-error-msg">{errors.tipoContagem.message}</span>
           )}
         </div>
+        <Input
+          id={`${id}-responsavel`}
+          label="Responsável"
+          opcional
+          autoComplete="off"
+          {...register('responsavel')}
+          error={errors.responsavel?.message}
+        />
       </div>
 
-      <Textarea
-        id={`${id}-descricao`}
-        label="Descrição"
-        opcional
-        rows={2}
-        {...register('descricao')}
-        error={errors.descricao?.message}
-      />
-      <Input
-        id={`${id}-responsavel`}
-        label="Responsável"
-        opcional
-        autoComplete="off"
-        {...register('responsavel')}
-        error={errors.responsavel?.message}
-      />
+      {/* Descrição e botões na mesma linha, para o form ficar baixo no cartão. */}
+      <div className="prazo-form-fim">
+        <Textarea
+          id={`${id}-descricao`}
+          label="Descrição"
+          opcional
+          rows={1}
+          {...register('descricao')}
+          error={errors.descricao?.message}
+        />
+
+        <div className="prazo-form-acoes">
+          <Button
+            type="button"
+            variant="secondary"
+            fullWidth={false}
+            aria-disabled={enviando}
+            onClick={onCancelar}
+          >
+            Cancelar
+          </Button>
+          {/* aria-disabled em vez de disabled: o botão desabilitado perderia o foco.
+              O clique repetido para na trava do enviar. */}
+          <Button type="submit" fullWidth={false} aria-disabled={enviando}>
+            <span className="inline-flex items-center gap-2">
+              {enviando && (
+                <span
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-lawfy-on-primary/30 border-t-lawfy-on-primary"
+                  aria-hidden="true"
+                />
+              )}
+              {enviando ? 'Salvando Prazo…' : 'Salvar Prazo'}
+            </span>
+          </Button>
+        </div>
+      </div>
 
       {erro && <div className="alert-error mb-0" role="alert">{erro}</div>}
-
-      <div className="prazo-form-acoes">
-        <Button
-          type="button"
-          variant="secondary"
-          fullWidth={false}
-          aria-disabled={enviando}
-          onClick={onCancelar}
-        >
-          Cancelar
-        </Button>
-        {/* aria-disabled em vez de disabled: o botão desabilitado perderia o foco.
-            O clique repetido para na trava do enviar. */}
-        <Button type="submit" fullWidth={false} aria-disabled={enviando}>
-          <span className="inline-flex items-center gap-2">
-            {enviando && (
-              <span
-                className="h-4 w-4 animate-spin rounded-full border-2 border-lawfy-on-primary/30 border-t-lawfy-on-primary"
-                aria-hidden="true"
-              />
-            )}
-            {enviando ? 'Salvando Prazo…' : 'Salvar Prazo'}
-          </span>
-        </Button>
-      </div>
     </form>
   );
 }

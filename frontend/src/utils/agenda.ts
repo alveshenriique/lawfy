@@ -176,9 +176,11 @@ export function prazosEmBreve(
 }
 
 // Etiqueta do vencimento no card, com as classes das parcelas do dashboard.
+// Intensidade pela urgência: vencido em vermelho cheio, hoje em vermelho suave,
+// a semana em âmbar e depois em neutro.
 export function tagDoVencimento(dataFim: string, hoje: string): { rotulo: string; classe: string } {
   const urgencia = urgenciaDoPrazo(dataFim, hoje);
-  if (urgencia === 'vencidos') return { rotulo: 'Vencido', classe: 'tag-vencimento-urgente' };
+  if (urgencia === 'vencidos') return { rotulo: 'Vencido', classe: 'tag-vencimento-vencido' };
   if (urgencia === 'hoje') return { rotulo: 'Vence hoje', classe: 'tag-vencimento-urgente' };
   if (urgencia === 'semana') {
     // Contagem no texto, de 1 a 7: a semana garante que acha.

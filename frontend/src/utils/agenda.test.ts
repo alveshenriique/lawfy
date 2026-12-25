@@ -339,8 +339,8 @@ describe('tagDoVencimento', () => {
   const hoje = '2026-12-23';
 
   it.each([
-    { dataFim: '2025-06-30', esperado: { rotulo: 'Vencido', classe: 'tag-vencimento-urgente' }, caso: 'venceu no ano passado' },
-    { dataFim: '2026-12-22', esperado: { rotulo: 'Vencido', classe: 'tag-vencimento-urgente' }, caso: 'venceu ontem' },
+    { dataFim: '2025-06-30', esperado: { rotulo: 'Vencido', classe: 'tag-vencimento-vencido' }, caso: 'venceu no ano passado' },
+    { dataFim: '2026-12-22', esperado: { rotulo: 'Vencido', classe: 'tag-vencimento-vencido' }, caso: 'venceu ontem' },
     { dataFim: '2026-12-23', esperado: { rotulo: 'Vence hoje', classe: 'tag-vencimento-urgente' }, caso: 'vence hoje' },
     { dataFim: '2026-12-24', esperado: { rotulo: 'Vence amanhã', classe: 'tag-vencimento-alerta' }, caso: 'vence amanhã' },
     { dataFim: '2026-12-26', esperado: { rotulo: 'Vence em 3d', classe: 'tag-vencimento-alerta' }, caso: 'vence em 3 dias' },

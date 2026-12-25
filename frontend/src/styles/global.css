@@ -593,6 +593,10 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-xs font-semibold px-2 py-1 rounded-md whitespace-nowrap;
 }
 
+.tag-vencimento-vencido {
+  @apply bg-lawfy-error text-lawfy-on-status;
+}
+
 .tag-vencimento-urgente {
   @apply bg-lawfy-error-soft text-lawfy-error-strong;
 }
@@ -602,7 +606,16 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .tag-vencimento-ok {
-  @apply bg-lawfy-info-soft text-lawfy-info-strong;
+  @apply bg-lawfy-neutral-soft text-lawfy-text ring-1 ring-inset ring-lawfy-border;
+}
+
+/* Vencido não depende só da cor: triângulo de alerta antes do texto, em todo
+   selo de vencido (tag do vencimento, situação do prazo e selo da intimação). */
+.tag-vencimento-vencido::before,
+.badge-prazo-vencido::before {
+  content: '';
+  @apply inline-block size-3 mr-1 -mt-0.5 align-middle bg-current;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") no-repeat center / contain;
 }
 
 /* ============================= */
@@ -1241,7 +1254,29 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply flex items-start gap-1.5 text-xs text-lawfy-text-soft;
 }
 .prazo-form {
-  @apply flex flex-col gap-4 p-4 w-full max-w-xl rounded-lg border border-lawfy-border-soft bg-lawfy-surface;
+  @apply flex flex-col gap-4 p-4 w-full rounded-lg border border-lawfy-border-soft bg-lawfy-surface;
+}
+/* Form de prazo (abrir e editar), baixo na largura do cartão: a partir do sm,
+   dias, contagem e responsável numa linha, e descrição e botões na outra. */
+.prazo-form-compacto {
+  @apply gap-3;
+}
+.prazo-form-linha {
+  @apply grid gap-3 sm:grid-cols-[10rem_12rem_minmax(0,1fr)];
+}
+.prazo-form-fim {
+  @apply flex flex-col gap-3 sm:flex-row sm:items-end;
+}
+.prazo-form-fim > :first-child {
+  @apply flex-1 min-w-0;
+}
+.prazo-form-fim .prazo-form-acoes {
+  @apply shrink-0 flex-nowrap;
+}
+/* A descrição começa em uma linha e cresce com o texto, onde o navegador deixa. */
+.prazo-form-fim textarea {
+  field-sizing: content;
+  @apply max-h-32;
 }
 .prazo-form-campos {
   @apply grid gap-4 sm:grid-cols-2;

@@ -225,7 +225,7 @@ describe('página Agenda', () => {
     expect(bloco).not.toBeNull();
     expect(bloco.querySelector('h3')?.textContent).toBe('Vencidos em aberto2, 2 prazos');
     expect(titulos(bloco)).toEqual(['Prazo antigo', 'Prazo ontem']);
-    expect([...bloco.querySelectorAll('.tag-vencimento-urgente')].map(t => t.textContent)).toEqual(['Vencido', 'Vencido']);
+    expect([...bloco.querySelectorAll('.tag-vencimento-vencido')].map(t => t.textContent)).toEqual(['Vencido', 'Vencido']);
     // O bloco vem antes dos dias, e o de hoje fica no dia dele.
     expect(container.querySelector('.agenda-grupos')!.firstElementChild).toBe(bloco);
     expect(titulos()).toEqual(['Prazo antigo', 'Prazo ontem', 'Prazo hoje']);
