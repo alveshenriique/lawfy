@@ -1,7 +1,7 @@
-import { useEffect, useId, useRef, useState, type Ref } from 'react';
+import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Info, Plus, RotateCw } from 'lucide-react';
+import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Flag, Info, Plus, RotateCw, X } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ConfirmacaoDoPrazo } from '../components/ui/ConfirmacaoDoPrazo';
@@ -17,6 +17,7 @@ import {
   VENCIDOS_ALEM_DO_CORTE, type ItemDaAgenda, type VencidosEmAberto,
 } from '../utils/calendario';
 import { idDoVerDados } from '../utils/compromisso';
+import { feriadosDoDia, ROTULO_DO_TIPO_DE_FERIADO, rotuloDoFeriado, type Feriado } from '../utils/feriados';
 import { formatarDataIso, hojeEmSaoPaulo } from '../utils/formatters';
 import type { Compromisso } from '../types/compromisso';
 
@@ -426,7 +427,7 @@ export function Agenda() {
 
 interface CalendarioDoMesProps {
   acoes: AcoesDoCompromisso;
-  // O título do dia escolhido: recebe o foco quando a agenda se atualiza.
+  // O título do dia no peek aberto: recebe o foco quando a agenda se atualiza.
   alvoDoFocoRef: Ref<HTMLHeadingElement>;
   mes: string;
   hoje: string;
@@ -437,14 +438,41 @@ interface CalendarioDoMesProps {
   fronteira: string | null;
 }
 
-// A grade do mês, de domingo a sábado, e abaixo os itens do dia escolhido.
-// Começa no hoje, quando o mês é o atual, ou no dia 1.
+// A grade do mês, de domingo a sábado. Clicar num dia abre o peek dele logo
+// abaixo da semana, com todos os itens, sem o limite da casa. Um peek por vez;
+// começa fechado, e trocar de mês o fecha (a grade remonta pela key do mês).
+// O feriado nacional é atributo do dia: não conta como item.
 function CalendarioDoMes({ acoes, alvoDoFocoRef, mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
   const idDoDia = useId();
-  const [escolhido, setEscolhido] = useState(() => (mesDe(hoje) === mes ? hoje : periodoDoMes(mes).inicio));
+  const idDoTitulo = `${idDoDia}-titulo`;
+  const tabelaRef = useRef<HTMLTableElement>(null);
+  const [escolhido, setEscolhido] = useState<string | null>(null);
   const porDia = itensPorDia(itens);
-  const doDia = porDia.get(escolhido) ?? [];
-  const diaCompleto = prazosCompletosAte(escolhido, truncada, fronteira);
+
+  // Muda a cada abertura: depois do render, o foco entra no título do peek, e
+  // o leitor de tela lê a data.
+  const [aberturas, setAberturas] = useState(0);
+  useEffect(() => {
+    if (aberturas) document.getElementById(idDoTitulo)?.focus();
+  }, [aberturas, idDoTitulo]);
+
+  // O dia aberto de novo fecha, e o foco fica na casa.
+  function alternar(dia: string) {
+    if (dia === escolhido) {
+      setEscolhido(null);
+      return;
+    }
+    setEscolhido(dia);
+    setAberturas(n => n + 1);
+  }
+
+  // Esc ou o fechar: o foco volta para a casa do dia.
+  function fechar() {
+    if (!escolhido) return;
+    const casa = tabelaRef.current?.querySelector<HTMLButtonElement>(`button[data-dia="${escolhido}"]`);
+    setEscolhido(null);
+    casa?.focus();
+  }
 
   return (
     <div className="agenda-grupos">
@@ -456,7 +484,7 @@ function CalendarioDoMes({ acoes, alvoDoFocoRef, mes, hoje, itens, completo, tru
         </p>
       )}
 
-      <table className="agenda-mes">
+      <table ref={tabelaRef} className="agenda-mes">
         <caption className="sr-only">Calendário de {rotuloDoMes(mes)}</caption>
         <thead>
           <tr>
@@ -464,56 +492,146 @@ function CalendarioDoMes({ acoes, alvoDoFocoRef, mes, hoje, itens, completo, tru
           </tr>
         </thead>
         <tbody>
-          {semanasDoMes(mes).map(semana => (
-            <tr key={semana.find(Boolean)}>
-              {semana.map((dia, i) => {
-                if (!dia) return <td key={`vazio-${i}`} className="agenda-mes-casa-fora" />;
-                const doDiaNaGrade = porDia.get(dia) ?? [];
-                const prazosDoDiaCompletos = prazosCompletosAte(dia, truncada, fronteira);
-                const resto = doDiaNaGrade.length - MARCAS_POR_DIA;
-                return (
-                  <td key={dia} className="agenda-mes-casa">
-                    <button
-                      type="button"
-                      className="agenda-dia"
-                      aria-pressed={dia === escolhido}
-                      aria-current={dia === hoje ? 'date' : undefined}
-                      aria-controls={idDoDia}
-                      aria-label={`${rotuloDoDia(dia)}, ${resumoDoDia(doDiaNaGrade, prazosDoDiaCompletos)}`}
-                      onClick={() => setEscolhido(dia)}
-                    >
-                      <span className="agenda-dia-numero">{Number(dia.slice(8))}</span>
-                      <span className="agenda-dia-marcas" aria-hidden="true">
-                        {doDiaNaGrade.slice(0, MARCAS_POR_DIA).map(item => (
-                          <span key={item.chave} className={`agenda-marca ${classeDaMarca(item)}`}>
-                            <span className="agenda-marca-texto">{item.hora ? `${item.hora} ` : ''}{item.titulo}</span>
+          {semanasDoMes(mes).map(semana => {
+            const coluna = escolhido ? semana.indexOf(escolhido) : -1;
+            return (
+              <Fragment key={semana.find(Boolean)}>
+                <tr>
+                  {semana.map((dia, i) => {
+                    if (!dia) return <td key={`vazio-${i}`} className="agenda-mes-casa-fora" />;
+                    const doDiaNaGrade = porDia.get(dia) ?? [];
+                    const prazosDoDiaCompletos = prazosCompletosAte(dia, truncada, fronteira);
+                    const resto = doDiaNaGrade.length - MARCAS_POR_DIA;
+                    const feriados = feriadosDoDia(dia);
+                    const aberto = dia === escolhido;
+                    return (
+                      <td key={dia} className="agenda-mes-casa">
+                        <button
+                          type="button"
+                          className="agenda-dia"
+                          data-dia={dia}
+                          aria-expanded={aberto}
+                          aria-controls={aberto ? idDoDia : undefined}
+                          aria-current={dia === hoje ? 'date' : undefined}
+                          aria-label={`${rotuloDoDia(dia)}${feriados.map(f => `, ${rotuloNaCasa(f)}`).join('')}, ${resumoDoDia(doDiaNaGrade, prazosDoDiaCompletos)}`}
+                          onClick={() => alternar(dia)}
+                          onKeyDown={e => { if (e.key === 'Escape' && aberto) fechar(); }}
+                        >
+                          <span className="agenda-dia-topo">
+                            <span className="agenda-dia-numero">{Number(dia.slice(8))}</span>
+                            {feriados.length > 0 && <span className={`agenda-dia-feriado-marca ${classeDoFeriado(feriados)}`} aria-hidden="true" />}
                           </span>
-                        ))}
-                        {resto > 0 && <span className="agenda-dia-resto">+{resto}</span>}
-                      </span>
-                    </button>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
+                          <span className="agenda-dia-marcas" aria-hidden="true">
+                            {doDiaNaGrade.slice(0, MARCAS_POR_DIA).map(item => (
+                              <span key={item.chave} className={`agenda-marca ${classeDaMarca(item)}`}>
+                                <span className="agenda-marca-texto">{item.hora ? `${item.hora} ` : ''}{item.titulo}</span>
+                              </span>
+                            ))}
+                            {resto > 0 && <span className="agenda-dia-resto">+{resto}<span className="hidden sm:inline"> mais</span></span>}
+                          </span>
+                          {/* Com itens, o conteúdo tem a casa e o feriado fica só na marca. */}
+                          {doDiaNaGrade.length === 0 && feriados.map(f => (
+                            <span key={f.nome} className={`agenda-dia-feriado agenda-dia-feriado-${f.tipo}`} aria-hidden="true">
+                              <span className="agenda-dia-feriado-tipo">{ROTULO_DO_TIPO_DE_FERIADO[f.tipo]}</span>
+                              <span className="truncate">{f.nome}</span>
+                            </span>
+                          ))}
+                        </button>
+                      </td>
+                    );
+                  })}
+                </tr>
+                {escolhido && coluna >= 0 && (
+                  <tr className="agenda-peek-linha">
+                    <td colSpan={7}>
+                      <PeekDoDia
+                        id={idDoDia}
+                        idDoTitulo={idDoTitulo}
+                        alvoDoFocoRef={alvoDoFocoRef}
+                        dia={escolhido}
+                        coluna={coluna}
+                        itens={porDia.get(escolhido) ?? []}
+                        completo={prazosCompletosAte(escolhido, truncada, fronteira)}
+                        hoje={hoje}
+                        acoes={acoes}
+                        onFechar={fechar}
+                      />
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
         </tbody>
       </table>
-
-      <section id={idDoDia} className="agenda-grupo" aria-labelledby={`${idDoDia}-titulo`}>
-        <h3 id={`${idDoDia}-titulo`} ref={alvoDoFocoRef} tabIndex={-1} className="agenda-dia-titulo">{rotuloDoDia(escolhido)}</h3>
-        {doDia.length > 0 ? (
-          <ul className="agenda-lista">
-            {doDia.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} acoes={acoes} />)}
-          </ul>
-        ) : (
-          <p className="agenda-grupo-vazio">
-            {diaCompleto ? 'Nenhum prazo aberto ou compromisso neste dia.' : `Nenhum compromisso neste dia, e ${PODE_HAVER_PRAZOS}.`}
-          </p>
-        )}
-      </section>
     </div>
   );
+}
+
+interface PeekDoDiaProps {
+  id: string;
+  idDoTitulo: string;
+  alvoDoFocoRef: Ref<HTMLHeadingElement>;
+  dia: string;
+  // A coluna da casa, de 0 a 6, para a seta apontar para ela.
+  coluna: number;
+  itens: ItemDaAgenda[];
+  completo: boolean;
+  hoje: string;
+  acoes: AcoesDoCompromisso;
+  onFechar: () => void;
+}
+
+// O peek de um dia: a data, o feriado quando há, e os itens na ordem da agenda,
+// cada um com o caminho que já tem (o prazo leva à origem, o compromisso abre o
+// detalhe). Esc fecha.
+function PeekDoDia({ id, idDoTitulo, alvoDoFocoRef, dia, coluna, itens, completo, hoje, acoes, onFechar }: PeekDoDiaProps) {
+  const feriados = feriadosDoDia(dia);
+  return (
+    <section
+      id={id}
+      className="agenda-peek"
+      aria-labelledby={idDoTitulo}
+      style={{ '--agenda-peek-coluna': coluna } as CSSProperties}
+      onKeyDown={e => { if (e.key === 'Escape') onFechar(); }}
+    >
+      <div className="agenda-peek-cabecalho">
+        <h3 id={idDoTitulo} ref={alvoDoFocoRef} tabIndex={-1} className="agenda-dia-titulo">{rotuloDoDia(dia)}</h3>
+        <button type="button" className="agenda-peek-fechar" aria-label="Fechar o dia" onClick={onFechar}>
+          <X size={16} aria-hidden="true" />
+        </button>
+      </div>
+      {feriados.length > 0 && (
+        <div className="agenda-peek-feriados">
+          {feriados.map(f => (
+            <p key={f.nome} className={`agenda-peek-feriado agenda-peek-feriado-${f.tipo}`}>
+              <Flag size={14} aria-hidden="true" />
+              {rotuloDoFeriado(f)}
+            </p>
+          ))}
+        </div>
+      )}
+      {itens.length > 0 ? (
+        <ul className="agenda-lista">
+          {itens.map(item => <ItemDaAgendaNaLista key={item.chave} item={item} hoje={hoje} acoes={acoes} />)}
+        </ul>
+      ) : (
+        <p className="agenda-grupo-vazio">
+          {completo ? 'Nenhum prazo aberto ou compromisso neste dia.' : `Nenhum compromisso neste dia, e ${PODE_HAVER_PRAZOS}.`}
+        </p>
+      )}
+    </section>
+  );
+}
+
+// "feriado: Natal", "ponto facultativo: Carnaval", no rótulo da casa.
+function rotuloNaCasa(feriado: Feriado): string {
+  return `${ROTULO_DO_TIPO_DE_FERIADO[feriado.tipo].toLowerCase()}: ${feriado.nome}`;
+}
+
+// A marca da casa é de feriado se algum do dia é; só ponto facultativo, a outra.
+function classeDoFeriado(feriados: Feriado[]): string {
+  return feriados.some(f => f.tipo === 'feriado') ? 'agenda-dia-feriado-marca-feriado' : 'agenda-dia-feriado-marca-facultativo';
 }
 
 // Prazo vencido ou de hoje em alerta; os outros prazos e os compromissos, cada um na sua cor.

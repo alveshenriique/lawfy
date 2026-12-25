@@ -65,6 +65,9 @@ async function montar(lista: Compromisso[] = [AUDIENCIA]) {
   const montado = createRoot(container);
   root = montado;
   await act(async () => montado.render(createElement(MemoryRouter, null, createElement(Agenda))));
+  // O peek do dia começa fechado: abre o de hoje, onde estão os itens dos testes.
+  const casaDeHoje = container.querySelector<HTMLButtonElement>('button.agenda-dia[aria-current="date"]');
+  if (casaDeHoje) await act(async () => { casaDeHoje.click(); });
 }
 
 // O modal e a confirmação vão para o body, fora do container: os helpers olham a página toda.
@@ -123,6 +126,9 @@ function tirarFocoAoMover() {
   }
 }
 
+async function abrirPeekDeHoje() {
+  await clicar(container.querySelector<HTMLButtonElement>('button.agenda-dia[aria-current="date"]')!);
+}
 async function abrirDetalhe(titulo = AUDIENCIA.titulo) {
   await clicarComFoco(botao(`Ver dados: ${titulo}`));
 }
@@ -224,12 +230,17 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
       await abrirDetalhe();
       await clicar(container.querySelector<HTMLButtonElement>('[aria-label="Próximo mês"]')!);
       await clicar(container.querySelector<HTMLButtonElement>('[aria-label="Mês anterior"]')!);
+      // A troca de mês fecha o peek, e o detalhe com ele.
+      expect(container.querySelector('section[id]')).toBeNull();
+      await abrirPeekDeHoje();
       expect(container.querySelector('.agenda-item-dados')).toBeNull();
 
       await abrirDetalhe();
       await clicar(botao('Próximos 30 dias'));
       expect(container.querySelector('.agenda-item-dados')).toBeNull();
       await clicar(botao('Mês'));
+      expect(container.querySelector('section[id]')).toBeNull();
+      await abrirPeekDeHoje();
       expect(container.querySelector('.agenda-item-dados')).toBeNull();
     });
   });
@@ -615,11 +626,14 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
 
       const dia22 = [...container.querySelectorAll<HTMLButtonElement>('.agenda-dia')]
         .find(b => b.querySelector('.agenda-dia-numero')?.textContent === '22')!;
+      // Abrir o dia leva o foco ao título do peek dele.
       await clicarComFoco(dia22);
-      expect(document.activeElement).toBe(dia22);
+      const tituloDo22 = tituloDoDia();
+      expect(tituloDo22?.textContent).toMatch(/22 de dezembro/);
+      expect(document.activeElement).toBe(tituloDo22);
 
       await act(async () => { recarga.soltar([]); });
-      expect(document.activeElement).toBe(dia22);
+      expect(document.activeElement).toBe(tituloDo22);
     });
 
     it('erro com o item que fica, e a usuária solta o foco antes da recarga: a guarda não o puxa, o botão segue na página', async () => {

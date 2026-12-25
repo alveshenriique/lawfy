@@ -410,7 +410,7 @@ export function Financeiro() {
                                   <button className="btn-table-edit w-20" onClick={() => setParcelaToEdit(parcela)} disabled={saving}>
                                     Editar
                                   </button>
-                                  <button className={`${parcela.pago ? 'btn-table-edit' : 'btn-table-delete'} w-20`} onClick={() => handleTogglePagamento(parcela.id, parcela.pago)} disabled={saving}>
+                                  <button className="btn-table-edit w-20" onClick={() => handleTogglePagamento(parcela.id, parcela.pago)} disabled={saving}>
                                     {parcela.pago ? 'Desfazer' : 'Quitar'}
                                   </button>
                                 </div>
