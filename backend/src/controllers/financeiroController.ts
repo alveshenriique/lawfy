@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { createUserClient } from '../config/supabase';
 import { AppError } from '../errors/appError';
 import { centavosParaReais, hojeEmSaoPaulo, reaisParaCentavos } from '../utils/financeiro';
+import { lerTodas } from '../utils/paginacao';
 import {
   EdicaoInvalidaError,
   planejarCascataDatas,
@@ -71,14 +72,18 @@ class FinanceiroController {
     try {
       const supabase = createUserClient(req.token!);
 
-      const { data, error } = await supabase
+      // Todos os lançamentos, em leituras de 1000: uma leitura só viria cortada
+      // no max rows do PostgREST, sem aviso, e o valor a receber sairia menor.
+      // Lê por id crescente, para um lançamento criado no meio da leitura entrar
+      // no fim sem deslocar as páginas já lidas, e devolve em id decrescente,
+      // como sempre.
+      const data = (await lerTodas<any>('lançamentos', (de, ate) => supabase
         .from('financeiro')
         .select('*, parcelas(*), processos(id, numero_processo, nome_partes, clientes(id, nome))')
-        .order('id', { ascending: false });
+        .order('id', { ascending: true })
+        .range(de, ate))).reverse();
 
-      if (error) throw new AppError(error.message, 400);
-
-      const dataOrdenada = data?.map(financeiro => ({
+      const dataOrdenada = data.map(financeiro => ({
         ...financeiro,
         parcelas: (financeiro.parcelas ?? []).sort((a: any, b: any) => {
           if (a.pago !== b.pago) return a.pago ? 1 : -1;
