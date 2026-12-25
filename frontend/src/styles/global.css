@@ -636,13 +636,15 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-xs font-medium tabular-nums text-lawfy-text;
 }
 
+/* Quebra só entre palavras; a palavra que não cabe na coluna ganha reticências,
+   sem invadir a vizinha e sem partir no meio. */
 .carga-anotacao {
-  @apply max-w-full break-words text-2xs leading-tight text-lawfy-text-soft;
+  @apply max-w-full overflow-hidden text-ellipsis text-2xs leading-tight text-lawfy-text-soft;
 }
 
-/* O nome do feriado nunca invade a coluna vizinha: uma linha só, com reticências. */
+/* No celular o nome do feriado não cabe e o toque não mostra o title: some. */
 .carga-anotacao-feriado {
-  @apply truncate;
+  @apply max-md:hidden;
 }
 
 .carga-anotacao-atual {

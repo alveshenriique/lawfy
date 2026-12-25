@@ -99,17 +99,18 @@ function diaPorExtenso(data: string): string {
 }
 
 // Título do painel: a semana de pico, ou o que se sabe quando não há prazo.
-// Pico incerto (semana incompleta depois dele) não vira afirmação: diz só o
-// mínimo daquela semana.
+// Pico incerto (semana incompleta depois dele) não vira afirmação: o número é o
+// daquela semana, exato quando ela está completa, e a incerteza fica só sobre
+// as semanas seguintes, no superlativo com ressalva.
 export function tituloDaCarga(carga: CargaDePrazos): string {
   const { pico } = carga;
-  if (pico && carga.picoCerto) {
-    // "1+" já é plural: pode ser mais de um.
-    const prazos = pico.prazos === 1 && pico.completa ? 'prazo' : 'prazos';
-    return `Semana de ${diaPorExtenso(pico.inicio)} concentra ${contagemDaSemana(pico)} ${prazos}`;
-  }
   if (pico) {
-    return `Ao menos ${pico.prazos} ${pico.prazos === 1 ? 'prazo' : 'prazos'} na semana de ${diaPorExtenso(pico.inicio)}`;
+    // "1+" já é plural: pode ser mais de um.
+    const prazos = `${contagemDaSemana(pico)} ${pico.prazos === 1 && pico.completa ? 'prazo' : 'prazos'}`;
+    const semana = diaPorExtenso(pico.inicio);
+    return carga.picoCerto
+      ? `Semana de ${semana} concentra ${prazos}`
+      : `${prazos} na semana de ${semana}, a maior até onde a agenda mostra`;
   }
   return carga.completa
     ? `Nenhum prazo aberto nas próximas ${SEMANAS_DA_CARGA} semanas`
