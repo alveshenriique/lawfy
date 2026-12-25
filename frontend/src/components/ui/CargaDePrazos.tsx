@@ -69,8 +69,9 @@ export function PainelDeCargaDePrazos({ carga, loading, error, onTentarDeNovo }:
                 <div className="carga-eixo" aria-hidden="true">
                   <span className="carga-data">{rotuloCurtoDaSemana(semana)}</span>
                   {semana.atual && <span className="carga-anotacao carga-anotacao-atual">esta semana</span>}
-                  {/* Um feriado por linha, cortado com reticências na largura da
-                      coluna; o nome inteiro fica no title. */}
+                  {/* Um feriado por linha, com o nome inteiro no title. No celular
+                      some: não cabe e o toque não mostra o title. O leitor de
+                      tela tem o nome inteiro no sr-only acima. */}
                   {semana.feriados.map(feriado => (
                     <span key={feriado.nome} className="carga-anotacao carga-anotacao-feriado" title={feriado.nome}>
                       {nomeCurtoDoFeriado(feriado)}

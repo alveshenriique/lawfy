@@ -179,14 +179,15 @@ describe('cargaDePrazos: lista cortada em 100', () => {
     expect(carga.pico?.inicio).toBe('2027-03-15');
     expect(carga.pico?.completa).toBe(true);
     expect(carga.picoCerto).toBe(false);
-    expect(tituloDaCarga(carga)).toBe('Ao menos 60 prazos na semana de 15 de março');
+    // 60 é exato para a semana de 15/03; a dúvida é só sobre as seguintes.
+    expect(tituloDaCarga(carga)).toBe('60 prazos na semana de 15 de março, a maior até onde a agenda mostra');
   });
 
-  it('pico na semana da fronteira, com semanas depois: também incerto, e o mínimo sem "+"', () => {
+  it('pico na semana da fronteira, com semanas depois: também incerto, e com "+" porque ela mesma pode ter mais', () => {
     const carga = cargaDePrazos([...cem.slice(0, 40), ...cem.slice(50)], hoje, true, '2027-03-24');
 
     expect(carga.picoCerto).toBe(false);
-    expect(tituloDaCarga(carga)).toBe('Ao menos 50 prazos na semana de 22 de março');
+    expect(tituloDaCarga(carga)).toBe('50+ prazos na semana de 22 de março, a maior até onde a agenda mostra');
   });
 
   it('pico incompleto na última semana: nada depois dele, então é o pico, com "+"', () => {
@@ -204,9 +205,9 @@ describe('cargaDePrazos: lista cortada em 100', () => {
     expect(tituloDaCarga(carga)).toBe('Semana de 19 de abril concentra 1+ prazos');
   });
 
-  it('o mínimo de um prazo fica no singular', () => {
+  it('pico incerto de um prazo exato fica no singular', () => {
     const carga = cargaDePrazos([prazo('a', '2027-03-17'), prazo('b', '2027-03-24')], hoje, true, '2027-03-24');
-    expect(tituloDaCarga(carga)).toBe('Ao menos 1 prazo na semana de 15 de março');
+    expect(tituloDaCarga(carga)).toBe('1 prazo na semana de 15 de março, a maior até onde a agenda mostra');
   });
 
   it('fronteira depois da última semana: todas completas, sem "+" e o pico certo', () => {

@@ -163,7 +163,7 @@ describe('Dashboard', () => {
     // A fronteira é 04/01: a semana dela e as seguintes podem ter mais.
     expect(semanas.map(li => li.querySelector('.carga-numero')!.textContent)).toEqual(['2', '1+', '0+', '0+', '0+', '0+']);
     // A de 28/12 é a maior carregada, mas as seguintes podem ter mais: não afirma o pico.
-    expect(container.querySelector('.carga-titulo')!.textContent).toBe('Ao menos 2 prazos na semana de 28 de dezembro');
+    expect(container.querySelector('.carga-titulo')!.textContent).toBe('2 prazos na semana de 28 de dezembro, a maior até onde a agenda mostra');
   });
 
   it('a semana atual é a do hoje de São Paulo mesmo quando em UTC já é outra semana', async () => {

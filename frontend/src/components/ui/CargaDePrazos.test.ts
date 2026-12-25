@@ -73,10 +73,21 @@ describe('PainelDeCargaDePrazos', () => {
   it('pico incerto (semana incompleta depois dele): sem destaque, e o leitor de tela não afirma o pico', async () => {
     await montar(createElement(PainelDeCargaDePrazos, pronto([...varios(60, '2027-03-17'), ...varios(40, '2027-03-24')], true, '2027-03-24')));
 
-    expect(texto('.carga-titulo')).toBe('Ao menos 60 prazos na semana de 15 de março');
+    expect(texto('.carga-titulo')).toBe('60 prazos na semana de 15 de março, a maior até onde a agenda mostra');
     expect(container.querySelector('.carga-semana-pico')).toBeNull();
     expect(texto('.sr-only', semanas()[0])).toBe('Semana de 15 de março, esta semana, 60 prazos, a maior até onde a agenda mostra');
     expect(container.textContent).not.toContain('a semana de maior carga');
+  });
+
+  it('lista cortada com pico certo (incompleto na última semana): o destaque olha a completude do pico, não a geral', async () => {
+    // Fronteira na quarta da sexta semana: as cinco primeiras completas, a sexta
+    // não. A carga toda está incompleta, mas nada vem depois do pico.
+    await montar(createElement(PainelDeCargaDePrazos, pronto([prazo('a', '2027-03-17'), ...varios(5, '2027-04-21')], true, '2027-04-21')));
+
+    expect(texto('.carga-titulo')).toBe('Semana de 19 de abril concentra 5+ prazos');
+    expect(semanas().map(li => li.classList.contains('carga-semana-pico'))).toEqual([false, false, false, false, false, true]);
+    expect(texto('.sr-only', semanas()[5])).toBe('Semana de 19 de abril, 5 prazos, pode haver mais, com Tiradentes, a semana de maior carga');
+    expect(container.querySelector('.carga-nota')).not.toBeNull();
   });
 
   it('dois feriados na semana: um por linha, cortado na coluna, com o nome inteiro no title', async () => {
