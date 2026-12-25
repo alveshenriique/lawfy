@@ -78,6 +78,10 @@ const casa = (rotulo: string) => {
   return b;
 };
 const clicar = (alvo: HTMLElement) => act(async () => { alvo.click(); });
+const abrirDia = (rotulo: string) => clicar(casa(rotulo));
+const HOJE_NA_GRADE = 'quarta-feira, 23 de dezembro';
+const peek = () => container.querySelector('section[id]');
+const tecla = (alvo: Element, key: string) => act(async () => { alvo.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
 // Títulos dos itens do painel do dia ou da lista, na ordem da tela.
 const titulos = (dentro: ParentNode = container) => [...dentro.querySelectorAll('.agenda-item-titulo')].map(t => t.textContent);
 const painelDoDia = () => container.querySelector('section[id]')!;
@@ -110,11 +114,19 @@ describe('página Agenda', () => {
     expect(listarCompromissos).toHaveBeenCalledWith('2026-12-01', '2026-12-31');
     expect(listarPrazos).toHaveBeenCalledWith(1, 100, 'aberto');
     expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
-    const hoje = casa('quarta-feira, 23 de dezembro');
+    const hoje = casa(HOJE_NA_GRADE);
     expect(hoje.getAttribute('aria-current')).toBe('date');
-    expect(hoje.getAttribute('aria-pressed')).toBe('true');
     expect(hoje.getAttribute('aria-label')).toBe('quarta-feira, 23 de dezembro, 1 prazo e 2 compromissos');
+    // O peek começa fechado.
+    expect(hoje.getAttribute('aria-expanded')).toBe('false');
+    expect(peek()).toBeNull();
+
+    await abrirDia(HOJE_NA_GRADE);
+    expect(hoje.getAttribute('aria-expanded')).toBe('true');
+    expect(hoje.getAttribute('aria-controls')).toBe(peek()!.id);
     expect(texto('.agenda-dia-titulo')).toBe('quarta-feira, 23 de dezembro');
+    // O foco entra no peek, pelo título com a data.
+    expect(document.activeElement).toBe(container.querySelector('h3.agenda-dia-titulo'));
     expect(titulos(painelDoDia())).toEqual(['Prazo 1', 'Compromisso manha', 'Compromisso tarde']);
   });
 
@@ -123,10 +135,45 @@ describe('página Agenda', () => {
     listarCompromissos.mockResolvedValue([compromisso('a', '2026-12-28', '10:00'), compromisso('b', '2026-12-28')]);
     await montar();
 
+    await abrirDia(HOJE_NA_GRADE);
     expect(texto('section[id] .agenda-grupo-vazio')).toBe('Nenhum prazo aberto ou compromisso neste dia.');
-    await clicar(casa('segunda-feira, 28 de dezembro'));
-    expect(casa('segunda-feira, 28 de dezembro').getAttribute('aria-pressed')).toBe('true');
+    // Um peek por vez: abrir outro dia troca o aberto.
+    await abrirDia('segunda-feira, 28 de dezembro');
+    expect(casa('segunda-feira, 28 de dezembro').getAttribute('aria-expanded')).toBe('true');
+    expect(casa(HOJE_NA_GRADE).getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelectorAll('section[id]')).toHaveLength(1);
     expect(titulos(painelDoDia())).toEqual(['Compromisso b', 'Compromisso a']);
+  });
+
+  it('Esc e o fechar fecham o peek e devolvem o foco à casa; o dia aberto, clicado de novo, fecha', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([compromisso('a', '2026-12-28')]);
+    await montar();
+
+    await abrirDia('segunda-feira, 28 de dezembro');
+    await tecla(document.activeElement!, 'Escape');
+    expect(peek()).toBeNull();
+    expect(document.activeElement).toBe(casa('segunda-feira, 28 de dezembro'));
+
+    await abrirDia('segunda-feira, 28 de dezembro');
+    await clicar(botao('Fechar o dia'));
+    expect(peek()).toBeNull();
+    expect(document.activeElement).toBe(casa('segunda-feira, 28 de dezembro'));
+
+    await abrirDia('segunda-feira, 28 de dezembro');
+    await abrirDia('segunda-feira, 28 de dezembro');
+    expect(peek()).toBeNull();
+    expect(casa('segunda-feira, 28 de dezembro').getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('trocar de visão fecha o peek: voltar ao mês não o traz aberto', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar();
+    await abrirDia(HOJE_NA_GRADE);
+    await clicar(botao('Próximos 30 dias'));
+    await clicar(botao('Mês'));
+    expect(peek()).toBeNull();
   });
 
   it('casa com mais de três itens mostra três marcas e o "+N"', async () => {
@@ -135,7 +182,10 @@ describe('página Agenda', () => {
     await montar();
     const dia = casa('quinta-feira, 10 de dezembro');
     expect(dia.querySelectorAll('.agenda-marca')).toHaveLength(3);
-    expect(dia.querySelector('.agenda-dia-resto')?.textContent).toBe('+2');
+    expect(dia.querySelector('.agenda-dia-resto')?.textContent).toBe('+2 mais');
+    // O "+N mais" é parte da casa: abre o mesmo peek, com todos os itens.
+    await clicar(dia.querySelector<HTMLElement>('.agenda-dia-resto')!);
+    expect(titulos(painelDoDia())).toEqual(['a', 'b', 'c', 'd', 'e'].map(id => `Compromisso ${id}`));
   });
 
   it('o próximo mês pede o período dele; mês sem item tem mensagem própria, e o foco fica no botão', async () => {
@@ -143,6 +193,7 @@ describe('página Agenda', () => {
     listarCompromissos.mockResolvedValueOnce([]).mockResolvedValueOnce([]);
     await montar();
     expect(container.querySelector('.agenda-grupos > .agenda-grupo-vazio')).toBeNull();
+    await abrirDia(HOJE_NA_GRADE);
 
     const proximo = botao('Próximo mês');
     proximo.focus();
@@ -151,8 +202,8 @@ describe('página Agenda', () => {
     expect(listarCompromissos).toHaveBeenLastCalledWith('2027-01-01', '2027-01-31');
     expect(texto('.agenda-mes-titulo')).toBe('janeiro de 2027');
     expect(texto('.agenda-grupos > .agenda-grupo-vazio')).toBe('Nenhum prazo aberto ou compromisso em janeiro de 2027.');
-    // Fora do mês atual, o dia escolhido é o 1º.
-    expect(texto('.agenda-dia-titulo')).toBe('sexta-feira, 1 de janeiro');
+    // Trocar de mês fecha o peek; o foco fica no botão.
+    expect(peek()).toBeNull();
     expect(document.activeElement).toBe(proximo);
   });
 
@@ -170,6 +221,7 @@ describe('página Agenda', () => {
     listarPrazos.mockResolvedValue(pagina([prazo('1', '2026-12-23'), prazo('2', '2026-12-23', false)]));
     listarCompromissos.mockResolvedValue([]);
     await montar();
+    await abrirDia(HOJE_NA_GRADE);
 
     const links = [...painelDoDia().querySelectorAll('a')];
     expect(links.map(a => a.getAttribute('href'))).toEqual(['/intimacoes?intimacao=int-1', '/prazos']);
@@ -183,6 +235,7 @@ describe('página Agenda', () => {
       horaFim: '10:30', local: 'Fórum Lafayette', descricao: 'Levar documentos', lembreteDias: 2,
     })]);
     await montar();
+    await abrirDia(HOJE_NA_GRADE);
 
     expect(texto('.agenda-item-hora')).toBe('09:30 às 10:30');
     expect(texto('.agenda-item-tipo')).toBe('Audiência');
@@ -294,6 +347,7 @@ describe('página Agenda', () => {
     await montar();
 
     expect(texto('.prazo-aviso')).toContain('com vencimento a partir de 10/12/2026');
+    await abrirDia(HOJE_NA_GRADE);
     expect(vazioDoDia()).toBe(`Nenhum compromisso neste dia, e ${PODE_HAVER}.`);
     // Antes da fronteira, o dia está completo.
     await clicar(casa('quarta-feira, 9 de dezembro'));
@@ -398,6 +452,7 @@ describe('página Agenda', () => {
     expect(listarCompromissos).toHaveBeenCalledTimes(2);
     expect(listarCompromissos).toHaveBeenLastCalledWith('2026-12-01', '2026-12-31');
     expect(listarPrazos.mock.calls.length).toBe(pedidosDePrazos);
+    await abrirDia(HOJE_NA_GRADE);
     expect(titulos(painelDoDia())).toEqual(['Compromisso a']);
   });
 
@@ -411,7 +466,55 @@ describe('página Agenda', () => {
     expect(listarPrazos).toHaveBeenCalledTimes(2);
     expect(listarCompromissos).toHaveBeenCalledTimes(2);
     expect(container.querySelector('[role="alert"]')).toBeNull();
+    await abrirDia(HOJE_NA_GRADE);
     expect(titulos(painelDoDia())).toEqual(['Prazo 1', 'Compromisso a']);
+  });
+
+  it('feriado é atributo do dia: na casa e no peek, sem contar como item', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    // 25/12 com item, 8/12 sem feriado; o Natal fica só na marca.
+    listarCompromissos.mockResolvedValue([compromisso('a', '2026-12-25', '10:00')]);
+    await montar();
+
+    const natal = casa('sexta-feira, 25 de dezembro');
+    expect(natal.getAttribute('aria-label')).toBe('sexta-feira, 25 de dezembro, feriado: Natal, 1 compromisso');
+    expect(natal.querySelector('.agenda-dia-feriado-marca')).not.toBeNull();
+    expect(natal.querySelector('.agenda-dia-feriado')).toBeNull();
+    expect(casa('terça-feira, 8 de dezembro').querySelector('.agenda-dia-feriado-marca')).toBeNull();
+
+    await abrirDia('sexta-feira, 25 de dezembro');
+    expect(texto('.agenda-peek-feriado')).toBe('Feriado: Natal');
+    expect(titulos(painelDoDia())).toEqual(['Compromisso a']);
+  });
+
+  it('feriado no dia sem itens: o nome aparece na casa, e o vazio do peek segue o de sempre', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar();
+    await clicar(botao('Mês anterior'));
+
+    const finados = casa('segunda-feira, 2 de novembro');
+    expect(finados.getAttribute('aria-label')).toBe('segunda-feira, 2 de novembro, feriado: Finados, sem itens');
+    expect(finados.querySelector('.agenda-dia-feriado-tipo')?.textContent).toBe('Feriado');
+    expect(finados.querySelector('.agenda-dia-feriado')?.textContent).toBe('FeriadoFinados');
+    await abrirDia('segunda-feira, 2 de novembro');
+    expect(texto('.agenda-peek-feriado')).toBe('Feriado: Finados');
+    expect(vazioDoDia()).toBe('Nenhum prazo aberto ou compromisso neste dia.');
+  });
+
+  it('Carnaval é ponto facultativo, com rótulo distinto de feriado, na casa e no peek', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar();
+    await clicar(botao('Próximo mês'));
+    await clicar(botao('Próximo mês'));
+
+    const carnaval = casa('terça-feira, 9 de fevereiro');
+    expect(carnaval.getAttribute('aria-label')).toBe('terça-feira, 9 de fevereiro, ponto facultativo: Carnaval, sem itens');
+    expect(carnaval.querySelector('.agenda-dia-feriado-tipo')?.textContent).toBe('Ponto facultativo');
+    expect(carnaval.querySelector('.agenda-dia-feriado-marca-facultativo')).not.toBeNull();
+    await abrirDia('terça-feira, 9 de fevereiro');
+    expect(texto('.agenda-peek-feriado')).toBe('Ponto facultativo: Carnaval');
   });
 
   it('"Ver todos os prazos" leva a Prazos, que no celular não está na barra de baixo', async () => {

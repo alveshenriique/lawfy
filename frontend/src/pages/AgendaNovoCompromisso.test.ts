@@ -71,6 +71,9 @@ async function montar() {
   const montado = createRoot(container);
   root = montado;
   await act(async () => montado.render(createElement(MemoryRouter, null, createElement(Agenda))));
+  // O peek do dia começa fechado: abre o de hoje, onde estão os itens dos testes.
+  const casaDeHoje = container.querySelector<HTMLButtonElement>('button.agenda-dia[aria-current="date"]');
+  if (casaDeHoje) await act(async () => { casaDeHoje.click(); });
 }
 
 const botao = (nome: string) => {
@@ -530,11 +533,15 @@ describe('Agenda: novo compromisso', () => {
     listar.mockReturnValueOnce(tentativa.promessa);
     await clicarComFoco(botao('Tentar novamente'));
     const dia = container.querySelector<HTMLButtonElement>('button.agenda-dia[aria-label*="10 de dezembro"]')!;
+    // Abrir o dia leva o foco ao título do peek dele.
     await clicarComFoco(dia);
+    const tituloDo10 = container.querySelector('h3.agenda-dia-titulo');
+    expect(tituloDo10?.textContent).toMatch(/10 de dezembro/);
+    expect(document.activeElement).toBe(tituloDo10);
 
     await act(async () => { tentativa.soltar([compromisso('a', '2026-12-23', { titulo: 'Já estava' })]); });
     expect(anuncioDaRecarga()).toBe('Compromissos atualizados.');
-    expect(document.activeElement).toBe(dia);
+    expect(document.activeElement).toBe(tituloDo10);
   });
 
   it('a usuária abriu o "Novo Compromisso" durante a tentativa: o foco não vai para trás do modal', async () => {
