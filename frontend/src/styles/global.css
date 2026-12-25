@@ -568,6 +568,91 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply bg-lawfy-surface rounded-xl border border-lawfy-border shadow-sm overflow-hidden;
 }
 
+/* Duas colunas do mockup a partir de lg: a larga (3/5) à esquerda e a estreita
+   (2/5) à direita; os painéis de uma linha ficam da mesma altura. */
+.dashboard-grade {
+  @apply grid grid-cols-1 lg:grid-cols-5 gap-x-6;
+}
+
+.dashboard-coluna {
+  @apply flex flex-col min-w-0 lg:col-span-2;
+}
+
+.dashboard-coluna-larga {
+  @apply lg:col-span-3;
+}
+
+.dashboard-coluna > .dashboard-panel {
+  @apply flex-1;
+}
+
+/* Carga de prazos: barras verticais em CSS, a de pico na cor da marca. */
+.carga {
+  @apply flex flex-col gap-4 p-4 h-full;
+}
+
+.carga-titulo {
+  @apply text-sm font-semibold text-lawfy-text;
+}
+
+.carga-subtitulo {
+  @apply text-xs text-lawfy-text-soft mt-0.5;
+}
+
+/* As colunas vêm do componente, uma por semana (SEMANAS_DA_CARGA). */
+.carga-grafico {
+  @apply grid gap-2 mt-auto;
+}
+
+.carga-semana {
+  @apply flex flex-col items-center min-w-0;
+}
+
+.carga-coluna {
+  @apply flex flex-col items-center justify-end gap-1 w-full h-40 border-b border-lawfy-border;
+}
+
+.carga-numero {
+  @apply text-xs tabular-nums text-lawfy-text-soft;
+}
+
+.carga-barra {
+  @apply w-full max-w-10 rounded-t-md bg-lawfy-primary-soft;
+}
+
+.carga-semana-pico .carga-numero {
+  @apply font-semibold text-lawfy-text;
+}
+
+.carga-semana-pico .carga-barra {
+  @apply bg-lawfy-primary;
+}
+
+.carga-eixo {
+  @apply flex flex-col items-center gap-0.5 pt-1.5 text-center min-h-12 w-full;
+}
+
+.carga-data {
+  @apply text-xs font-medium tabular-nums text-lawfy-text;
+}
+
+.carga-anotacao {
+  @apply max-w-full break-words text-2xs leading-tight text-lawfy-text-soft;
+}
+
+/* O nome do feriado nunca invade a coluna vizinha: uma linha só, com reticências. */
+.carga-anotacao-feriado {
+  @apply truncate;
+}
+
+.carga-anotacao-atual {
+  @apply font-semibold text-lawfy-text;
+}
+
+.carga-nota {
+  @apply text-xs text-lawfy-text-soft;
+}
+
 .dashboard-panel-empty {
   @apply text-sm text-lawfy-text-soft text-center py-6 px-4;
 }

@@ -60,7 +60,7 @@ describe('PainelDePrazosEmBreve', () => {
     const [vencido, hoje, semana] = itens();
     expect(vencido.querySelector('.dashboard-tag')!.className).toContain('tag-vencimento-vencido');
     expect(vencido.querySelector('.dashboard-tag')!.textContent).toBe('Vencido');
-    expect(vencido.querySelector('.dashboard-list-sub')!.textContent).toBe('Vence em 20/12/2026 — Réplica');
+    expect(vencido.querySelector('.dashboard-list-sub')!.textContent).toBe('Vence em 20/12/2026 · Réplica');
     expect(vencido.querySelector('.dashboard-list-title')!.textContent).toBe('processo-v');
     expect(vencido.querySelector('a')!.getAttribute('href')).toBe('/intimacoes?intimacao=int-v');
     expect(hoje.querySelector('.dashboard-tag')!.textContent).toBe('Vence hoje');
