@@ -1,5 +1,6 @@
 import { AlertCircle, Scale, TrendingUp, Users } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
+import { PainelDeCargaDePrazos } from '../components/ui/CargaDePrazos';
 import { CardDeEstatistica } from '../components/ui/CardDeEstatistica';
 import { PainelDePrazosEmBreve, StatDePrazos } from '../components/ui/PrazosNoDashboard';
 import { useAuth } from '../hooks/useAuth';
@@ -10,6 +11,7 @@ import { useFinanceiro } from '../hooks/useFinanceiro';
 import { usePrazos } from '../hooks/usePrazos';
 import { prazosEmBreve } from '../utils/agenda';
 import { mesDe, nomeDoMes } from '../utils/calendario';
+import { cargaDePrazos } from '../utils/cargaDePrazos';
 import {
   clientesNovosNoMes, dataPorExtenso, formatarCentavos, formatarCentavosNoCard, resumoDeHoje, resumoDosRecebiveis, saudacao,
 } from '../utils/dashboard';
@@ -36,6 +38,7 @@ export function Dashboard() {
     loading: agenda.loading,
     error: agenda.error,
   };
+  const carga = agenda.loading || agenda.error ? null : cargaDePrazos(agenda.prazos, hoje, agenda.temMais, agenda.fronteira);
 
   const recebiveis = financeiro.loading || financeiro.error ? null : resumoDosRecebiveis(financeiro.financeiros, hoje);
   const audienciasDeHoje = compromissosDeHoje.loading || compromissosDeHoje.error
@@ -108,8 +111,16 @@ export function Dashboard() {
         />
       </section>
 
-      <p className="dashboard-section-label">Prazos vencendo em breve</p>
-      <PainelDePrazosEmBreve {...estadoDosPrazos} hoje={hoje} onTentarDeNovo={agenda.refresh} />
+      <div className="dashboard-grade">
+        <div className="dashboard-coluna dashboard-coluna-larga">
+          <p className="dashboard-section-label">Prazos vencendo em breve</p>
+          <PainelDePrazosEmBreve {...estadoDosPrazos} hoje={hoje} onTentarDeNovo={agenda.refresh} />
+        </div>
+        <div className="dashboard-coluna">
+          <p className="dashboard-section-label">Carga de prazos</p>
+          <PainelDeCargaDePrazos carga={carga} loading={agenda.loading} error={agenda.error} onTentarDeNovo={agenda.refresh} />
+        </div>
+      </div>
     </Layout>
   );
 }

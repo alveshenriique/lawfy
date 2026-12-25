@@ -86,7 +86,7 @@ export function PainelDePrazosEmBreve({
             const intimacao = prazo.intimacao;
             const numero = intimacao ? numeroDoProcesso(intimacao) : null;
             const titulo = intimacao?.processos?.clientes?.nome ?? numero ?? 'Processo sem número';
-            const detalhe = [`Vence em ${formatarDataIso(prazo.data_fim)}`, prazo.descricao].filter(Boolean).join(' — ');
+            const detalhe = [`Vence em ${formatarDataIso(prazo.data_fim)}`, prazo.descricao].filter(Boolean).join(' · ');
             // Sem a intimação visível, a caixa também não a acharia: vai para a agenda.
             const destino = intimacao ? `/intimacoes?intimacao=${encodeURIComponent(prazo.intimacao_id)}` : '/prazos';
             return (

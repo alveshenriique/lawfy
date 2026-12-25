@@ -53,7 +53,6 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 | React Router 7 | Roteamento client-side com filtros via URL params |
 | React Hook Form + Zod | Formulários com validação declarativa |
 | react-imask | Máscaras de CPF/CNPJ, telefone, CEP e número de processo |
-| Recharts | Gráficos interativos (área e donut chart) |
 | jsPDF + jspdf-autotable | Geração dos relatórios em PDF |
 | Axios | Cliente HTTP com interceptors para auth e erros globais |
 | react-hot-toast | Notificações de sucesso e erro |
@@ -127,7 +126,7 @@ lawfy/
 - CORS restrito aos domínios do frontend via variável de ambiente
 - **Cabeçalhos de segurança HTTP** no frontend: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` bloqueando câmera, microfone e geolocalização
 - **Cabeçalhos de segurança na API**: `X-Frame-Options` e `X-Content-Type-Options` em todas as respostas, e remoção do cabeçalho `X-Powered-By`, que expunha o framework do servidor
-- **Content Security Policy** publicada em modo Report-Only, restringindo scripts, estilos, conexões e frames às origens do próprio app, da API, do ViaCEP e do Google, para validação antes da ativação em modo bloqueante
+- **Content Security Policy** publicada em modo Report-Only, restringindo scripts, estilos e conexões às origens do próprio app, da API e do ViaCEP, e bloqueando frames, para validação antes da ativação em modo bloqueante
 
 ---
 

@@ -140,13 +140,44 @@ describe('Dashboard', () => {
     expect(tags).toEqual(['Vencido', 'Vence hoje', 'Vence amanhã']);
   });
 
-  it('nesta fatia, só o painel de prazos abaixo das estatísticas', async () => {
+  it('abaixo das estatísticas, os prazos vencendo à esquerda e a carga de prazos à direita', async () => {
     listar.mockResolvedValue(pagina([]));
 
     await montar();
 
-    expect([...container.querySelectorAll('.dashboard-section-label')].map(l => l.textContent)).toEqual(['Prazos vencendo em breve']);
+    const colunas = [...container.querySelectorAll('.dashboard-grade > .dashboard-coluna')];
+    expect(colunas.map(c => c.querySelector('.dashboard-section-label')!.textContent)).toEqual(['Prazos vencendo em breve', 'Carga de prazos']);
+    expect(colunas[0].classList.contains('dashboard-coluna-larga')).toBe(true);
     expect(container.textContent).toContain('Nenhum prazo vencido ou vencendo nos próximos 7 dias.');
+  });
+
+  it('a carga usa os mesmos abertos da agenda, com o hoje de São Paulo e o corte', async () => {
+    // Hoje em São Paulo é quarta, 30/12: a semana atual começa na segunda, 28/12.
+    // Em UTC já seria 31/12, na mesma semana; a de 04/01 é a seguinte.
+    listar.mockResolvedValue(pagina([prazo('dez', '2026-12-28'), prazo('jan3', '2027-01-03'), prazo('jan4', '2027-01-04')], true));
+
+    await montar();
+
+    const semanas = [...container.querySelectorAll('ol[aria-label="Prazos abertos por semana"] > li')];
+    expect(semanas.map(li => li.querySelector('.carga-data')!.textContent).slice(0, 2)).toEqual(['28/12', '04/01']);
+    // A fronteira é 04/01: a semana dela e as seguintes podem ter mais.
+    expect(semanas.map(li => li.querySelector('.carga-numero')!.textContent)).toEqual(['2', '1+', '0+', '0+', '0+', '0+']);
+    // A de 28/12 é a maior carregada, mas as seguintes podem ter mais: não afirma o pico.
+    expect(container.querySelector('.carga-titulo')!.textContent).toBe('Ao menos 2 prazos na semana de 28 de dezembro');
+  });
+
+  it('a semana atual é a do hoje de São Paulo mesmo quando em UTC já é outra semana', async () => {
+    // Domingo, 03/01/2027, 23h30 em São Paulo; em UTC já é segunda, 04/01, 02h30.
+    vi.setSystemTime(new Date('2027-01-04T02:30:00Z'));
+    listar.mockResolvedValue(pagina([prazo('dom', '2027-01-03'), prazo('seg', '2027-01-04')]));
+
+    await montar();
+
+    const semanas = [...container.querySelectorAll('ol[aria-label="Prazos abertos por semana"] > li')];
+    // Em UTC, a semana atual seria a de 04/01, e o prazo de domingo ficaria fora.
+    expect(semanas[0].querySelector('.carga-data')!.textContent).toBe('28/12');
+    expect(semanas[0].querySelector('.carga-anotacao-atual')).not.toBeNull();
+    expect(semanas.slice(0, 2).map(li => li.querySelector('.carga-numero')!.textContent)).toEqual(['1', '1']);
   });
 
   it('erro na agenda fica no card e no painel de prazos; o resto segue, sem o resumo do dia', async () => {
