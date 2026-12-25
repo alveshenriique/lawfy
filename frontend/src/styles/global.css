@@ -1314,13 +1314,8 @@ input[type='time']::-webkit-calendar-picker-indicator {
 .agenda-grupo-contagem {
   @apply px-2 py-0.5 text-xs font-semibold rounded-full bg-lawfy-neutral-soft text-lawfy-text-soft normal-case tracking-normal;
 }
-/* Vencidos, quando há: título e contagem em alerta, e uma faixa de alerta nos itens. */
-.agenda-grupo-alerta .agenda-grupo-titulo {
-  @apply text-lawfy-error-strong;
-}
-.agenda-grupo-alerta .agenda-grupo-contagem {
-  @apply bg-lawfy-error text-lawfy-on-status;
-}
+/* Vencidos, quando há: a faixa de alerta nos itens. Título e contagem ficam
+   como os dos outros grupos; a faixa basta como alerta. */
 .agenda-grupo-alerta .agenda-item {
   @apply border-l-4 border-l-lawfy-error;
 }
