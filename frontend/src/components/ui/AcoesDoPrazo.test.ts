@@ -86,7 +86,7 @@ describe('AcoesDoPrazo', () => {
     it('abre o form com os valores do prazo', async () => {
       await montar();
       await clicar('Editar');
-      expect(container.querySelector('form')?.getAttribute('aria-label')).toBe('Editar prazo');
+      expect(container.querySelector('form')?.getAttribute('aria-label')).toBe('Editar Prazo');
       expect(campo('Dias do prazo').value).toBe('5');
       expect(campo('Contagem').value).toBe('uteis');
       expect(campo('Descrição opcional').value).toBe('Réplica');

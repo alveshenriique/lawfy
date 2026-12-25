@@ -24,7 +24,7 @@ interface ModalDeCompromissoProps {
 // clientes do vínculo são pedidos quando a usuária abre o form, não a cada
 // visita à Agenda. A trava e o erro do envio moram aqui, não no form, como no prazo.
 export function ModalDeCompromisso({ compromisso, onSalvar, onSalvo, onFechar }: ModalDeCompromissoProps) {
-  const titulo = compromisso ? 'Editar compromisso' : 'Novo compromisso';
+  const titulo = compromisso ? 'Editar Compromisso' : 'Novo Compromisso';
   const { processos, loading: carregandoProcessos, error: erroDosProcessos } = useProcessos();
   const { clientes, loading: carregandoClientes, error: erroDosClientes } = useClientes();
   const [enviando, setEnviando] = useState(false);

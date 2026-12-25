@@ -78,7 +78,7 @@ const clicar = (alvo: HTMLElement) => act(async () => { alvo.click(); });
 const clicarComFoco = (alvo: HTMLElement) => act(async () => { alvo.focus(); alvo.click(); });
 const modal = () => document.querySelector('.modal-container');
 const tituloDoModal = () => modal()?.querySelector('.modal-title')?.textContent ?? null;
-const form = () => document.querySelector<HTMLFormElement>('form[aria-label="Editar compromisso"]');
+const form = () => document.querySelector<HTMLFormElement>('form[aria-label="Editar Compromisso"]');
 const campo = (rotulo: string) => {
   const label = [...document.body.querySelectorAll('label')].find(l => l.textContent === rotulo);
   if (!label) throw new Error(`campo ${rotulo} não está na tela`);
@@ -238,7 +238,7 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
     it('abre o form preenchido, num modal no body, fora da agenda, com o foco dentro dele', async () => {
       await montar();
       await abrirEdicao();
-      expect(tituloDoModal()).toBe('Editar compromisso');
+      expect(tituloDoModal()).toBe('Editar Compromisso');
       // Fora da agenda: o fixed do modal vale pela tela, e não pela caixa animada da agenda.
       expect(container.contains(modal())).toBe(false);
       expect(modal()?.contains(document.activeElement)).toBe(true);
@@ -474,7 +474,7 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
       await montar();
       await abrirExclusao();
       expect(remover).not.toHaveBeenCalled();
-      expect(tituloDoModal()).toBe('Excluir compromisso');
+      expect(tituloDoModal()).toBe('Excluir Compromisso');
       expect(container.contains(confirmacao())).toBe(false);
       expect(confirmacao()?.textContent).toContain(`Excluir o compromisso "${AUDIENCIA.titulo}"?`);
       expect(confirmacao()?.textContent).toContain('Não dá para desfazer.');
@@ -583,8 +583,8 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
     });
 
     it.each([
-      ['403, o item fica', 403, [AUDIENCIA], 'Novo compromisso'],
-      ['404, o item sai', 404, [], 'Novo compromisso'],
+      ['403, o item fica', 403, [AUDIENCIA], 'Novo Compromisso'],
+      ['404, o item sai', 404, [], 'Novo Compromisso'],
       ['404, o item sai, e ela abre o Editar dele', 404, [], `Editar: ${AUDIENCIA.titulo}`],
     ])('erro %s, com a recarga no ar; a usuária abre um modal e solta o foco nele: a recarga não põe o foco atrás dele', async (_caso, status, recargaDe, abre) => {
       await montar();

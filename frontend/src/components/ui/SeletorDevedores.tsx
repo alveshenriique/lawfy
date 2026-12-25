@@ -168,7 +168,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
           <UserPlus size={destaque ? 18 : 16} className="shrink-0" />
           <span className="min-w-0">
             <span className={`block text-sm ${destaque ? 'font-semibold' : 'font-medium'}`}>
-              Cadastrar nova parte contrária
+              Cadastrar nova Parte Contrária
             </span>
             {termo && <span className="block text-xs text-lawfy-text truncate">{termo}</span>}
           </span>
@@ -391,7 +391,7 @@ function CadastroDevedorInline({ modo, valores, onSalvar, onCancelar, disabled }
   return (
     <div className="flex flex-col gap-4 p-4 rounded-lg border border-lawfy-primary-strong/30 bg-lawfy-primary-soft/40" onKeyDown={aoTeclar}>
       <span className="text-sm font-semibold text-lawfy-text">
-        {modo === 'editar' ? 'Editar parte contrária' : 'Nova parte contrária'}
+        {modo === 'editar' ? 'Editar Parte Contrária' : 'Nova Parte Contrária'}
       </span>
 
       <Input
@@ -498,7 +498,7 @@ function CadastroDevedorInline({ modo, valores, onSalvar, onCancelar, disabled }
           Cancelar
         </Button>
         <Button type="button" fullWidth={false} onClick={() => salvar()} loading={salvando} disabled={disabled}>
-          Salvar parte contrária
+          Salvar Parte Contrária
         </Button>
       </div>
     </div>

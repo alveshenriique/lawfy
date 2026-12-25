@@ -98,7 +98,7 @@ export function AcoesDoPrazo({ prazo, onEditado, onRemovido, outrasAcoes, oculto
     return (
       <div className="mt-2">
         <FormDePrazo
-          titulo="Editar prazo"
+          titulo="Editar Prazo"
           valoresIniciais={valoresDoPrazo(prazo)}
           enviando={enviando}
           erro={erro}
