@@ -4,37 +4,52 @@ import { createRoot, type Root } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
 import type { PaginaDePrazos, PrazoDaAgenda } from '../types/intimacao';
 import type { DashboardResumo } from '../services/dashboard';
+import type { Financeiro } from '../types/financeiro';
+import type { Cliente } from '../types/cliente';
+import type { Compromisso } from '../types/compromisso';
 
-const { listar, useDashboard } = vi.hoisted(() => ({ listar: vi.fn(), useDashboard: vi.fn() }));
+const { listar, useDashboard, getFinanceiros, getClientes, listarCompromissos } = vi.hoisted(() => ({
+  listar: vi.fn(), useDashboard: vi.fn(), getFinanceiros: vi.fn(), getClientes: vi.fn(), listarCompromissos: vi.fn(),
+}));
 vi.mock('../services/prazos', () => ({ prazosService: { listar } }));
+vi.mock('../services/financeiro', () => ({ financeiroService: { getAll: getFinanceiros } }));
+vi.mock('../services/clientes', () => ({ clientesService: { getAll: getClientes } }));
+vi.mock('../services/compromissos', () => ({ compromissosService: { listar: listarCompromissos } }));
 vi.mock('../hooks/useDashboard', () => ({ useDashboard }));
-vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { nome: 'Teste' } }) }));
-vi.mock('../hooks/useCoresTema', () => ({ useCoresTema: () => new Proxy({}, { get: () => '#000' }) }));
+vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { nome: 'Helena Andrade' } }) }));
 vi.mock('../components/layout/Layout', () => ({ Layout: ({ children }: { children: ReactNode }) => children }));
-vi.mock('../components/ui/GoogleCalendarWidget', () => ({ GoogleCalendarWidget: () => null }));
-// Os gráficos não importam aqui; em jsdom, sem tamanho, só avisariam.
-vi.mock('recharts', () => {
-  const Passa = ({ children }: { children?: ReactNode }) => children ?? null;
-  return Object.fromEntries(
-    ['AreaChart', 'Area', 'XAxis', 'YAxis', 'CartesianGrid', 'Tooltip', 'ResponsiveContainer', 'PieChart', 'Pie', 'Cell', 'Legend']
-      .map(nome => [nome, Passa]),
-  );
-});
 
 import { Dashboard } from './Dashboard';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const resumo: DashboardResumo = {
-  totalClientes: 3, processosAtivos: 2, processosEncerrados: 0, processosArquivados: 0, totalProcessos: 2,
-  valorAReceber: 1500,
-  parcelasVencendo: [{
-    id: 1, valor_parcela: 500, data_vencimento: '2027-01-10',
-    financeiro: { tipo: 'receita', descricao: 'Honorários', processos: { nome_partes: 'A x B', clientes: { nome: 'Cliente da parcela' } } },
-  }],
-  totalParcelasVencendo: 1,
-  financeiroPorMes: [],
+  totalClientes: 3, processosAtivos: 2, processosEncerrados: 1, processosArquivados: 0, totalProcessos: 3,
+  valorAReceber: 0, parcelasVencendo: [], totalParcelasVencendo: 0, financeiroPorMes: [],
 };
+
+// Hoje em São Paulo é 30/12/2026 (o relógio está em 31/12 02h30 UTC).
+const financeiros: Financeiro[] = [{
+  id: 1, processo_id: 1, tipo: 'receita', valor_total: 0, descricao: 'Honorários', status: 'pendente', user_id: 'u',
+  parcelas: [
+    { id: 1, financeiro_id: 1, valor_parcela: 3150, data_vencimento: '2026-12-29', data_pagamento: null, pago: false, user_id: 'u' },
+    { id: 2, financeiro_id: 1, valor_parcela: 1500, data_vencimento: '2026-12-30', data_pagamento: null, pago: false, user_id: 'u' },
+    { id: 3, financeiro_id: 1, valor_parcela: 600.5, data_vencimento: '2027-01-20', data_pagamento: null, pago: false, user_id: 'u' },
+  ],
+}];
+
+const cliente = (id: number, criado_em: string): Cliente => ({ id, nome: `Cliente ${id}`, cpf_cnpj: '', criado_em, user_id: 'u' });
+const clientes = [
+  cliente(1, '2026-12-05T12:00:00Z'),
+  // 22h30 de 30/11 em São Paulo: é de novembro, mesmo já sendo dezembro em UTC.
+  cliente(2, '2026-12-01T01:30:00Z'),
+  cliente(3, '2026-10-10T12:00:00Z'),
+];
+
+const compromisso = (id: string, tipo: Compromisso['tipo']): Compromisso => ({
+  id, tipo, titulo: id, data: '2026-12-30', horaInicio: null, horaFim: null, local: null, descricao: null,
+  processoId: null, clienteId: null, lembreteDias: null, criadoEm: null,
+});
 
 function prazo(id: string, dataFim: string): PrazoDaAgenda {
   return {
@@ -60,14 +75,20 @@ async function montar() {
   await act(async () => montado.render(createElement(MemoryRouter, null, createElement(Dashboard))));
 }
 
-const statDePrazos = () => [...container.querySelectorAll('.stat-card')]
-  .find(c => c.querySelector('.stat-label')?.textContent === 'Prazos vencendo')!;
+const stat = (rotulo: string) => [...container.querySelectorAll('.stat-card')]
+  .find(c => c.querySelector('.stat-label')?.textContent === rotulo)!;
+const valorDo = (rotulo: string) => stat(rotulo).querySelector('.stat-value')!.textContent;
+const sublinhaDo = (rotulo: string) => stat(rotulo).querySelector('.stat-indicator')!.textContent;
 const itensDePrazo = () => [...container.querySelectorAll('ul[aria-label="Prazos vencendo em breve"] > li')];
+const subtitulo = () => container.querySelector('.page-subtitle')!.textContent;
 
-describe('Dashboard: card de prazos', () => {
+describe('Dashboard', () => {
   beforeEach(() => {
     listar.mockReset();
     useDashboard.mockReturnValue({ resumo, loading: false, error: null, refresh: vi.fn() });
+    getFinanceiros.mockResolvedValue(financeiros);
+    getClientes.mockResolvedValue(clientes);
+    listarCompromissos.mockResolvedValue([compromisso('a', 'audiencia'), compromisso('r', 'reuniao')]);
     // 02h30 UTC do dia 31 ainda é dia 30 em São Paulo. Só o Date é falso: as
     // promessas e o act seguem com os timers reais.
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -81,60 +102,83 @@ describe('Dashboard: card de prazos', () => {
     container.remove();
   });
 
+  it('saúda pelo primeiro nome e pela hora de São Paulo, com a data e o resumo de hoje', async () => {
+    listar.mockResolvedValue(pagina([prazo('ontem', '2026-12-29'), prazo('hoje', '2026-12-30'), prazo('amanha', '2026-12-31')]));
+
+    await montar();
+
+    expect(container.querySelector('.page-title')!.textContent).toBe('Boa noite, Helena');
+    // Só o dia de hoje: o compromisso é pedido para hoje e hoje.
+    expect(listarCompromissos).toHaveBeenCalledWith('2026-12-30', '2026-12-30');
+    expect(subtitulo()).toBe('Quarta-feira, 30 de dezembro de 2026 · 1 prazo, 1 audiência e 1 parcela hoje.');
+  });
+
+  it('as cinco estatísticas, na ordem, com número e sublinha', async () => {
+    listar.mockResolvedValue(pagina([prazo('ontem', '2026-12-29'), prazo('hoje', '2026-12-30'), prazo('amanha', '2026-12-31')]));
+
+    await montar();
+
+    const rotulos = [...container.querySelectorAll('.stat-label')].map(l => l.textContent);
+    expect(rotulos).toEqual(['Prazos vencendo', 'Parcelas vencendo', 'Valor a receber', 'Processos ativos', 'Clientes']);
+    expect([valorDo('Prazos vencendo'), sublinhaDo('Prazos vencendo')]).toEqual(['3', '1 vencido · 2 em 7 dias']);
+    // A de ontem está em atraso, fora das vencendo; a de hoje e a de 20/01 entram.
+    expect([valorDo('Parcelas vencendo'), sublinhaDo('Parcelas vencendo')]).toEqual(['2', 'Próximos 30 dias']);
+    expect([valorDo('Valor a receber'), sublinhaDo('Valor a receber')])
+      .toEqual(['R$\u00a05.250,50', 'R$\u00a03.150,00 em atraso']);
+    expect([valorDo('Processos ativos'), sublinhaDo('Processos ativos')]).toEqual(['2', '3 no total']);
+    expect([valorDo('Clientes'), sublinhaDo('Clientes')]).toEqual(['3', '1 novo em dezembro']);
+  });
+
   it('lê os abertos da agenda e conta pelo hoje de São Paulo, não pelo dia em UTC', async () => {
     listar.mockResolvedValue(pagina([prazo('ontem', '2026-12-29'), prazo('hoje', '2026-12-30'), prazo('amanha', '2026-12-31')]));
 
     await montar();
 
     expect(listar).toHaveBeenCalledWith(1, 100, 'aberto');
-    expect(statDePrazos().querySelector('.stat-value')!.textContent).toBe('3');
-    expect(statDePrazos().querySelector('.stat-indicator')!.textContent).toBe('1 vencido · 2 em 7 dias →');
     const tags = itensDePrazo().map(li => li.querySelector('.dashboard-tag')!.textContent);
     // Em UTC já seria dia 31: o de 30 estaria vencido e o de 31 venceria hoje.
     expect(tags).toEqual(['Vencido', 'Vence hoje', 'Vence amanhã']);
   });
 
-  it('mantém o resto do dashboard: os quatro stats de antes, mais o de prazos, e as parcelas', async () => {
+  it('nesta fatia, só o painel de prazos abaixo das estatísticas', async () => {
     listar.mockResolvedValue(pagina([]));
 
     await montar();
 
-    const rotulos = [...container.querySelectorAll('.stat-label')].map(l => l.textContent);
-    expect(rotulos).toEqual(['Clientes', 'Processos ativos', 'Parcelas vencendo', 'Valor a receber', 'Prazos vencendo']);
-    expect(container.textContent).toContain('Parcelas vencendo em breve');
-    expect(container.textContent).toContain('Cliente da parcela');
+    expect([...container.querySelectorAll('.dashboard-section-label')].map(l => l.textContent)).toEqual(['Prazos vencendo em breve']);
     expect(container.textContent).toContain('Nenhum prazo vencido ou vencendo nos próximos 7 dias.');
   });
 
-  it('parcela que vence hoje diz "Vence hoje", não "Vence em 0d"', async () => {
-    vi.setSystemTime(new Date('2026-12-30T15:00:00Z'));
-    useDashboard.mockReturnValue({
-      resumo: { ...resumo, parcelasVencendo: [{ ...resumo.parcelasVencendo[0], data_vencimento: '2026-12-30' }] },
-      loading: false, error: null, refresh: vi.fn(),
-    });
-    listar.mockResolvedValue(pagina([]));
-
-    await montar();
-
-    const parcela = [...container.querySelectorAll('.dashboard-list-item')].find(li => li.textContent?.includes('Cliente da parcela'))!;
-    expect(parcela.querySelector('.dashboard-tag')!.textContent).toBe('Vence hoje');
-    expect(parcela.querySelector('.dashboard-tag')!.className).toContain('tag-vencimento-urgente');
-  });
-
-  it('erro na agenda fica no card de prazos; as parcelas seguem na tela', async () => {
+  it('erro na agenda fica no card e no painel de prazos; o resto segue, sem o resumo do dia', async () => {
     const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
     listar.mockRejectedValue(new Error('rede'));
 
     await montar();
     erroDoConsole.mockRestore();
 
-    expect(statDePrazos().querySelector('.stat-value')!.textContent).toBe('—');
+    expect(valorDo('Prazos vencendo')).toBe('—');
     expect(container.querySelector('[role="alert"]')!.textContent).toContain('Não foi possível carregar os prazos.');
-    expect(container.textContent).toContain('Cliente da parcela');
+    expect(valorDo('Parcelas vencendo')).toBe('2');
+    // Sem os prazos, a contagem de hoje mentiria: fica só a data.
+    expect(subtitulo()).toBe('Quarta-feira, 30 de dezembro de 2026');
 
     listar.mockResolvedValue(pagina([prazo('hoje', '2026-12-30')]));
     await act(async () => { container.querySelector<HTMLButtonElement>('button.btn-repetir')!.click(); });
 
     expect(itensDePrazo()).toHaveLength(1);
+    expect(subtitulo()).toBe('Quarta-feira, 30 de dezembro de 2026 · 1 prazo, 1 audiência e 1 parcela hoje.');
+  });
+
+  it('erro no financeiro: os dois cards dele mostram o aviso', async () => {
+    const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
+    getFinanceiros.mockRejectedValue(new Error('rede'));
+    listar.mockResolvedValue(pagina([]));
+
+    await montar();
+    erroDoConsole.mockRestore();
+
+    expect([valorDo('Parcelas vencendo'), sublinhaDo('Parcelas vencendo')]).toEqual(['—', 'Não foi possível carregar o financeiro.']);
+    expect(valorDo('Valor a receber')).toBe('—');
+    expect(valorDo('Clientes')).toBe('3');
   });
 });

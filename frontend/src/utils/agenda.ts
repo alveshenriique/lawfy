@@ -151,6 +151,8 @@ export interface PrazosEmBreve {
   vencidos: number;
   // Hoje e os próximos 7 dias.
   ateSeteDias: number;
+  // Só os de hoje, já contados em ateSeteDias.
+  vencemHoje: number;
   // Falso quando a agenda veio cortada antes do fim da semana: as contagens são
   // o mínimo, como o "N+" da agenda.
   completo: boolean;
@@ -168,6 +170,7 @@ export function prazosEmBreve(
   return {
     vencidos: grupo('vencidos').prazos.length,
     ateSeteDias: grupo('hoje').prazos.length + grupo('semana').prazos.length,
+    vencemHoje: grupo('hoje').prazos.length,
     // A semana completa implica os grupos antes dela completos.
     completo: grupo('semana').completo,
     itens: lista.slice(0, ITENS_DO_PAINEL),

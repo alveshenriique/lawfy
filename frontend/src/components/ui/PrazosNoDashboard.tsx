@@ -1,5 +1,6 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarClock, RotateCw } from 'lucide-react';
+import { CardDeEstatistica } from './CardDeEstatistica';
 import type { PrazosEmBreve } from '../../utils/agenda';
 import { tagDoVencimento } from '../../utils/agenda';
 import { formatarDataIso } from '../../utils/formatters';
@@ -22,43 +23,25 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 const contagem = (n: number, completo: boolean) => (completo ? String(n) : `${n}+`);
 
 export function StatDePrazos({ resumo, loading, error }: EstadoDosPrazos) {
-  const navigate = useNavigate();
-
-  if (loading) {
-    return (
-      <article className="stat-card">
-        <div className="stat-card-top">
-          <div className="skeleton w-9 h-9 rounded-lg" />
-          <div className="skeleton h-3 w-24" />
-        </div>
-        <div className="skeleton h-8 w-20 mt-1 mb-2" />
-        <div className="skeleton h-3 w-28" />
-      </article>
-    );
-  }
-
   return (
-    <article className="stat-card stat-card-link" onClick={() => navigate('/prazos')}>
-      <div className="stat-card-top">
-        <div className="stat-icon stat-icon-red"><CalendarClock size={18} /></div>
-        <p className="stat-label">Prazos vencendo</p>
-      </div>
-      {resumo ? (
+    <CardDeEstatistica
+      icone={<CalendarClock size={18} />}
+      cor="red"
+      rotulo="Prazos vencendo"
+      destino={{ para: '/prazos', nome: 'Prazos' }}
+      loading={loading}
+      valor={resumo ? contagem(resumo.total, resumo.completo) : null}
+      sublinha={resumo && (
         <>
-          <h4 className={`stat-value ${resumo.total > 0 ? 'text-lawfy-error' : ''}`}>
-            {contagem(resumo.total, resumo.completo)}
-          </h4>
-          <span className="stat-indicator text-lawfy-text-soft">
-            {plural(resumo.vencidos, 'vencido', 'vencidos')} · {contagem(resumo.ateSeteDias, resumo.completo)} em 7 dias →
-          </span>
-        </>
-      ) : (
-        <>
-          <h4 className="stat-value">—</h4>
-          <span className="stat-indicator text-lawfy-text-soft">{error ?? 'Ver agenda'} →</span>
+          {/* Só o vencido ganha destaque, e só quando há. */}
+          {resumo.vencidos > 0
+            ? <strong className="stat-destaque">{plural(resumo.vencidos, 'vencido', 'vencidos')}</strong>
+            : plural(resumo.vencidos, 'vencido', 'vencidos')}
+          {` · ${contagem(resumo.ateSeteDias, resumo.completo)} em 7 dias`}
         </>
       )}
-    </article>
+      erro={error ?? 'Não foi possível carregar os prazos.'}
+    />
   );
 }
 
@@ -120,7 +103,7 @@ export function PainelDePrazosEmBreve({
           })}
         </ul>
         <div className="px-4 py-3 border-t border-lawfy-border-soft">
-          <Link className="intimacao-link" to="/prazos">
+          <Link className="intimacao-link" to="/agenda">
             {restantes > 0 || !resumo.completo
               ? `Ver ${resumo.completo ? plural(restantes, 'outro', 'outros') : 'os outros'} na agenda`
               : 'Ver agenda de prazos'}
