@@ -80,7 +80,7 @@ const botao = (nome: string) => {
 };
 const clicar = (alvo: HTMLElement) => act(async () => { alvo.click(); });
 const modal = () => container.querySelector('.modal-container');
-const form = () => container.querySelector<HTMLFormElement>('form[aria-label="Novo compromisso"]');
+const form = () => container.querySelector<HTMLFormElement>('form[aria-label="Novo Compromisso"]');
 const campo = (rotulo: string) => {
   const label = [...container.querySelectorAll('label')].find(l => l.textContent === rotulo);
   if (!label) throw new Error(`campo ${rotulo} não está na tela`);
@@ -114,7 +114,7 @@ const DADOS_MINIMOS: DadosDoCompromisso = {
 
 async function abrir() {
   await montar();
-  await clicar(botao('Novo compromisso'));
+  await clicar(botao('Novo Compromisso'));
 }
 
 describe('Agenda: novo compromisso', () => {
@@ -141,8 +141,8 @@ describe('Agenda: novo compromisso', () => {
     expect(processosGetAll).not.toHaveBeenCalled();
     expect(clientesGetAll).not.toHaveBeenCalled();
 
-    await clicar(botao('Novo compromisso'));
-    expect(container.querySelector('.modal-title')?.textContent).toBe('Novo compromisso');
+    await clicar(botao('Novo Compromisso'));
+    expect(container.querySelector('.modal-title')?.textContent).toBe('Novo Compromisso');
     expect(form()).not.toBeNull();
     expect(processosGetAll).toHaveBeenCalledTimes(1);
     expect(clientesGetAll).toHaveBeenCalledTimes(1);
@@ -165,7 +165,7 @@ describe('Agenda: novo compromisso', () => {
     expect(listar.mock.calls.length).toBe(pedidosAntes + 1);
     expect(listar).toHaveBeenLastCalledWith('2026-12-01', '2026-12-31');
     expect(titulosDoDia()).toEqual(['Reunião com a cliente']);
-    expect(document.activeElement).toBe(botao('Novo compromisso'));
+    expect(document.activeElement).toBe(botao('Novo Compromisso'));
   });
 
   it('a trava de envio impede o duplo submit, e o modal não fecha no meio do envio', async () => {
@@ -177,7 +177,7 @@ describe('Agenda: novo compromisso', () => {
     await act(async () => { form()!.requestSubmit(); form()!.requestSubmit(); });
     await enviar();
     expect(criar).toHaveBeenCalledTimes(1);
-    expect(botao('Salvando compromisso…').getAttribute('aria-disabled')).toBe('true');
+    expect(botao('Salvando Compromisso…').getAttribute('aria-disabled')).toBe('true');
 
     await clicar(container.querySelector<HTMLButtonElement>('.modal-close')!);
     await clicar(botao('Cancelar'));
@@ -264,7 +264,7 @@ describe('Agenda: novo compromisso', () => {
     await clicar(botao('Cancelar'));
     expect(modal()).toBeNull();
     expect(criar).not.toHaveBeenCalled();
-    expect(document.activeElement).toBe(botao('Novo compromisso'));
+    expect(document.activeElement).toBe(botao('Novo Compromisso'));
   });
 
   const RECARGA_FALHOU = 'Não foi possível atualizar os compromissos. A agenda pode estar desatualizada.';
@@ -364,7 +364,7 @@ describe('Agenda: novo compromisso', () => {
     const resposta = adiada<Compromisso>();
     criar.mockReturnValueOnce(resposta.promessa);
     await enviar();
-    expect(botao('Salvando compromisso…')).not.toBeNull();
+    expect(botao('Salvando Compromisso…')).not.toBeNull();
     expect(alertaDoForm()).toBeNull();
     await act(async () => { resposta.soltar(compromisso('novo', '2026-12-23')); });
   });
@@ -378,7 +378,7 @@ describe('Agenda: novo compromisso', () => {
     await enviar();
     expect(aviso()).toBe(TEXTO);
 
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     // Vazio enquanto o modal está aberto: o mesmo texto de novo é uma mudança, e o leitor de tela o lê.
     expect(aviso()).toBe('');
     await preencherObrigatorios();
@@ -452,7 +452,7 @@ describe('Agenda: novo compromisso', () => {
     expect(anuncioDaRecarga()).toBe('Compromissos atualizados.');
 
     criar.mockResolvedValueOnce(compromisso('n2', '2026-12-23'));
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(anuncioDaRecarga()).toBe('');
@@ -474,7 +474,7 @@ describe('Agenda: novo compromisso', () => {
     expect(anuncioDaRecarga()).toBe('');
     // Outra gravação, com a recarga certa: o "atualizados" de antes não é reanunciado.
     criar.mockResolvedValueOnce(compromisso('n2', '2026-12-23'));
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(anuncioDaRecarga()).toBe('');
@@ -495,7 +495,7 @@ describe('Agenda: novo compromisso', () => {
     listar.mockReset().mockResolvedValue([compromisso('a', '2026-12-26', { titulo: 'Já estava' })]);
     await montar();
     await verProximosDias();
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     criar.mockResolvedValueOnce(compromisso('novo', '2026-12-28'));
     listar.mockRejectedValueOnce(new Error('rede'));
     await preencherObrigatorios();
@@ -537,12 +537,12 @@ describe('Agenda: novo compromisso', () => {
     expect(document.activeElement).toBe(dia);
   });
 
-  it('a usuária abriu o "Novo compromisso" durante a tentativa: o foco não vai para trás do modal', async () => {
+  it('a usuária abriu o "Novo Compromisso" durante a tentativa: o foco não vai para trás do modal', async () => {
     await criarComRecargaQueFalha();
     const tentativa = adiada<Compromisso[]>();
     listar.mockReturnValueOnce(tentativa.promessa);
     await clicarComFoco(botao('Tentar novamente'));
-    await clicarComFoco(botao('Novo compromisso'));
+    await clicarComFoco(botao('Novo Compromisso'));
     const noModal = document.activeElement;
     expect(modal()?.contains(noModal)).toBe(true);
 
@@ -550,7 +550,7 @@ describe('Agenda: novo compromisso', () => {
     expect(document.activeElement).toBe(noModal);
     // Ao fechar o modal, o foco volta ao botão que o abriu, e não salta para a agenda.
     await clicar(botao('Cancelar'));
-    expect(document.activeElement).toBe(botao('Novo compromisso'));
+    expect(document.activeElement).toBe(botao('Novo Compromisso'));
   });
 
   it('modal aberto com o foco solto no corpo (clique numa área sem foco): o sucesso não põe o foco atrás do modal', async () => {
@@ -558,7 +558,7 @@ describe('Agenda: novo compromisso', () => {
     const tentativa = adiada<Compromisso[]>();
     listar.mockReturnValueOnce(tentativa.promessa);
     await clicarComFoco(botao('Tentar novamente'));
-    await clicarComFoco(botao('Novo compromisso'));
+    await clicarComFoco(botao('Novo Compromisso'));
     (document.activeElement as HTMLElement).blur();
     expect(document.activeElement).toBe(document.body);
 
@@ -592,7 +592,7 @@ describe('Agenda: novo compromisso', () => {
     // Em janeiro, uma gravação cuja recarga falha: o aviso vem com o botão livre.
     criar.mockResolvedValueOnce(compromisso('jan', '2027-01-05'));
     listar.mockRejectedValueOnce(new Error('rede'));
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(botao('Tentar novamente').getAttribute('aria-disabled')).toBe('false');
@@ -619,7 +619,7 @@ describe('Agenda: novo compromisso', () => {
     expect(anuncioDaRecarga()).toBe('Compromissos atualizados.');
 
     criar.mockRejectedValueOnce(erroHttp(500, { error: 'Erro interno' }));
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(modal()).not.toBeNull();
@@ -637,7 +637,7 @@ describe('Agenda: novo compromisso', () => {
     // Outro envio, cuja recarga também falha: o aviso volta com o botão livre.
     criar.mockResolvedValueOnce(compromisso('n2', '2026-12-23'));
     listar.mockRejectedValueOnce(new Error('rede'));
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(botao('Tentar novamente').getAttribute('aria-disabled')).toBe('false');
@@ -660,7 +660,7 @@ describe('Agenda: novo compromisso', () => {
 
     criar.mockResolvedValueOnce(compromisso('n2', '2026-12-23'));
     listar.mockResolvedValueOnce([compromisso('a', '2026-12-23', { titulo: 'Já estava' })]);
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(avisoDeRecarga()).toBeNull();
@@ -686,7 +686,7 @@ describe('Agenda: novo compromisso', () => {
     // Na lista, uma gravação cuja recarga falha: o aviso vem com o botão livre.
     criar.mockResolvedValueOnce(compromisso('n2', '2026-12-28'));
     listar.mockRejectedValueOnce(new Error('rede'));
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
     expect(botao('Tentar novamente').getAttribute('aria-disabled')).toBe('false');
@@ -710,7 +710,7 @@ describe('Agenda: novo compromisso', () => {
     await criarComRecargaQueFalha();
     const envio = adiada<Compromisso>();
     criar.mockReturnValueOnce(envio.promessa);
-    await clicar(botao('Novo compromisso'));
+    await clicar(botao('Novo Compromisso'));
     await preencherObrigatorios();
     await enviar();
 

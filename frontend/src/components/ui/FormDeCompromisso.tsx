@@ -15,7 +15,7 @@ import { Textarea } from './TextArea';
 type TipoDeVinculo = 'nenhum' | 'processo' | 'cliente';
 
 interface FormDeCompromissoProps {
-  // Nome do form para o leitor de tela: 'Novo compromisso' ou 'Editar compromisso'.
+  // Nome do form para o leitor de tela: 'Novo Compromisso' ou 'Editar Compromisso'.
   titulo: string;
   // Valores do compromisso que está sendo editado; vazio para criar um novo.
   valoresIniciais?: CompromissoFormData;
@@ -226,7 +226,7 @@ export function FormDeCompromisso({
                 aria-hidden="true"
               />
             )}
-            {enviando ? 'Salvando compromisso…' : 'Salvar compromisso'}
+            {enviando ? 'Salvando Compromisso…' : 'Salvar Compromisso'}
           </span>
         </Button>
       </div>

@@ -307,7 +307,7 @@ export function Agenda() {
             }}
           >
             <Plus size={16} aria-hidden="true" />
-            Novo compromisso
+            Novo Compromisso
           </button>
         </div>
       </header>
@@ -332,7 +332,7 @@ export function Agenda() {
         document.body,
       )}
       {fluxo?.acao === 'excluir' && createPortal(
-        <Modal isOpen onClose={fecharFluxo} title="Excluir compromisso" size="sm">
+        <Modal isOpen onClose={fecharFluxo} title="Excluir Compromisso" size="sm">
           <ConfirmacaoDoPrazo
             pergunta={`Excluir o compromisso "${fluxo.compromisso.titulo}"?`}
             detalhe="Ele sai da agenda. Não dá para desfazer."

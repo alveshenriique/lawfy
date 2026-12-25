@@ -24,7 +24,7 @@ export function ItemDaAgendaNaLista({ item, hoje, acoes }: ItemDaAgendaNaListaPr
       <li className="agenda-item agenda-item-prazo">
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="agenda-item-tipo">Prazo</span>
-          <span className={tag.classe}>{tag.rotulo}</span>
+          <span className={`dashboard-tag ${tag.classe}`}>{tag.rotulo}</span>
         </span>
         <span className="agenda-item-titulo">{item.titulo}</span>
         {intimacao?.processos?.clientes?.nome && (

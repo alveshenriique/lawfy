@@ -303,7 +303,7 @@ export function Clientes() {
                 className="btn-table-edit"
                 onClick={() => { setClienteToView(null); setClienteToEdit(clienteToView); }}
               >
-                Editar cliente
+                Editar Cliente
               </button>
             </div>
           </div>
@@ -315,7 +315,7 @@ export function Clientes() {
         isOpen={!!clienteToShare}
         onClose={() => setClienteToShare(null)}
         onConfirm={handleConfirmShare}
-        title={clienteToShare && isShared(clienteToShare) ? 'Remover compartilhamento' : 'Compartilhar cliente'}
+        title={clienteToShare && isShared(clienteToShare) ? 'Remover compartilhamento' : 'Compartilhar Cliente'}
         message={
           clienteToShare && isShared(clienteToShare)
             ? `Remover o acesso compartilhado de "${clienteToShare?.nome}"? As outras advogadas deixarão de ver este cliente e seus dados.`
@@ -327,12 +327,12 @@ export function Clientes() {
       />
 
       {/* Modal: Novo Cliente */}
-      <Modal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Novo Cliente" size="lg">
+      <Modal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Novo Cliente">
         <ClienteForm onSubmit={handleCreateCliente} isLoading={saving} />
       </Modal>
 
       {/* Modal: Editar Cliente */}
-      <Modal isOpen={!!clienteToEdit} onClose={() => setClienteToEdit(null)} title="Editar Cliente" size="lg">
+      <Modal isOpen={!!clienteToEdit} onClose={() => setClienteToEdit(null)} title="Editar Cliente">
         <ClienteForm onSubmit={handleUpdateCliente} isLoading={saving} defaultValues={clienteToEdit ?? undefined} />
       </Modal>
 

@@ -31,7 +31,7 @@ export function PrazosDaIntimacao({
   // Aviso da última edição ou exclusão, para o leitor de tela.
   const [aviso, setAviso] = useState('');
   const [formAberto, setFormAberto] = useState(false);
-  // Foco de volta no "Abrir prazo" quando o form fecha sem criar.
+  // Foco de volta no "Abrir Prazo" quando o form fecha sem criar.
   const [focarBotao, setFocarBotao] = useState(false);
   const [idDoNovo, setIdDoNovo] = useState<string | null>(null);
   const novoRef = useRef<HTMLLIElement>(null);
@@ -129,7 +129,7 @@ export function PrazosDaIntimacao({
 
       {formAberto ? (
         <FormDePrazo
-          titulo="Abrir prazo"
+          titulo="Abrir Prazo"
           enviando={enviando}
           erro={erro}
           onEnviar={criar}
@@ -150,7 +150,7 @@ export function PrazosDaIntimacao({
             onClick={() => { setFormAberto(true); setFocarBotao(false); setIdDoNovo(null); }}
           >
             <Plus size={14} aria-hidden="true" />
-            Abrir prazo
+            Abrir Prazo
           </button>
         </div>
       )}

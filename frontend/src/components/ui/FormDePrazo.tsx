@@ -8,7 +8,7 @@ import { Input } from './Input';
 import { Textarea } from './TextArea';
 
 interface FormDePrazoProps {
-  // Nome do form para o leitor de tela: 'Abrir prazo' ou 'Editar prazo'.
+  // Nome do form para o leitor de tela: 'Abrir Prazo' ou 'Editar Prazo'.
   titulo: string;
   // Valores do prazo que está sendo editado; vazio para abrir um novo.
   valoresIniciais?: PrazoFormData;
@@ -116,7 +116,7 @@ export function FormDePrazo({
                 aria-hidden="true"
               />
             )}
-            {enviando ? 'Salvando prazo…' : 'Salvar prazo'}
+            {enviando ? 'Salvando Prazo…' : 'Salvar Prazo'}
           </span>
         </Button>
       </div>

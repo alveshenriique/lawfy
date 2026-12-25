@@ -3,7 +3,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { devedorSchema, type DevedorFormData } from '../../lib/validations/devedor';
 import { Input } from './Input';
 import { MaskedInput } from './MaskedInput';
-import { Opcional } from './Opcional';
 import { Button } from './Button';
 import { buscarEnderecoPorCep } from '../../services/cep';
 
@@ -99,7 +98,7 @@ export function DevedorForm({ onSubmit, isLoading, defaultValues }: DevedorFormP
 
       {/* Endereço */}
       <div className="form-section-divider">
-        <span className="form-section-label">Endereço<Opcional /></span>
+        <span className="form-section-label">Endereço</span>
       </div>
 
       <Controller

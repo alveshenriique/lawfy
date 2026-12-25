@@ -32,7 +32,7 @@ async function montar(extra: { valoresIniciais?: CompromissoFormData; erro?: str
   const montado = createRoot(container);
   root = montado;
   await act(async () => montado.render(createElement(FormDeCompromisso, {
-    titulo: 'Novo compromisso', processos, clientes, enviando: false, erro: null,
+    titulo: 'Novo Compromisso', processos, clientes, enviando: false, erro: null,
     onEnviar, onFormInvalido, onCancelar, ...extra,
   })));
 }
@@ -261,7 +261,7 @@ describe('FormDeCompromisso', () => {
     await montar({ enviando: true });
     const botoes = [...container.querySelectorAll('button')];
     const salvar = botoes.find(b => b.type === 'submit')!;
-    expect(salvar.textContent).toBe('Salvando compromisso…');
+    expect(salvar.textContent).toBe('Salvando Compromisso…');
     expect(salvar.getAttribute('aria-disabled')).toBe('true');
     await act(async () => { botoes.find(b => b.textContent === 'Cancelar')!.click(); });
     expect(onCancelar).toHaveBeenCalledTimes(1);
@@ -290,7 +290,7 @@ function Tela({ editando }: { editando?: Compromisso }) {
     return resultado.erro.campos;
   }
   return createElement(FormDeCompromisso, {
-    titulo: editando ? 'Editar compromisso' : 'Novo compromisso',
+    titulo: editando ? 'Editar Compromisso' : 'Novo Compromisso',
     valoresIniciais: editando ? valoresDoCompromisso(editando) : undefined,
     processos, clientes, enviando, erro,
     onEnviar: salvar, onFormInvalido: () => setErro(null), onCancelar: () => {},
