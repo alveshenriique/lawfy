@@ -1,5 +1,6 @@
 import { forwardRef, type ReactNode } from 'react';
 import { IMaskInput } from 'react-imask';
+import { Opcional } from './Opcional';
 
 interface MaskedInputProps {
   label: ReactNode;
@@ -9,14 +10,17 @@ interface MaskedInputProps {
   error?: string;
   placeholder?: string;
   name?: string;
+  // Marca o campo como opcional ao lado do rótulo.
+  opcional?: boolean;
 }
 
 export const MaskedInput = forwardRef<HTMLInputElement, MaskedInputProps>(
-  ({ label, mask, value, onAccept, error, placeholder, name }, ref) => {
+  ({ label, mask, value, onAccept, error, placeholder, name, opcional }, ref) => {
     return (
       <div className="flex flex-col gap-2 w-full text-left">
         <label className="input-label" htmlFor={name}>
           {label}
+          {opcional && <Opcional />}
         </label>
 
         <IMaskInput

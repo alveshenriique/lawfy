@@ -11,6 +11,7 @@ import { devedorSchema, type DevedorFormData } from '../../lib/validations/deved
 import { formatCpfCnpj } from '../../utils/formatters';
 import { useAuth } from '../../hooks/useAuth';
 import type { Devedor } from '../../types/devedor';
+import { Opcional } from './Opcional';
 
 // Seleção de devedores de um processo, no modelo "busca que cria": a usuária
 // busca entre os devedores que já vê e adiciona, ou cadastra um novo ali mesmo.
@@ -179,8 +180,7 @@ export function SeletorDevedores({ value, onChange, devedores, onCriarDevedor, o
   return (
     <div className="flex flex-col gap-3 w-full text-left">
       <div className="flex items-baseline gap-2">
-        <span className="input-label">Partes contrárias</span>
-        <span className="text-xs text-lawfy-text-soft">opcional</span>
+        <span className="input-label">Partes contrárias<Opcional /></span>
       </div>
 
       {/* Estado 3: devedores já adicionados */}
@@ -427,8 +427,7 @@ function CadastroDevedorInline({ modo, valores, onSalvar, onCancelar, disabled }
         aria-expanded={maisDadosAberto}
       >
         {maisDadosAberto ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        Telefone e endereço
-        <span className="text-xs font-normal text-lawfy-text-soft">opcional</span>
+        <span>Telefone e endereço<Opcional /></span>
       </button>
 
       {maisDadosAberto && (

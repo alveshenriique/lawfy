@@ -289,9 +289,10 @@ export function Agenda() {
           <h2 ref={tituloRef} tabIndex={-1} className="page-title outline-none">Agenda</h2>
           <p className="page-subtitle">Prazos abertos e compromissos, por dia.</p>
         </div>
-        <div className="flex flex-wrap items-center gap-4">
-          {/* No celular, a barra de baixo leva à Agenda e não a Prazos: o caminho para lá é este. */}
-          <Link className="intimacao-link" to="/prazos">
+        <div className="flex flex-wrap items-baseline gap-4">
+          {/* No celular, a barra de baixo leva à Agenda e não a Prazos: o caminho para lá é este.
+              Na linha de base do texto do botão ao lado. */}
+          <Link className="intimacao-link self-baseline!" to="/prazos">
             Ver todos os prazos
             <ArrowRight size={14} aria-hidden="true" />
           </Link>

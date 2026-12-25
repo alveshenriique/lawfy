@@ -3,7 +3,6 @@ import { useProcessos } from '../../hooks/useProcessos';
 import type { Compromisso } from '../../types/compromisso';
 import { opcoesDeClientes, opcoesDeProcessos, textoDoLembrete } from '../../utils/compromisso';
 import { formatarDataIso } from '../../utils/formatters';
-import { Button } from './Button';
 
 // O que a página oferece ao item: o detalhe aberto, um por vez, e abrir o
 // editar ou o excluir de um compromisso. O fluxo mora na página, para o modal
@@ -34,12 +33,12 @@ export function DetalheDoCompromisso({ id, compromisso: c, acoes }: DetalheDoCom
         {c.descricao && <div className="sm:col-span-2"><dt>Descrição</dt><dd className="whitespace-pre-line">{c.descricao}</dd></div>}
       </dl>
       <div className="agenda-acoes">
-        <Button type="button" variant="secondary" fullWidth={false} onClick={e => acoes.editar(c, e.currentTarget)}>
+        <button type="button" className="btn-table-edit" onClick={e => acoes.editar(c, e.currentTarget)}>
           Editar<span className="sr-only">: {c.titulo}</span>
-        </Button>
-        <Button type="button" variant="secondary" fullWidth={false} onClick={e => acoes.excluir(c, e.currentTarget)}>
+        </button>
+        <button type="button" className="btn-table-delete" onClick={e => acoes.excluir(c, e.currentTarget)}>
           Excluir<span className="sr-only">: {c.titulo}</span>
-        </Button>
+        </button>
       </div>
     </div>
   );

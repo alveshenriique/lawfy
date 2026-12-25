@@ -144,14 +144,16 @@ export function FormDeCompromisso({
       <div className="prazo-form-campos">
         <Input
           id={`${id}-hora-inicio`}
-          label="Hora de início (opcional)"
+          label="Hora de início"
+          opcional
           type="time"
           {...register('horaInicio')}
           error={errors.horaInicio?.message}
         />
         <Input
           id={`${id}-hora-fim`}
-          label="Hora de fim (opcional)"
+          label="Hora de fim"
+          opcional
           type="time"
           {...register('horaFim')}
           error={errors.horaFim?.message}
@@ -159,17 +161,19 @@ export function FormDeCompromisso({
       </div>
       <Input
         id={`${id}-lembrete`}
-        label="Lembrete, em dias antes (opcional)"
+        label="Lembrete, em dias antes"
+          opcional
         inputMode="numeric"
         autoComplete="off"
         {...register('lembreteDias')}
         error={errors.lembreteDias?.message}
       />
 
-      <Input id={`${id}-local`} label="Local (opcional)" autoComplete="off" {...register('local')} error={errors.local?.message} />
+      <Input id={`${id}-local`} label="Local" opcional autoComplete="off" {...register('local')} error={errors.local?.message} />
       <Textarea
         id={`${id}-descricao`}
-        label="Descrição (opcional)"
+        label="Descrição"
+          opcional
         rows={2}
         {...register('descricao')}
         error={errors.descricao?.message}

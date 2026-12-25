@@ -273,18 +273,30 @@
          transition-all duration-200 flex items-center;
 }
 
+/* Ações de item de lista, iguais em todas as telas: editar neutro, excluir e
+   quitar em perigo, criar em primário. Mesmo tamanho, borda e foco nas três. */
+.btn-table-edit,
+.btn-table-delete,
+.btn-table-primary {
+  @apply inline-flex items-center justify-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg
+         border transition-colors duration-200
+         disabled:opacity-50 disabled:cursor-not-allowed
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
+}
+
 .btn-table-edit {
-  @apply px-3 py-1.5 text-xs font-semibold rounded-lg
-         bg-lawfy-primary-soft text-lawfy-primary-strong
-         hover:bg-lawfy-primary hover:text-lawfy-on-primary
-         transition-all duration-200;
+  @apply border-lawfy-border bg-lawfy-surface text-lawfy-text
+         hover:bg-lawfy-neutral-soft;
 }
 
 .btn-table-delete {
-  @apply px-3 py-1.5 text-xs font-semibold rounded-lg
-         bg-lawfy-error-soft text-lawfy-error
-         hover:bg-lawfy-error hover:text-lawfy-on-status
-         transition-all duration-200;
+  @apply border-transparent bg-lawfy-error-soft text-lawfy-error
+         hover:bg-lawfy-error hover:text-lawfy-on-status;
+}
+
+.btn-table-primary {
+  @apply border-transparent bg-lawfy-primary text-lawfy-on-primary
+         hover:bg-lawfy-primary-light;
 }
 
 .btn-table-secondary {
@@ -300,6 +312,33 @@
 
 .input-label {
   @apply text-sm font-medium text-lawfy-text;
+}
+
+/* Marca de campo opcional ao lado do rótulo (components/ui/Opcional). */
+.rotulo-opcional {
+  @apply ml-1 text-xs font-normal normal-case tracking-normal text-lawfy-text-soft;
+}
+
+/* Data e hora nativas com a fonte, o tamanho e a cor dos outros campos, e o
+   dd/mm/aaaa vazio na mesma cor do texto, nos dois temas. */
+input[type='date'],
+input[type='time'] {
+  font: inherit;
+  color: inherit;
+}
+input[type='date']::-webkit-datetime-edit,
+input[type='time']::-webkit-datetime-edit,
+input[type='date']::-webkit-datetime-edit-fields-wrapper,
+input[type='time']::-webkit-datetime-edit-fields-wrapper {
+  color: inherit;
+}
+/* Data na barra de filtros: largura fixa que cabe o dd/mm/aaaa inteiro. */
+input[type='date'].search-filter {
+  @apply w-36 shrink-0;
+}
+input[type='date']::-webkit-calendar-picker-indicator,
+input[type='time']::-webkit-calendar-picker-indicator {
+  @apply cursor-pointer opacity-70 hover:opacity-100;
 }
 
 .input-error {
@@ -714,7 +753,30 @@
 }
 
 .confirm-modal-actions {
-  @apply flex gap-3 justify-end;
+  @apply flex gap-3;
+}
+
+/* Rodapé de modal: os botões dividem a largura toda, como o submit dos forms de
+   cadastro. Vale para o ConfirmModal e para os forms e confirmações da agenda
+   quando abertos em modal. O flex-1 passa por cima do w-auto dos seletores
+   .prazo-form-acoes e .agenda-acoes. */
+.confirm-modal-actions .btn-base,
+.modal-body .prazo-form-acoes .btn-base,
+.modal-body .agenda-confirmacao .agenda-acoes .btn-base {
+  @apply flex-1 py-3;
+}
+.modal-body .prazo-form-acoes,
+.modal-body .agenda-confirmacao .agenda-acoes {
+  @apply flex-nowrap gap-3 mt-2;
+}
+/* Em modal, o form e a confirmação da agenda perdem o cartão de dentro e o
+   texto segue o do ConfirmModal. */
+.modal-body .prazo-form,
+.modal-body .agenda-confirmacao {
+  @apply p-0 mt-0 border-0 rounded-none bg-transparent;
+}
+.modal-body .agenda-confirmacao > p:not([role]) {
+  @apply text-sm;
 }
 
 /* ============================= */
@@ -767,6 +829,13 @@
 
 .search-results {
   @apply text-sm text-lawfy-text-soft whitespace-nowrap;
+}
+
+/* "Limpar filtros" das listas filtradas. */
+.btn-limpar-filtros {
+  @apply inline-flex items-center gap-1.5 text-sm font-medium text-lawfy-text-soft shrink-0 rounded-sm
+         transition-colors hover:text-lawfy-primary-strong
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
 }
 
 /* ============================= */
@@ -1183,8 +1252,7 @@
 /* Botões do tamanho do texto, com o contorno de foco do resto da tela. O w-auto
    do fullWidth={false} perde para o w-full do .btn-base, que fica fora de
    @layer; o seletor descendente resolve aqui. */
-.prazo-form-acoes .btn-base,
-.prazo-abrir .btn-base {
+.prazo-form-acoes .btn-base {
   @apply w-auto px-6
          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
 }
@@ -1289,7 +1357,7 @@
   @apply p-0 align-top;
 }
 .agenda-dia {
-  @apply w-full h-14 sm:h-24 flex flex-col items-center sm:items-stretch gap-1 p-1 sm:p-1.5 text-left
+  @apply w-full h-16 sm:h-28 lg:h-32 flex flex-col items-center sm:items-stretch gap-1 p-1 sm:p-1.5 text-left
          rounded-lg border border-lawfy-border-soft bg-lawfy-surface transition-colors hover:bg-lawfy-surface-muted
          aria-pressed:border-lawfy-primary-strong aria-pressed:ring-2 aria-pressed:ring-lawfy-primary-strong/20
          focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;

@@ -24,7 +24,7 @@ export function GoogleCalendarWidget() {
               </p>
             </>
           )}
-          <button className="btn-table-edit" onClick={() => login()}>
+          <button className="btn-table-primary" onClick={() => login()}>
             {isExpired ? 'Reconectar Google Calendar' : 'Conectar Google Calendar'}
           </button>
         </div>

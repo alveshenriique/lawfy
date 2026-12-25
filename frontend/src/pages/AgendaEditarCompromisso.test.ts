@@ -245,11 +245,11 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
       expect(campo('Tipo').value).toBe('audiencia');
       expect(campo('Título').value).toBe(AUDIENCIA.titulo);
       expect(campo('Data').value).toBe('2026-12-23');
-      expect(campo('Hora de início (opcional)').value).toBe('09:30');
-      expect(campo('Hora de fim (opcional)').value).toBe('10:30');
-      expect(campo('Lembrete, em dias antes (opcional)').value).toBe('2');
-      expect(campo('Local (opcional)').value).toBe('Fórum Lafayette');
-      expect(campo('Descrição (opcional)').value).toBe('Levar documentos');
+      expect(campo('Hora de início opcional').value).toBe('09:30');
+      expect(campo('Hora de fim opcional').value).toBe('10:30');
+      expect(campo('Lembrete, em dias antes opcional').value).toBe('2');
+      expect(campo('Local opcional').value).toBe('Fórum Lafayette');
+      expect(campo('Descrição opcional').value).toBe('Levar documentos');
       expect(campo('Vínculo').value).toBe('processo');
       expect(campo('Processo').value).toBe('4');
     });
@@ -313,8 +313,8 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
       atualizar.mockResolvedValueOnce(alterado);
       const recarga = adiada<Compromisso[]>();
       listar.mockReturnValueOnce(recarga.promessa);
-      await preencher('Hora de início (opcional)', '15:00');
-      await preencher('Hora de fim (opcional)', '');
+      await preencher('Hora de início opcional', '15:00');
+      await preencher('Hora de fim opcional', '');
       await enviar();
       // Na mesma data, o foco volta ao "Ver dados" do item.
       expect(document.activeElement).toBe(botao(`Ver dados: ${AUDIENCIA.titulo}`));
@@ -334,8 +334,8 @@ describe('Agenda: detalhe, editar e excluir compromisso', () => {
       atualizar.mockResolvedValueOnce(alterado);
       const recarga = adiada<Compromisso[]>();
       listar.mockReturnValueOnce(recarga.promessa);
-      await preencher('Hora de início (opcional)', '10:00');
-      await preencher('Hora de fim (opcional)', '');
+      await preencher('Hora de início opcional', '10:00');
+      await preencher('Hora de fim opcional', '');
       await enviar();
       await act(async () => { recarga.soltar([alterado]); });
       expect(document.activeElement).toBe(botao(`Ver dados: ${AUDIENCIA.titulo}`));

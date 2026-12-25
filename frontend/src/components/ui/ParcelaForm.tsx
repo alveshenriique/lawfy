@@ -2,6 +2,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { parcelaSchema, type ParcelaFormData } from '../../lib/validations/parcela';
 import { Button } from './Button';
+import { Opcional } from './Opcional';
 import type { Parcela } from '../../types/financeiro';
 
 interface ParcelaFormProps {
@@ -100,7 +101,7 @@ export function ParcelaForm({ onSubmit, isLoading, defaultValues }: ParcelaFormP
           render={({ field }) => (
             <div className="flex flex-col gap-2 w-full text-left">
               <label className="input-label" htmlFor="data_pagamento">
-                Data de Pagamento
+                Data de Pagamento<Opcional />
               </label>
               <input
                 id="data_pagamento"

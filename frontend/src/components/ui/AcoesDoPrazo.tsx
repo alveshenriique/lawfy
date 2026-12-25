@@ -7,7 +7,6 @@ import {
   erroAoEditarPrazo, erroAoRemoverPrazo, paraEdicaoDePrazo, respostaDoErro, valoresDoPrazo,
   type ErroAoAbrirPrazo,
 } from '../../utils/prazo';
-import { Button } from './Button';
 import { ConfirmacaoDoPrazo } from './ConfirmacaoDoPrazo';
 import { FormDePrazo } from './FormDePrazo';
 
@@ -129,12 +128,12 @@ export function AcoesDoPrazo({ prazo, onEditado, onRemovido, outrasAcoes, oculto
   return (
     <div className="agenda-acoes">
       {outrasAcoes}
-      <Button type="button" variant="secondary" fullWidth={false} autoFocus={focarBotao === 'editar'} onClick={() => abrir('editar')}>
+      <button type="button" className="btn-table-edit" autoFocus={focarBotao === 'editar'} onClick={() => abrir('editar')}>
         Editar
-      </Button>
-      <Button type="button" variant="secondary" fullWidth={false} autoFocus={focarBotao === 'excluir'} onClick={() => abrir('excluir')}>
+      </button>
+      <button type="button" className="btn-table-delete" autoFocus={focarBotao === 'excluir'} onClick={() => abrir('excluir')}>
         Excluir
-      </Button>
+      </button>
     </div>
   );
 }

@@ -133,7 +133,10 @@ describe('página Intimações: filtros', () => {
     expect(listar.mock.calls.at(-1)).toEqual([1, 20, { tribunal: 'TJMG', inicio: '', fim: '', prazo: '' }]);
     expect(container.querySelectorAll('ul[aria-label="Intimações"] > li')).toHaveLength(20);
 
-    await preencher('Prazo', 'sem');
+    await act(async () => { botao('Sem prazo')!.click(); });
+    expect(botao('Sem prazo')!.getAttribute('aria-pressed')).toBe('true');
+    expect(botao('Todas')!.getAttribute('aria-pressed')).toBe('false');
+    expect(container.querySelector('.search-results')!.textContent).toBe('20+ resultados encontrados');
     await act(async () => { botao('Carregar mais')!.click(); });
 
     expect(listar.mock.calls.slice(-2)).toEqual([
@@ -165,15 +168,18 @@ describe('página Intimações: filtros', () => {
       (f.prazo === 'com' ? { dados: [], pagina: 1, porPagina: 20, temMais: false } : paginaDe(1, false)));
     await montar('/intimacoes');
 
-    await preencher('Prazo', 'com');
+    await act(async () => { botao('Com prazo')!.click(); });
 
     expect(container.textContent).toContain('Nenhuma intimação com esses filtros');
+    expect(container.querySelector('.search-results')!.textContent).toBe('0 resultados encontrados');
 
     await act(async () => { botao('Limpar filtros')!.click(); });
 
     expect(listar.mock.calls.at(-1)).toEqual([1, 20, { tribunal: '', inicio: '', fim: '', prazo: '' }]);
     expect(container.querySelectorAll('ul[aria-label="Intimações"] > li')).toHaveLength(20);
     expect(botao('Limpar filtros')).toBeUndefined();
+    expect(container.querySelector('.search-results')).toBeNull();
+    expect(botao('Todas')!.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('filtrar durante a busca do "Ver intimação" encerra a busca, sem aviso de não encontrada', async () => {

@@ -207,14 +207,14 @@ export function Financeiro() {
             <CalendarRange size={15} className="text-lawfy-text-soft shrink-0" />
             <input
               type="date"
-              className="search-filter w-34.5!"
+              className="search-filter"
               value={dataInicio}
               onChange={e => setDataInicio(e.target.value)}
             />
             <span className="text-lawfy-text-soft text-sm shrink-0">até</span>
             <input
               type="date"
-              className="search-filter w-34.5!"
+              className="search-filter"
               value={dataFim}
               onChange={e => setDataFim(e.target.value)}
             />
@@ -410,7 +410,7 @@ export function Financeiro() {
                                   <button className="btn-table-edit w-20" onClick={() => setParcelaToEdit(parcela)} disabled={saving}>
                                     Editar
                                   </button>
-                                  <button className="btn-table-edit w-20" onClick={() => handleTogglePagamento(parcela.id, parcela.pago)} disabled={saving}>
+                                  <button className={`${parcela.pago ? 'btn-table-edit' : 'btn-table-delete'} w-20`} onClick={() => handleTogglePagamento(parcela.id, parcela.pago)} disabled={saving}>
                                     {parcela.pago ? 'Desfazer' : 'Quitar'}
                                   </button>
                                 </div>

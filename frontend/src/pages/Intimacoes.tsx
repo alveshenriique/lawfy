@@ -67,6 +67,13 @@ export function Intimacoes() {
     anuncio = `${n} ${n === 1 ? 'intimação carregada' : 'intimações carregadas'}.${temMais ? '' : ' Fim da lista.'}`;
   }
 
+  // Contagem da lista filtrada, como nas outras listas. A API não dá o total:
+  // é o que já veio, com "+" quando há mais páginas.
+  const n = intimacoes.length;
+  const contagem = temFiltro(aplicados) && !loading && !error
+    ? `${n}${temMais ? '+' : ''} resultado${n === 1 && !temMais ? '' : 's'} encontrado${n === 1 && !temMais ? '' : 's'}`
+    : null;
+
   return (
     <Layout>
       <header className="page-header-actions">
@@ -76,7 +83,7 @@ export function Intimacoes() {
         </div>
       </header>
 
-      <FiltrosDasIntimacoes filtros={filtros} erro={erroDoFiltro} onMudar={mudarFiltros} />
+      <FiltrosDasIntimacoes filtros={filtros} erro={erroDoFiltro} onMudar={mudarFiltros} contagem={contagem} />
 
       {busca === 'nao-achou' && (
         <div className="alert-error" role="alert">

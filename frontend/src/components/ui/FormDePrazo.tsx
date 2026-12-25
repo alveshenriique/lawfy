@@ -79,14 +79,16 @@ export function FormDePrazo({
 
       <Textarea
         id={`${id}-descricao`}
-        label="Descrição (opcional)"
+        label="Descrição"
+        opcional
         rows={2}
         {...register('descricao')}
         error={errors.descricao?.message}
       />
       <Input
         id={`${id}-responsavel`}
-        label="Responsável (opcional)"
+        label="Responsável"
+        opcional
         autoComplete="off"
         {...register('responsavel')}
         error={errors.responsavel?.message}
