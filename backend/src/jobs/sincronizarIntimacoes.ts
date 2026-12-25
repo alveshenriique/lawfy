@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../config/supabase';
 import { buscarComunicacoes } from '../services/djen';
 import { hojeEmSaoPaulo } from '../utils/financeiro';
+import { lerTodas } from '../utils/paginacao';
 import {
   casarIntimacoes,
   indexarProcessosPorDigitos,
@@ -22,8 +23,6 @@ import {
 // política acesso_via_cliente de processos. A leitura no app continua pelo
 // cliente com o JWT da usuária.
 
-// max rows padrão do PostgREST no Supabase: leituras maiores vêm cortadas.
-const TAMANHO_DA_PAGINA = 1000;
 // Ids por filtro IN, para a URL da requisição não crescer sem limite.
 const IDS_POR_FILTRO = 200;
 // Linhas por upsert, para o corpo da requisição não crescer sem limite.
@@ -33,22 +32,6 @@ type OabAtiva = { id: string; user_id: string; numero_oab: string; uf_oab: strin
 
 export type ResultadoOab = { oabId: string; novas: number; casadas: number; erro?: string };
 export type ResumoSincronizacao = { inicio: string; fim: string; oabs: ResultadoOab[] };
-
-type Resultado<T> = { data: T[] | null; error: { message: string } | null };
-
-/** Lê todas as linhas de uma consulta, página por página. A consulta precisa de order. */
-async function lerTodas<T>(
-  oQue: string,
-  consulta: (de: number, ate: number) => PromiseLike<Resultado<T>>,
-): Promise<T[]> {
-  const linhas: T[] = [];
-  for (let de = 0; ; de += TAMANHO_DA_PAGINA) {
-    const { data, error } = await consulta(de, de + TAMANHO_DA_PAGINA - 1);
-    if (error) throw new Error(`ler ${oQue}: ${error.message}`);
-    linhas.push(...(data ?? []));
-    if (!data || data.length < TAMANHO_DA_PAGINA) return linhas;
-  }
-}
 
 function emLotes<T>(itens: T[], tamanho: number): T[][] {
   const lotes: T[][] = [];
