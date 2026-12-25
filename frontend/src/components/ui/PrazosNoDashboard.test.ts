@@ -92,7 +92,7 @@ describe('PainelDePrazosEmBreve', () => {
     expect(itens()).toHaveLength(5);
     const link = [...container.querySelectorAll('a')].at(-1)!;
     expect(link.textContent).toBe('Ver 2 outros na agenda');
-    expect(link.getAttribute('href')).toBe('/prazos');
+    expect(link.getAttribute('href')).toBe('/agenda');
   });
 
   it('agenda cortada dentro da semana: não diz quantos faltam', async () => {
@@ -131,23 +131,23 @@ describe('StatDePrazos', () => {
   const valor = () => container.querySelector('.stat-value')!;
   const indicador = () => container.querySelector('.stat-indicator')!.textContent;
 
-  it('conta vencidos e os de até 7 dias, em destaque quando há algum', async () => {
+  it('conta vencidos e os de até 7 dias; o vencido em destaque quando há algum', async () => {
     await montar(createElement(StatDePrazos, {
       resumo: prazosEmBreve([prazo('v', '2026-12-20'), prazo('h', '2026-12-23'), prazo('s', '2026-12-30'), prazo('d', '2026-12-31')], HOJE),
       loading: false, error: null,
     }));
 
     expect(valor().textContent).toBe('3');
-    expect(valor().className).toContain('text-lawfy-error');
-    expect(indicador()).toBe('1 vencido · 2 em 7 dias →');
+    expect(indicador()).toBe('1 vencido · 2 em 7 dias');
+    expect(container.querySelector('.stat-destaque')!.textContent).toBe('1 vencido');
   });
 
   it('nada vencendo: zero, sem destaque', async () => {
     await montar(createElement(StatDePrazos, { resumo: prazosEmBreve([], HOJE), loading: false, error: null }));
 
     expect(valor().textContent).toBe('0');
-    expect(valor().className).not.toContain('text-lawfy-error');
-    expect(indicador()).toBe('0 vencidos · 0 em 7 dias →');
+    expect(indicador()).toBe('0 vencidos · 0 em 7 dias');
+    expect(container.querySelector('.stat-destaque')).toBeNull();
   });
 
   it('agenda cortada dentro da semana: contagem com "+"', async () => {
@@ -157,13 +157,13 @@ describe('StatDePrazos', () => {
     }));
 
     expect(valor().textContent).toBe('2+');
-    expect(indicador()).toBe('1 vencido · 1+ em 7 dias →');
+    expect(indicador()).toBe('1 vencido · 1+ em 7 dias');
   });
 
   it('erro: sem número, com o aviso', async () => {
     await montar(createElement(StatDePrazos, { resumo: null, loading: false, error: 'Não foi possível carregar os prazos.' }));
 
     expect(valor().textContent).toBe('—');
-    expect(indicador()).toBe('Não foi possível carregar os prazos. →');
+    expect(indicador()).toBe('Não foi possível carregar os prazos.');
   });
 });

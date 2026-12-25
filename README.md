@@ -39,7 +39,6 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 - **Dashboard executivo** — KPIs clicáveis com navegação direta para listas filtradas, parcelas vencendo nos próximos 30 dias, gráfico de evolução financeira mensal e distribuição de processos por status
 - **Interface responsiva** — Layout adaptado para dispositivos móveis com navegação inferior dedicada
 - **Perfil do usuário** — Atualização de nome e troca de senha com confirmação da senha atual
-- **Google Calendar** — Visualização dos próximos compromissos da agenda diretamente no dashboard
 
 ---
 
@@ -59,7 +58,6 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 | Axios | Cliente HTTP com interceptors para auth e erros globais |
 | react-hot-toast | Notificações de sucesso e erro |
 | lucide-react | Ícones |
-| @react-oauth/google | Autorização OAuth para leitura do Google Calendar |
 
 ### Backend
 | Tecnologia | Uso |
@@ -106,7 +104,6 @@ lawfy/
     └── src/
         ├── assets/       # Imagens e recursos estáticos
         ├── components/   # Componentes reutilizáveis (UI, layout e autenticação)
-        ├── config/       # Configuração da integração com o Google
         ├── contexts/     # Contexto de autenticação
         ├── hooks/        # Custom hooks com estado e chamadas à API por recurso
         ├── lib/          # Schemas de validação dos formulários

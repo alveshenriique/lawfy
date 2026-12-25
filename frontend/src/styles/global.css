@@ -509,17 +509,24 @@ input[type='time']::-webkit-calendar-picker-indicator {
 /* 7. DASHBOARD */
 /* ============================= */
 
+.dashboard-header {
+  @apply mb-6;
+}
+
+/* Cinco estatísticas: duas por linha no celular, três no tablet, todas numa
+   linha a partir de xl. */
 .stats-grid {
-  @apply grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-6;
+  @apply grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4;
 }
 
 .stat-card {
-  @apply bg-lawfy-surface p-5 rounded-xl border border-lawfy-border-soft shadow-sm
-         transition-all hover:shadow-md hover:-translate-y-0.5;
+  @apply bg-lawfy-surface p-5 rounded-xl border border-lawfy-border-soft shadow-sm transition-all;
 }
 
+/* Só o card que navega se levanta no hover e tem foco visível. */
 .stat-card-link {
-  @apply cursor-pointer;
+  @apply cursor-pointer hover:shadow-md hover:-translate-y-0.5
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
 }
 
 .stat-card-top {
@@ -535,8 +542,10 @@ input[type='time']::-webkit-calendar-picker-indicator {
 .stat-icon-red   { @apply bg-lawfy-error-soft text-lawfy-error; }
 .stat-icon-green { @apply bg-lawfy-success-soft text-lawfy-success; }
 
+/* Pequeno como no mockup: com duas linhas, ainda cabe na altura do ícone e o
+   número fica alinhado entre os cards. */
 .stat-label {
-  @apply text-sm text-lawfy-text-soft;
+  @apply text-xs leading-4 text-lawfy-text-soft;
 }
 
 .stat-value {
@@ -544,39 +553,15 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .stat-indicator {
-  @apply text-xs mt-1.5 block;
+  @apply text-xs mt-1.5 block text-lawfy-text-soft;
+}
+
+.stat-destaque {
+  @apply font-semibold text-lawfy-error;
 }
 
 .dashboard-section-label {
   @apply text-xs font-semibold text-lawfy-text-soft uppercase tracking-wide mb-3 mt-6;
-}
-
-.dashboard-charts-grid {
-  @apply grid grid-cols-1 md:grid-cols-3 gap-6;
-}
-
-.dashboard-chart-main {
-  @apply col-span-1 md:col-span-2;
-}
-
-.dashboard-chart-legend {
-  @apply flex gap-4 mb-3;
-}
-
-.dashboard-chart-legend-item {
-  @apply flex items-center gap-1.5 text-xs font-medium text-lawfy-text-soft;
-}
-
-.dashboard-chart-legend-item::before {
-  content: '';
-  @apply w-2.5 h-2.5 rounded-full inline-block;
-}
-
-.dashboard-chart-legend-receita::before { @apply bg-lawfy-success; }
-.dashboard-chart-legend-despesa::before { @apply bg-lawfy-error; }
-
-.dashboard-double-grid {
-  @apply grid grid-cols-1 md:grid-cols-2 gap-6;
 }
 
 .dashboard-panel {
@@ -1032,90 +1017,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-lawfy-text-soft text-sm mt-2;
 }
 
-/* ============================= */
-/* 21. GOOGLE CALENDAR WIDGET */
-/* ============================= */
-
-.calendar-widget-empty {
-  @apply flex flex-col items-center justify-center p-8 bg-lawfy-surface
-         rounded-xl border border-lawfy-border shadow-sm text-center;
-}
-
-.calendar-widget-empty-icon {
-  @apply text-lawfy-text-soft mb-3;
-}
-
-.calendar-widget-empty-title {
-  @apply text-sm font-medium text-lawfy-text mb-1;
-}
-
-.calendar-widget-empty-subtitle {
-  @apply text-xs text-lawfy-text-soft mb-4;
-}
-
-.calendar-widget {
-  @apply bg-lawfy-surface rounded-xl border border-lawfy-border shadow-sm overflow-hidden;
-}
-
-.calendar-widget-header {
-  @apply flex items-center justify-between px-4 py-3 border-b border-lawfy-border-soft;
-}
-
-.calendar-widget-header-left {
-  @apply flex items-center gap-2;
-}
-
-.calendar-widget-icon {
-  @apply text-lawfy-primary-strong;
-}
-
-.calendar-widget-title {
-  @apply text-sm font-semibold text-lawfy-text;
-}
-
-.calendar-widget-disconnect {
-  @apply text-xs text-lawfy-text-soft hover:text-lawfy-text transition-colors;
-}
-
-.calendar-widget-loading {
-  @apply flex items-center justify-center gap-2 py-6 text-lawfy-text-soft text-sm;
-}
-
-.calendar-widget-error {
-  @apply text-xs text-lawfy-error text-center py-4;
-}
-
-.calendar-widget-empty-events {
-  @apply text-sm text-lawfy-text-soft text-center py-6;
-}
-
-.calendar-event-list {
-  @apply divide-y divide-lawfy-border-soft;
-}
-
-.calendar-event-item {
-  @apply flex items-start gap-3 px-4 py-3 hover:bg-lawfy-surface-muted transition-colors;
-}
-
-.calendar-event-date {
-  @apply text-xs font-semibold text-lawfy-primary-strong whitespace-nowrap min-w-24;
-}
-
-.calendar-event-info {
-  @apply flex-1 min-w-0;
-}
-
-.calendar-event-title {
-  @apply text-sm font-medium text-lawfy-text truncate;
-}
-
-.calendar-event-location {
-  @apply text-xs text-lawfy-text-soft truncate mt-0.5;
-}
-
-.calendar-event-link {
-  @apply text-lawfy-text-soft hover:text-lawfy-primary-strong transition-colors shrink-0;
-}
 /* ============================= */
 /* 20. INTIMAÇÕES */
 /* ============================= */

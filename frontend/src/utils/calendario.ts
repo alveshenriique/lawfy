@@ -95,6 +95,11 @@ export const DIAS_DA_SEMANA_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 
 const DIAS_DA_SEMANA_LONGOS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
 
+// 'dezembro'.
+export function nomeDoMes(mes: string): string {
+  return MESES[partesDoMes(mes).mes - 1];
+}
+
 // 'dezembro de 2026'.
 export function rotuloDoMes(mes: string): string {
   const { ano, mes: numero } = partesDoMes(mes);

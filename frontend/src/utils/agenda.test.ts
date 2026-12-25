@@ -261,7 +261,7 @@ describe('prazosEmBreve: card do dashboard', () => {
   it('conta os vencidos e os de hoje até 7 dias, e lista nessa ordem, sem os de depois nem os concluídos', () => {
     const r = prazosEmBreve(lista, hoje);
 
-    expect(r).toMatchObject({ vencidos: 2, ateSeteDias: 3, total: 5, completo: true });
+    expect(r).toMatchObject({ vencidos: 2, ateSeteDias: 3, vencemHoje: 1, total: 5, completo: true });
     expect(r.itens.map(p => p.id)).toEqual(['v1', 'v2', 'h', 's1', 's7']);
   });
 
@@ -276,7 +276,7 @@ describe('prazosEmBreve: card do dashboard', () => {
 
   it('nada vencendo: tudo zero e completo', () => {
     expect(prazosEmBreve([prazo('d', '2027-03-01')], hoje)).toEqual({
-      vencidos: 0, ateSeteDias: 0, completo: true, itens: [], total: 0,
+      vencidos: 0, ateSeteDias: 0, vencemHoje: 0, completo: true, itens: [], total: 0,
     });
   });
 
