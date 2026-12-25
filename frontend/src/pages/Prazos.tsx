@@ -38,7 +38,7 @@ export function Prazos() {
   const [filtro, setFiltro] = useState<StatusPrazo>('aberto');
 
   return (
-    <Layout>
+    <Layout className="botoes-neutros-realcados">
       <header className="page-header-actions">
         <div>
           <h2 className="page-title">Prazos</h2>

@@ -163,7 +163,7 @@ export function Financeiro() {
   }
 
   return (
-    <Layout>
+    <Layout className="botoes-neutros-realcados">
       <header className="page-header-actions">
         <div>
           <h2 className="page-title">Financeiro</h2>
