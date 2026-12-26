@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createElement, type ReactNode } from 'react';
+import { act, createElement, Fragment, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { Compromisso } from '../types/compromisso';
 import type { PaginaDePrazos, PrazoDaAgenda, StatusPrazo } from '../types/intimacao';
 
@@ -51,7 +51,16 @@ function Endereco() {
   return createElement('output', { 'data-testid': 'endereco' }, `${local.pathname}${local.search}`);
 }
 
-async function montar(entrada = '/agenda') {
+// A página com o endereço à vista e um link como o Agenda do menu, que leva a
+// /agenda sem remontá-la.
+function AgendaComMenu() {
+  return createElement(Fragment, null,
+    createElement(Link, { to: '/agenda', className: 'menu-agenda' }, 'Agenda'),
+    createElement(Agenda),
+    createElement(Endereco));
+}
+
+async function montar(entrada = '/agenda', comMenu = false) {
   container = document.createElement('div');
   document.body.append(container);
   const montado = createRoot(container);
@@ -59,7 +68,7 @@ async function montar(entrada = '/agenda') {
   await act(async () => montado.render(
     createElement(MemoryRouter, { initialEntries: [entrada] },
       createElement(Routes, null,
-        createElement(Route, { path: '/agenda', element: createElement(Agenda) }),
+        createElement(Route, { path: '/agenda', element: createElement(comMenu ? AgendaComMenu : Agenda) }),
         createElement(Route, { path: '/intimacoes', element: createElement(Endereco) }),
         createElement(Route, { path: '/prazos', element: createElement(Endereco) }),
       )),
@@ -200,10 +209,11 @@ describe('página Agenda', () => {
   it('?dia= vale só na chegada: trocar de mês e voltar não o reabre', async () => {
     listarPrazos.mockResolvedValue(pagina([]));
     listarCompromissos.mockResolvedValue([]);
-    await montar('/agenda?dia=2026-12-28');
+    await montar('/agenda?dia=2026-12-28', true);
     expect(peek()).not.toBeNull();
 
     await clicar(botao('Próximo mês'));
+    expect(texto('[data-testid="endereco"]')).toBe('/agenda');
     await clicar(botao('Mês anterior'));
     expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
     expect(peek()).toBeNull();
@@ -212,11 +222,35 @@ describe('página Agenda', () => {
   it('?dia= vale só na chegada: trocar de visão e voltar ao mês não o reabre', async () => {
     listarPrazos.mockResolvedValue(pagina([]));
     listarCompromissos.mockResolvedValue([]);
-    await montar('/agenda?dia=2026-12-28');
+    await montar('/agenda?dia=2026-12-28', true);
     expect(peek()).not.toBeNull();
 
     await clicar(botao('Próximos 30 dias'));
+    expect(texto('[data-testid="endereco"]')).toBe('/agenda');
     await clicar(botao('Mês'));
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= e o Agenda do menu: volta ao mês de hoje, fechada', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2027-01-15', true);
+    expect(texto('.agenda-mes-titulo')).toBe('janeiro de 2027');
+
+    await clicar(container.querySelector<HTMLAnchorElement>('.menu-agenda')!);
+    expect(texto('[data-testid="endereco"]')).toBe('/agenda');
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= no mês de hoje e o Agenda do menu: o dia fecha', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2026-12-28', true);
+    expect(peek()).not.toBeNull();
+
+    await clicar(container.querySelector<HTMLAnchorElement>('.menu-agenda')!);
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
     expect(peek()).toBeNull();
   });
 

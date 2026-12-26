@@ -58,10 +58,35 @@ export function Agenda() {
   const hoje = hojeEmSaoPaulo();
   const [visao, setVisao] = useState<Visao>('mes');
   // Vindo do dashboard (?dia=AAAA-MM-DD): abre no mês do dia, com ele aberto.
-  // Trocar de mês ou de visão o descarta.
-  const [busca] = useSearchParams();
-  const [diaPedido, setDiaPedido] = useState(() => diaDaBusca(busca.get('dia')));
+  // Trocar de mês ou de visão o descarta, e o tira do endereço.
+  const [busca, setBusca] = useSearchParams();
+  const diaNaBusca = busca.get('dia');
+  const [diaPedido, setDiaPedido] = useState(() => diaDaBusca(diaNaBusca));
   const [mes, setMes] = useState(() => mesDe(diaPedido ?? hoje));
+  const [detalheAberto, setDetalheAberto] = useState<string | null>(null);
+
+  // Sem o replace, voltar no navegador reabriria o dia descartado.
+  function descartarDiaPedido() {
+    setDiaPedido(null);
+    if (diaNaBusca === null) return;
+    setBusca(atual => {
+      const nova = new URLSearchParams(atual);
+      nova.delete('dia');
+      return nova;
+    }, { replace: true });
+  }
+
+  // O dia saiu do endereço por fora, com ele ainda valendo (o Agenda do menu
+  // leva a /agenda sem remontar a página): a agenda volta ao mês de hoje, fechada.
+  const [diaDaBuscaAnterior, setDiaDaBuscaAnterior] = useState(diaNaBusca);
+  if (diaNaBusca !== diaDaBuscaAnterior) {
+    setDiaDaBuscaAnterior(diaNaBusca);
+    if (diaNaBusca === null && diaPedido !== null) {
+      setDiaPedido(null);
+      setDetalheAberto(null);
+      setMes(mesDe(hoje));
+    }
+  }
   const periodo = visao === 'mes' ? periodoDoMes(mes) : periodoDaLista(hoje);
 
   const prazos = usePrazos('aberto');
@@ -109,7 +134,7 @@ export function Agenda() {
   function mudarMes(n: number) {
     marcarTentativa(null);
     setDetalheAberto(null);
-    setDiaPedido(null);
+    descartarDiaPedido();
     setMes(m => somarMeses(m, n));
   }
 
@@ -160,7 +185,6 @@ export function Agenda() {
   const [aviso, setAviso] = useState<Aviso | null>(null);
   // O compromisso com o detalhe aberto: um por vez, para a página fechá-lo
   // quando a edição ou a exclusão dá certo.
-  const [detalheAberto, setDetalheAberto] = useState<string | null>(null);
   const [excluindo, setExcluindo] = useState(false);
   // Trava síncrona: um segundo clique antes do re-render não manda outro pedido.
   const excluindoRef = useRef(false);
@@ -365,7 +389,7 @@ export function Agenda() {
               if (v.valor === visao) return;
               marcarTentativa(null);
               setDetalheAberto(null);
-              setDiaPedido(null);
+              descartarDiaPedido();
               setVisao(v.valor);
             }}
           >
@@ -423,7 +447,7 @@ export function Agenda() {
             </p>
           )}
           {visao === 'mes'
-            ? <CalendarioDoMes key={mes} diaInicial={diaPedido} acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
+            ? <CalendarioDoMes key={`${mes}|${diaPedido ?? ''}`} diaInicial={diaPedido} acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
             : <ListaDosProximos acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} hoje={hoje} fim={periodo.fim} itens={itens} vencidos={vencidosEmAberto(prazos.prazos, hoje, prazos.temMais, prazos.fronteira)} completo={completo} />}
         </>
       )}

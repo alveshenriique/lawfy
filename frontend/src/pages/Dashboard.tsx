@@ -140,19 +140,19 @@ export function Dashboard() {
       </section>
 
       <div className="dashboard-grade">
-        <div className="dashboard-coluna dashboard-coluna-larga">
-          <p className="dashboard-section-label">Prazos vencendo em breve</p>
+        <section className="dashboard-coluna dashboard-coluna-larga" aria-labelledby="titulo-prazos">
+          <p className="dashboard-section-label" id="titulo-prazos">Prazos vencendo em breve</p>
           <PainelDePrazosEmBreve {...estadoDosPrazos} hoje={hoje} onTentarDeNovo={agenda.refresh} />
-        </div>
-        <div className="dashboard-coluna">
-          <p className="dashboard-section-label">Carga de prazos</p>
+        </section>
+        <section className="dashboard-coluna" aria-labelledby="titulo-carga">
+          <p className="dashboard-section-label" id="titulo-carga">Carga de prazos</p>
           <PainelDeCargaDePrazos carga={carga} loading={agenda.loading} error={agenda.error} onTentarDeNovo={agenda.refresh} />
-        </div>
+        </section>
       </div>
 
       <div className="dashboard-grade">
-        <div className="dashboard-coluna dashboard-coluna-larga">
-          <p className="dashboard-section-label">Recebíveis</p>
+        <section className="dashboard-coluna dashboard-coluna-larga" aria-labelledby="titulo-recebiveis">
+          <p className="dashboard-section-label" id="titulo-recebiveis">Recebíveis</p>
           <PainelDeRecebiveis
             faixas={faixas}
             proximas={proximas}
@@ -161,9 +161,9 @@ export function Dashboard() {
             error={financeiro.error}
             onTentarDeNovo={financeiro.refresh}
           />
-        </div>
-        <div className="dashboard-coluna">
-          <p className="dashboard-section-label">Agenda</p>
+        </section>
+        <section className="dashboard-coluna" aria-labelledby="titulo-agenda">
+          <p className="dashboard-section-label" id="titulo-agenda">Agenda</p>
           <PainelDaAgenda
             mes={mes}
             hoje={hoje}
@@ -175,7 +175,7 @@ export function Dashboard() {
             error={erroDaAgenda}
             onTentarDeNovo={repetirAgenda}
           />
-        </div>
+        </section>
       </div>
 
       <section className="dashboard-linha" aria-labelledby="titulo-recebidos">

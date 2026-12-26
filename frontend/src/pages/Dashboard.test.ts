@@ -147,6 +147,11 @@ describe('Dashboard', () => {
 
     const colunas = [...container.querySelectorAll('.dashboard-grade')[0].querySelectorAll(':scope > .dashboard-coluna')];
     expect(colunas.map(c => c.querySelector('.dashboard-section-label')!.textContent)).toEqual(['Prazos vencendo em breve', 'Carga de prazos']);
+    // Cada coluna é uma seção com o título ligado, como a linha do histórico.
+    const secoes = [...container.querySelectorAll('.dashboard-grade > .dashboard-coluna')];
+    expect(secoes.map(c => [c.tagName, document.getElementById(c.getAttribute('aria-labelledby')!)?.textContent])).toEqual([
+      ['SECTION', 'Prazos vencendo em breve'], ['SECTION', 'Carga de prazos'], ['SECTION', 'Recebíveis'], ['SECTION', 'Agenda'],
+    ]);
     expect(colunas[0].classList.contains('dashboard-coluna-larga')).toBe(true);
     expect(container.textContent).toContain('Nenhum prazo vencido ou vencendo nos próximos 7 dias.');
   });

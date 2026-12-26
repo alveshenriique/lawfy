@@ -68,7 +68,14 @@ export function PainelDeCargaDePrazos({ carga, loading, error, onTentarDeNovo }:
                 </div>
                 <div className="carga-eixo" aria-hidden="true">
                   <span className="carga-data">{rotuloCurtoDaSemana(semana)}</span>
-                  {semana.atual && <span className="carga-anotacao carga-anotacao-atual">esta semana</span>}
+                  {/* "semana" não parte no meio: na coluna estreita demais para
+                      ela inteira (uma container query no CSS), vira "atual". */}
+                  {semana.atual && (
+                    <span className="carga-anotacao carga-anotacao-atual">
+                      <span className="carga-atual-longo">esta semana</span>
+                      <span className="carga-atual-curto">atual</span>
+                    </span>
+                  )}
                   {/* Um feriado por linha, com o nome inteiro no title. No celular
                       some: não cabe e o toque não mostra o title. O leitor de
                       tela tem o nome inteiro no sr-only acima. */}

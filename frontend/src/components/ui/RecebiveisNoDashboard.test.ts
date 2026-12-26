@@ -56,7 +56,7 @@ describe('PainelDeRecebiveis', () => {
       [5, '2027-06-20', 2000, true], // paga
     ])])));
 
-    expect(texto(container.querySelector('.recebiveis-titulo'))).toBe('R$ 3.150,00 em atraso, de 2 parcelas');
+    expect(texto(container.querySelector('.recebiveis-titulo'))).toBe('R$ 3.150,00 em atraso, em 2 parcelas');
     expect(texto(container.querySelector('.recebiveis-subtitulo'))).toBe('R$ 4.550,00 a receber, por vencimento');
     expect(faixas().map(li => [
       texto(li.querySelector('.recebiveis-rotulo')), texto(li.querySelector('.recebiveis-centavos')), texto(li.querySelector('.recebiveis-contagem')),
@@ -105,11 +105,12 @@ describe('PainelDeRecebiveis', () => {
     expect(container.querySelector('.dashboard-mais')).toBeNull();
   });
 
-  it('nada em aberto: os dois estados vazios, e o link segue', async () => {
+  it('nada em aberto: um vazio só, sem faixas nem lista, e o link segue', async () => {
     await montar(createElement(PainelDeRecebiveis, pronto([receita(1, [[1, '2027-03-20', 100, true]])])));
 
     expect([...container.querySelectorAll('.dashboard-panel-empty')].map(texto))
-      .toEqual(['Nenhum recebível em aberto.', 'Nenhuma parcela a receber.']);
+      .toEqual(['Nenhum recebível em aberto.']);
+    expect(container.querySelector('.dashboard-subsecao')).toBeNull();
     expect(faixas()).toHaveLength(0);
     expect(container.querySelector('a')!.getAttribute('href')).toBe('/financeiro?tipo=receita&status=pendente');
   });
@@ -119,7 +120,7 @@ describe('PainelDeRecebiveis', () => {
 
     expect(container.querySelectorAll('.dashboard-panel-empty')).toHaveLength(0);
     expect(larguras()).toEqual(['0%', '0%', '0%', '0%']);
-    expect(texto(container.querySelector('.recebiveis-titulo'))).toBe('R$ 0,00 em atraso, de 1 parcela');
+    expect(texto(container.querySelector('.recebiveis-titulo'))).toBe('R$ 0,00 em atraso, em 1 parcela');
     expect(parcelas()).toHaveLength(2);
   });
 

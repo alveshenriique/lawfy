@@ -104,8 +104,11 @@ describe('PainelDeCargaDePrazos', () => {
   it('"esta semana" sob a atual e o feriado sob a sua semana, pelo nome curto', async () => {
     await montar(createElement(PainelDeCargaDePrazos, pronto([])));
 
-    const anotacoes = semanas().map(li => [...li.querySelectorAll('.carga-anotacao')].map(a => a.textContent));
+    const anotacoes = semanas().map(li => [...li.querySelectorAll('.carga-anotacao')]
+      .map(a => (a.querySelector('.carga-atual-longo') ?? a).textContent));
     expect(anotacoes).toEqual([['esta semana'], ['Semana Santa'], [], [], [], ['Tiradentes']]);
+    // Na coluna estreita, o CSS troca pela forma curta, sem partir "semana".
+    expect(semanas()[0].querySelector('.carga-atual-curto')!.textContent).toBe('atual');
     expect(semanas()[1].querySelector('.carga-anotacao-feriado')!.getAttribute('title')).toBe('Sexta-feira Santa');
   });
 

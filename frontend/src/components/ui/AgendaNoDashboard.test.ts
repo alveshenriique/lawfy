@@ -81,6 +81,31 @@ describe('PainelDaAgenda', () => {
     expect(dia(21).getAttribute('href')).toBe('/agenda?dia=2026-12-21');
   });
 
+  it('a legenda só fala dos feriados e pontos facultativos que o mês tem', async () => {
+    const legenda = () => [...container.querySelectorAll('.mini-cal-legenda > span')].map(e => e.textContent!.trim());
+    const noMes = (mes: string) => ({ ...pronto([], []), mes, casas: casasDoMes(mes, [], HOJE, false, null) });
+    const PRAZO_E_COMPROMISSO = ['Prazo (vencido ou de hoje em vermelho)', 'Compromisso'];
+    // Um mês por montagem, desmontando a anterior.
+    const remontar = async (mes: string) => {
+      const anterior = root!;
+      act(() => anterior.unmount());
+      container.remove();
+      await montar(createElement(PainelDaAgenda, noMes(mes)));
+    };
+
+    await montar(createElement(PainelDaAgenda, pronto([], [])));
+    expect(legenda()).toEqual([...PRAZO_E_COMPROMISSO, 'Feriado']);
+
+    // Fevereiro de 2027: o Carnaval, ponto facultativo, sem feriado.
+    await remontar('2027-02');
+    expect(legenda()).toEqual([...PRAZO_E_COMPROMISSO, 'Ponto facultativo']);
+    expect(container.querySelector('.mini-cal-legenda .mini-cal-feriado-facultativo')).not.toBeNull();
+
+    // Agosto de 2027: nenhum dos dois.
+    await remontar('2027-08');
+    expect(legenda()).toEqual(PRAZO_E_COMPROMISSO);
+  });
+
   it('hoje: prazo e compromissos na ordem da agenda, com a hora quando há', async () => {
     await montar(createElement(PainelDaAgenda, pronto(
       [prazo('p', HOJE, 'Réplica')],
@@ -97,7 +122,7 @@ describe('PainelDaAgenda', () => {
       li.querySelector('.dashboard-list-sub')!.textContent,
       li.querySelector('.dashboard-tag')?.textContent ?? null,
     ])).toEqual([
-      ['', 'Réplica', 'Prazo · Maria Souza', 'Vence hoje'],
+      ['', 'Réplica', 'Prazo · Maria Souza', null],
       ['', 'Reunião', 'Reunião', null],
       ['14:00', 'Audiência de instrução', 'Audiência · até 15:30 · Fórum', null],
     ]);

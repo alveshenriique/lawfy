@@ -23,11 +23,7 @@ interface Props {
 const LARGURA_MINIMA = 2;
 
 function Faixas({ faixas }: { faixas: FaixaDosRecebiveis[] }) {
-  // Vazio pela contagem, como a lista abaixo: uma parcela de R$ 0,00 em aberto
-  // (sobra de rateio) ainda é uma parcela a receber.
   const total = faixas.reduce((soma, f) => soma + f.centavos, 0);
-  if (faixas.every(f => f.parcelas === 0)) return <p className="dashboard-panel-empty">Nenhum recebível em aberto.</p>;
-
   const atraso = faixas.find(f => f.faixa === 'atraso')!;
   // Ao menos 1, para não dividir por zero quando só há parcelas de R$ 0,00.
   const maior = Math.max(1, ...faixas.map(f => f.centavos));
@@ -36,7 +32,7 @@ function Faixas({ faixas }: { faixas: FaixaDosRecebiveis[] }) {
       <div>
         <p className="recebiveis-titulo">
           {atraso.parcelas > 0
-            ? `${formatarCentavos(atraso.centavos)} em atraso, de ${plural(atraso.parcelas, 'parcela', 'parcelas')}`
+            ? `${formatarCentavos(atraso.centavos)} em atraso, em ${plural(atraso.parcelas, 'parcela', 'parcelas')}`
             : 'Nada em atraso'}
         </p>
         <p className="recebiveis-subtitulo">{formatarCentavos(total)} a receber, por vencimento</p>
@@ -68,35 +64,29 @@ function Proximas({ proximas, hoje }: { proximas: { itens: ParcelaAReceber[]; re
   return (
     <div className="border-t border-lawfy-border-soft">
       <p className="dashboard-subsecao" id={idDoTitulo}>Próximas parcelas</p>
-      {proximas.itens.length === 0 ? (
-        <p className="dashboard-panel-empty">Nenhuma parcela a receber.</p>
-      ) : (
-        <>
-          <ul className="dashboard-list" aria-labelledby={idDoTitulo}>
-            {proximas.itens.map(parcela => {
-              const tag = tagDaParcela(parcela.vencimento, hoje);
-              return (
-                <li key={parcela.id} className="recebiveis-parcela">
-                  <div className="dashboard-list-info">
-                    <p className="dashboard-list-title">{parcela.titulo}</p>
-                    <p className="dashboard-list-sub">
-                      {detalheDaParcela(parcela).map((parte, i) => (
-                        <span key={i}>
-                          {i > 0 && ' · '}
-                          <span className="whitespace-nowrap">{parte}</span>
-                        </span>
-                      ))}
-                    </p>
-                  </div>
-                  <span className={`dashboard-tag ${tag.classe}`}>{tag.rotulo}</span>
-                </li>
-              );
-            })}
-          </ul>
-          {proximas.restantes > 0 && (
-            <p className="dashboard-mais">e mais {plural(proximas.restantes, 'parcela', 'parcelas')} a receber</p>
-          )}
-        </>
+      <ul className="dashboard-list" aria-labelledby={idDoTitulo}>
+        {proximas.itens.map(parcela => {
+          const tag = tagDaParcela(parcela.vencimento, hoje);
+          return (
+            <li key={parcela.id} className="recebiveis-parcela">
+              <div className="dashboard-list-info">
+                <p className="dashboard-list-title">{parcela.titulo}</p>
+                <p className="dashboard-list-sub">
+                  {detalheDaParcela(parcela).map((parte, i) => (
+                    <span key={i}>
+                      {i > 0 && ' · '}
+                      <span className="whitespace-nowrap">{parte}</span>
+                    </span>
+                  ))}
+                </p>
+              </div>
+              <span className={`dashboard-tag ${tag.classe}`}>{tag.rotulo}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {proximas.restantes > 0 && (
+        <p className="dashboard-mais">e mais {plural(proximas.restantes, 'parcela', 'parcelas')} a receber</p>
       )}
     </div>
   );
@@ -123,10 +113,20 @@ export function PainelDeRecebiveis({ faixas, proximas, hoje, loading, error, onT
       </div>
     );
   } else {
+    // Vazio pela contagem: uma parcela de R$ 0,00 em aberto (sobra de rateio)
+    // ainda é uma parcela a receber. Sem nenhuma, as faixas e a lista ficam
+    // vazias juntas: uma mensagem só.
+    const vazio = faixas.every(f => f.parcelas === 0);
     conteudo = (
       <>
-        <Faixas faixas={faixas} />
-        <Proximas proximas={proximas} hoje={hoje} />
+        {vazio ? (
+          <p className="dashboard-panel-empty">Nenhum recebível em aberto.</p>
+        ) : (
+          <>
+            <Faixas faixas={faixas} />
+            <Proximas proximas={proximas} hoje={hoje} />
+          </>
+        )}
         <div className="px-4 py-3 border-t border-lawfy-border-soft">
           <Link className="intimacao-link" to="/financeiro?tipo=receita&status=pendente">
             Ver lançamentos

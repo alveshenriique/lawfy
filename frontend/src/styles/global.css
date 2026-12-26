@@ -601,11 +601,13 @@ input[type='time']::-webkit-calendar-picker-indicator {
 
 /* As colunas vêm do componente, uma por semana (SEMANAS_DA_CARGA). */
 .carga-grafico {
-  @apply grid gap-2 mt-auto;
+  @apply grid gap-1 mt-auto;
 }
 
+/* Cada semana é um container: as anotações sabem a largura da própria coluna. */
 .carga-semana {
   @apply flex flex-col items-center min-w-0;
+  container-type: inline-size;
 }
 
 .carga-coluna {
@@ -651,6 +653,17 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply font-semibold text-lawfy-text;
 }
 
+/* "esta semana" pede a coluna com "semana" inteiro (40px no text-2xs em
+   negrito); abaixo disso, entre 1024 e ~1070px de tela, fica "atual". */
+.carga-atual-curto {
+  @apply hidden;
+}
+
+@container (max-width: 40px) {
+  .carga-atual-longo { @apply hidden; }
+  .carga-atual-curto { @apply inline; }
+}
+
 .carga-nota {
   @apply text-xs text-lawfy-text-soft;
 }
@@ -682,7 +695,7 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .recebiveis-trilho {
-  @apply h-2 rounded-full bg-lawfy-surface-muted overflow-hidden;
+  @apply h-2 rounded-full bg-lawfy-border overflow-hidden;
 }
 
 .recebiveis-barra {
@@ -829,17 +842,18 @@ input[type='time']::-webkit-calendar-picker-indicator {
 .mini-cal-marca-prazo-urgente { @apply bg-lawfy-error; }
 .mini-cal-marca-compromisso { @apply bg-lawfy-primary; }
 
+/* O contorno da cor do cartão separa o ponto do círculo de hoje. */
 .mini-cal-feriado {
-  @apply absolute -top-0.5 -right-0.5 size-1 rounded-full;
+  @apply absolute -top-0.5 -right-0.5 size-1.5 rounded-full outline-2 outline-lawfy-surface;
 }
 
 .mini-cal-feriado-legenda {
-  @apply inline-block size-1 rounded-full;
+  @apply inline-block size-1.5 rounded-full;
 }
 
 /* Como na Agenda: feriado em ponto cheio; ponto facultativo, só o contorno. */
 .mini-cal-feriado-feriado { @apply bg-lawfy-info; }
-.mini-cal-feriado-facultativo { @apply ring-1 ring-inset ring-lawfy-text-soft; }
+.mini-cal-feriado-facultativo { @apply border border-lawfy-text-soft bg-lawfy-surface; }
 
 .mini-cal-legenda {
   @apply flex flex-wrap gap-x-3 gap-y-1 text-2xs text-lawfy-text-soft;

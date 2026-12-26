@@ -1,7 +1,6 @@
 import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RotateCw } from 'lucide-react';
-import { tagDoVencimento } from '../../utils/agenda';
 import { agendaNoDia, type CasaDoMes, type ItensDeHoje } from '../../utils/agendaNoDashboard';
 import { DIAS_DA_SEMANA_CURTOS, nomeDoMes, PODE_HAVER_PRAZOS, rotuloDoMes, type ItemDaAgenda } from '../../utils/calendario';
 import { ROTULO_DO_TIPO } from '../../utils/compromisso';
@@ -29,6 +28,8 @@ const maiuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice
 
 function MiniCalendario({ mes, casas, completo }: { mes: string; casas: (CasaDoMes | null)[][]; completo: boolean }) {
   const vazio = casas.every(semana => semana.every(casa => !casa || casa.prazos + casa.compromissos === 0));
+  // A legenda só fala do que o mês tem.
+  const tiposDeFeriado = new Set(casas.flat().flatMap(casa => casa?.feriados.map(f => f.tipo) ?? []));
   return (
     <div className="mini-cal">
       <p className="mini-cal-titulo">{maiuscula(rotuloDoMes(mes))}</p>
@@ -82,7 +83,12 @@ function MiniCalendario({ mes, casas, completo }: { mes: string; casas: (CasaDoM
           {' '}Prazo (vencido ou de hoje em vermelho)
         </span>
         <span><span className="mini-cal-marca mini-cal-marca-compromisso" /> Compromisso</span>
-        <span><span className="mini-cal-feriado-legenda mini-cal-feriado-feriado" /> Feriado</span>
+        {tiposDeFeriado.has('feriado') && (
+          <span><span className="mini-cal-feriado-legenda mini-cal-feriado-feriado" /> Feriado</span>
+        )}
+        {tiposDeFeriado.has('facultativo') && (
+          <span><span className="mini-cal-feriado-legenda mini-cal-feriado-facultativo" /> Ponto facultativo</span>
+        )}
       </p>
       {vazio && (
         <p className="dashboard-panel-empty">
@@ -97,8 +103,8 @@ function MiniCalendario({ mes, casas, completo }: { mes: string; casas: (CasaDoM
 }
 
 function ItemDeHoje({ item, hoje }: { item: ItemDaAgenda; hoje: string }) {
+  // O prazo daqui vence hoje: a seção já diz, sem a etiqueta "Vence hoje".
   if (item.tipo === 'prazo') {
-    const tag = tagDoVencimento(item.data, hoje);
     const cliente = item.prazo.intimacao?.processos?.clientes?.nome;
     return (
       <li>
@@ -108,7 +114,6 @@ function ItemDeHoje({ item, hoje }: { item: ItemDaAgenda; hoje: string }) {
             <p className="dashboard-list-title">{item.titulo}</p>
             <p className="dashboard-list-sub">{['Prazo', cliente].filter(Boolean).join(' · ')}</p>
           </div>
-          <span className={`dashboard-tag ${tag.classe}`}>{tag.rotulo}</span>
         </Link>
       </li>
     );
