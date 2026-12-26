@@ -6,7 +6,7 @@ Popula o **lawfy-test** com dados fictícios de uma usuária de visualização, 
 
 ## O que ele grava
 
-Tudo sob **uma** usuária dedicada, `visualizacao@lawfy.test`, com o nome de demonstração **Helena Prado** (o `full_name` do Auth, que o app mostra na saudação e na barra do topo). O script a cria se faltar. Se já existir, realinha o nome e, só se a senha vier no ambiente, a senha.
+Tudo sob **uma** usuária dedicada, `visualizacao@lawfy.test`, com o nome de demonstração **Lawfy User** (o `full_name` do Auth, que o app mostra na saudação e na barra do topo). O script a cria se faltar. Se já existir, realinha o nome e, só se a senha vier no ambiente, a senha.
 
 | Tabela | Quantidade | Detalhe |
 |---|---|---|

@@ -140,8 +140,8 @@ describe('garantirUsuaria', () => {
   });
 
   it('o nome de demonstração não tem título: a saudação do dashboard usa só a primeira palavra', () => {
-    expect(NOME).toBe('Helena Prado');
-    expect(NOME.split(' ')[0]).toBe('Helena');
+    expect(NOME).toBe('Lawfy User');
+    expect(NOME.split(' ')[0]).toBe('Lawfy');
   });
 
   it('acha a existente pelo email exato, mesmo em outra página, e realinha o nome e a senha', async () => {

@@ -21,7 +21,7 @@ import { montarDados } from './dados.mjs';
 export const EMAIL = 'visualizacao@lawfy.test';
 // O nome que o app mostra (saudação do dashboard e barra do topo), pelo
 // full_name do Auth. Sem título: a saudação usa só o primeiro nome.
-export const NOME = 'Helena Prado';
+export const NOME = 'Lawfy User';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USUARIAS_POR_PAGINA = 1000;
