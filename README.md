@@ -36,7 +36,10 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 - **Compartilhamento de clientes** — A responsável por um cliente pode compartilhá-lo com as demais advogadas do escritório, que passam a acessar seus processos e financeiro
 - **Exportação de dados** — Exportação de clientes, processos e financeiro em CSV e PDF com respeito aos filtros e ordenação ativos
 - **Ordenação de tabelas** — Ordenação por múltiplas colunas em todas as listagens, refletida nas exportações
-- **Dashboard** — Estatísticas clicáveis que levam às listas, prazos vencendo e carga de prazos por semana, recebíveis por faixa de vencimento, mini-calendário do mês com os itens de hoje e o recebido nos últimos 6 meses
+- **Caixa de intimações** — Comunicações do DJEN das OABs monitoradas, buscadas por um job do backend e ligadas ao processo do Lawfy quando o número bate, com filtros por tribunal, período e prazo
+- **Agenda de prazos** — Prazos abertos a partir da intimação em dias úteis ou corridos, com vencimento calculado pelo calendário forense do tribunal, os abertos agrupados por urgência e a marcação de cumprido ou perdido
+- **Agenda** — Calendário do mês e lista dos próximos 30 dias com os prazos abertos, os compromissos e os feriados, e cadastro de compromissos por tipo (audiência, reunião, perícia, sustentação oral), com horário, local e vínculo a processo ou cliente
+- **Dashboard** — Estatísticas clicáveis que levam às listas, prazos vencendo e carga de prazos por semana, recebíveis por faixa de vencimento com as próximas parcelas, que abrem o lançamento no Financeiro, mini-calendário do mês com os itens de hoje e o recebido nos últimos 6 meses
 - **Interface responsiva** — Layout adaptado para dispositivos móveis com navegação inferior dedicada
 - **Perfil do usuário** — Atualização de nome e troca de senha com confirmação da senha atual
 
@@ -83,19 +86,28 @@ lawfy/
 ├── .github/
 │   └── workflows/        # Integração contínua (GitHub Actions)
 ├── backend/
-│   ├── scripts/          # Seed de demonstração (não versionado)
+│   ├── scripts/          # Seed de demonstração (só o exemplo é versionado)
 │   ├── src/
 │   │   ├── @types/       # Extensão dos tipos do Express
 │   │   ├── config/       # Clientes Supabase (admin e por usuária)
 │   │   ├── controllers/  # Orquestração por recurso
 │   │   ├── errors/       # Erro de aplicação com status HTTP
+│   │   ├── jobs/         # Sincronização das intimações do DJEN
 │   │   ├── middlewares/  # Autenticação JWT, validação Zod e erros centralizados
 │   │   ├── routes/       # Definição dos endpoints
 │   │   ├── schemas/      # Contratos de entrada com Zod
-│   │   └── utils/        # Funções puras do domínio financeiro
+│   │   ├── services/     # Cliente do DJEN e cálculo de prazo com o calendário do banco
+│   │   └── utils/        # Funções puras do domínio financeiro, de prazos e de intimações
 │   └── test/             # Testes de integração contra o banco de teste
 │
-├── database/             # Políticas de RLS e funções do PostgreSQL
+├── database/             # Migrations, políticas de RLS e funções do PostgreSQL
+│
+├── docs/                 # GIF de demonstração do README
+│
+├── tools/
+│   ├── demo-gif/         # Gravação do GIF de demonstração
+│   ├── migracoes/        # Aplicação das migrations em cada banco
+│   └── seed/             # Seed da conta de visualização no banco de teste
 │
 └── frontend/
     ├── public/           # Logo, favicon e ícones

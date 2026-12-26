@@ -31,11 +31,12 @@ const API = 'http://localhost:3000';
 const APP = 'http://localhost:5173';
 const VIEWPORT = { width: 1280, height: 800 };
 
-const DEMO_EMAIL = process.env.DEMO_EMAIL ?? 'demo@lawfy.com.br';
+// A usuária de visualização do tools/seed, com um de cada estado.
+const DEMO_EMAIL = process.env.DEMO_EMAIL ?? 'visualizacao@lawfy.test';
 const DEMO_PASSWORD = process.env.DEMO_PASSWORD;
 const FFMPEG = process.env.FFMPEG ?? 'ffmpeg';
-// Lançamento da demo com todas as parcelas em aberto.
-const LANCAMENTO = process.env.DEMO_LANCAMENTO ?? 'Honorários — Ação de Indenização por Acidente';
+// Largura do GIF, a mesma do <img> no README.
+const LARGURA_GIF = 900;
 
 const falhar = (msg) => {
   console.error(`\n[demo-gif] ${msg}`);
@@ -131,14 +132,30 @@ await esperar(APP, 'frontend');
 rmSync(PASTA_VIDEO, { recursive: true, force: true });
 mkdirSync(PASTA_VIDEO, { recursive: true });
 
+// Login pela API, fora do vídeo: o GIF já abre no dashboard.
+const login = await fetch(`${API}/auth/login`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ email: DEMO_EMAIL, password: DEMO_PASSWORD }),
+});
+if (!login.ok) falhar(`Login de ${DEMO_EMAIL} falhou (HTTP ${login.status}). Confira DEMO_PASSWORD e o seed.`);
+const { token, usuario } = await login.json();
+
 const browser = await chromium.launch();
 const context = await browser.newContext({
   viewport: VIEWPORT,
   deviceScaleFactor: 1,
   locale: 'pt-BR',
   timezoneId: 'America/Sao_Paulo',
+  colorScheme: 'light',
   recordVideo: { dir: PASTA_VIDEO, size: VIEWPORT },
 });
+// Sessão e tema claro antes do primeiro script do app.
+await context.addInitScript(({ token, usuario }) => {
+  localStorage.setItem('@Lawfy:token', token);
+  localStorage.setItem('@Lawfy:user', JSON.stringify(usuario));
+  localStorage.setItem('lawfy-tema', 'claro');
+}, { token, usuario });
 
 // Só localhost passa. Qualquer chamada de API para outro host aborta a gravação.
 const bloqueados = new Set();
@@ -157,59 +174,86 @@ await context.route('**/*', (route) => {
 
 // Espera os dados reais: nenhum skeleton de carregamento visível.
 const semSkeleton = () => page.waitForFunction(() => document.querySelectorAll('.skeleton').length === 0);
+// Rola a janela devagar até o topo do elemento, menos uma folga.
+const rolarAte = async (seletor, folga = 24, ms = 1400) => {
+  await page.evaluate(async ({ seletor, folga, ms }) => {
+    const alvo = document.querySelector(seletor).getBoundingClientRect().top + window.scrollY - folga;
+    const de = window.scrollY;
+    const ate = Math.max(0, Math.min(alvo, document.documentElement.scrollHeight - window.innerHeight));
+    const t0 = performance.now();
+    await new Promise((fim) => {
+      const passo = (agora) => {
+        const k = Math.min(1, (agora - t0) / ms);
+        const suave = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+        window.scrollTo(0, de + (ate - de) * suave);
+        if (k < 1) requestAnimationFrame(passo); else fim();
+      };
+      requestAnimationFrame(passo);
+    });
+  }, { seletor, folga, ms });
+};
+// Abre uma página pelo menu lateral e espera o título e um item dos dados,
+// para a pausa não começar com a lista ainda vazia.
+const DADO_DA_PAGINA = {
+  Prazos: '.prazo-vencimento',
+  Agenda: '.agenda-marca-texto',
+  Clientes: '.cliente-nome-btn',
+  Processos: 'tbody tr.table-row',
+};
+const abrir = async (nome) => {
+  await page.locator('aside').getByRole('link', { name: nome }).click();
+  await page.getByRole('heading', { name: nome, level: 2 }).waitFor();
+  await page.locator(DADO_DA_PAGINA[nome]).first().waitFor();
+  await semSkeleton();
+  await pausa(300); // entrada em cascata das linhas
+};
 
 const page = await context.newPage();
 const inicio = Date.now(); // o vídeo começa junto com a página
 let corteInicial = 0;
 try {
-  // Login. Tudo antes do formulário pintado é cortado na conversão, para o
+  // Dashboard. Tudo antes dos dados pintados é cortado na conversão, para o
   // primeiro quadro do GIF já ter conteúdo.
-  await page.goto(`${APP}/login`);
-  await page.getByLabel('E-mail').waitFor();
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  corteInicial = (Date.now() - inicio) / 1000 + 0.25; // folga para o lado de cortar a mais
-  await pausa(700);
-  await page.getByLabel('E-mail').fill(DEMO_EMAIL);
-  await page.getByLabel('Senha').fill(DEMO_PASSWORD);
-  await pausa(400);
-  await page.getByRole('button', { name: 'Acessar Painel' }).click();
-  await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height - 5); // longe do gráfico, sem tooltip
-
-  // Dashboard: KPIs e gráfico
-  await page.waitForURL(`${APP}/`);
+  await page.goto(`${APP}/`);
   await page.locator('.stat-value').first().waitFor();
-  await page.locator('.recharts-surface').first().waitFor();
+  await page.locator('.historico-ponto').first().waitFor();
   await page.waitForLoadState('networkidle');
   await semSkeleton();
-  await pausa(1800); // inclui a animação de entrada dos gráficos
-  await page.mouse.wheel(0, 420);
-  await pausa(1300);
-  await page.mouse.wheel(0, -420);
-  await pausa(300);
+  await pausa(600); // animação de entrada dos cards
+  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+  corteInicial = (Date.now() - inicio) / 1000 + 0.25;
+  await page.mouse.move(VIEWPORT.width - 5, 5); // longe dos painéis, sem hover
 
-  // Clientes
-  await page.getByRole('link', { name: 'Clientes' }).first().click();
-  await page.getByRole('heading', { name: 'Clientes', level: 2 }).waitFor();
-  await page.locator('.cliente-nome-btn').first().waitFor();
-  await semSkeleton();
-  await pausa(1300);
-
-  // Financeiro com as parcelas de um lançamento todo em aberto, que aparecem em
-  // ordem 1, 2, 3 (o app lista as abertas antes das pagas).
-  await page.getByRole('link', { name: 'Financeiro' }).first().click();
-  await page.getByRole('heading', { name: 'Financeiro', level: 2 }).waitFor();
-  await semSkeleton();
-  const linha = page.locator('tbody tr', { hasText: LANCAMENTO }).first();
-  try {
-    await linha.waitFor({ timeout: 10_000 });
-  } catch {
-    throw new Error(`Lançamento "${LANCAMENTO}" não encontrado no Financeiro da demo. Defina DEMO_LANCAMENTO.`);
-  }
-  const verParcelas = linha.getByRole('button', { name: /^Ver \d+$/ });
-  await pausa(900);
-  await verParcelas.click();
-  await page.getByRole('button', { name: 'Ocultar' }).first().waitFor();
+  // Estatísticas, prazos em breve e carga de prazos
+  await pausa(3200);
+  // Recebíveis e agenda
+  await rolarAte('[aria-labelledby="titulo-recebiveis"]');
+  await pausa(2800);
+  // Histórico de 6 meses, com a dica de um ponto
+  await rolarAte('[aria-labelledby="titulo-recebidos"]', 140);
+  await pausa(1200);
+  await page.locator('.historico-ponto').last().hover();
   await pausa(2000);
+  await page.mouse.move(VIEWPORT.width - 5, 5);
+
+  // Destaque: a próxima parcela abre o lançamento dela no Financeiro
+  await rolarAte('[aria-labelledby="titulo-recebiveis"] .dashboard-subsecao', 24, 1000);
+  const parcela = page.locator('[aria-labelledby="titulo-recebiveis"] a.dashboard-list-item').first();
+  await pausa(700);
+  await parcela.hover();
+  await pausa(900);
+  await parcela.click();
+  await page.getByRole('heading', { name: 'Financeiro', level: 2 }).waitFor();
+  await page.locator('tr.financeiro-destacado').waitFor();
+  await semSkeleton();
+  await page.mouse.move(VIEWPORT.width - 5, 5);
+  await pausa(3200);
+
+  // As telas principais, uma por vez
+  for (const nome of ['Prazos', 'Agenda', 'Clientes', 'Processos']) {
+    await abrir(nome);
+    await pausa(nome === 'Agenda' ? 3800 : 2800);
+  }
 } finally {
   await context.close(); // finaliza o vídeo
   await browser.close();
@@ -226,11 +270,13 @@ if (bloqueados.size) console.log(`[demo-gif] hosts externos bloqueados: ${[...bl
 
 const video = (await page.video()?.path()) ?? falhar('Vídeo não encontrado.');
 mkdirSync(path.dirname(SAIDA_GIF), { recursive: true });
+// O mpdecimate tira os quadros parados, que o ruído do webm faria custar no GIF;
+// o max segura um quadro a cada 2s, para a pausa final não sumir.
 const filtro =
-  'fps=13,scale=1000:-1:flags=lanczos,split[a][b];' +
-  '[a]palettegen=max_colors=128:stats_mode=diff[p];' +
+  `fps=10,scale=${LARGURA_GIF}:-1:flags=lanczos,mpdecimate=hi=1024:lo=512:frac=0.5:max=20,split[a][b];` +
+  '[a]palettegen=max_colors=128:stats_mode=full[p];' +
   '[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle';
-const conv = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-ss', corteInicial.toFixed(2), '-i', video, '-vf', filtro, '-loop', '0', SAIDA_GIF], {
+const conv = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-ss', corteInicial.toFixed(2), '-i', video, '-vf', filtro, '-fps_mode', 'vfr', '-loop', '0', SAIDA_GIF], {
   stdio: 'inherit',
 });
 if (conv.status !== 0) falhar('ffmpeg falhou ao converter o vídeo.');
