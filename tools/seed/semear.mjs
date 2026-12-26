@@ -3,7 +3,8 @@
 // produção e não entra no deploy. Rodado à mão: veja o README.
 //
 // 1. A guarda confere a URL antes de criar o cliente: só o lawfy-test.
-// 2. Garante a usuária de visualização pela admin API, com a senha do ambiente.
+// 2. Garante a usuária de visualização pela admin API, com o nome de
+//    demonstração e, se veio, a senha do ambiente.
 // 3. Apaga só os dados dela, pelo user_id, e reinsere. Nunca um delete global.
 //
 // Grava com a service_role, para preparar dados, como os testes de integração
@@ -18,24 +19,29 @@ import { hojeEmSaoPaulo } from './datas.mjs';
 import { montarDados } from './dados.mjs';
 
 export const EMAIL = 'visualizacao@lawfy.test';
+// O nome que o app mostra (saudação do dashboard e barra do topo), pelo
+// full_name do Auth. Sem título: a saudação usa só o primeiro nome.
+export const NOME = 'Lawfy User';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const USUARIAS_POR_PAGINA = 1000;
 
 // Só as tabelas com user_id que o seed grava, da que depende para a de que se
 // depende. Apagar a OAB leva as intimações dela em cascata, e com elas os
-// prazos; apagar o processo leva os vínculos com devedores. Financeiro e
-// parcelas ficam de fora: o seed não os cria.
-export const LIMPEZA = ['compromisso', 'oab_monitorada', 'processos', 'devedores', 'clientes'];
+// prazos; apagar o processo leva os vínculos com devedores. Parcelas e
+// financeiro também cairiam em cascata com o processo, mas saem antes pelo
+// user_id, junto com o lançamento sem processo que ela tenha criado à mão.
+export const LIMPEZA = ['compromisso', 'parcelas', 'financeiro', 'oab_monitorada', 'processos', 'devedores', 'clientes'];
 
 /** Lê e confere o ambiente. Lança antes de qualquer conexão. */
 export function lerAmbiente(env) {
   const url = exigirLawfyTest(env.LAWFY_TEST_SUPABASE_URL);
   const chave = env.LAWFY_TEST_SUPABASE_KEY;
   if (!chave) throw new Error('[seed] LAWFY_TEST_SUPABASE_KEY não definida: a chave service_role do lawfy-test.');
-  const senha = env.LAWFY_TEST_SEED_SENHA;
-  if (!senha || senha.length < 8) {
-    throw new Error('[seed] LAWFY_TEST_SEED_SENHA não definida ou com menos de 8 caracteres: a senha da usuária de visualização.');
+  // Opcional: sem ela, a senha da usuária que já existe fica como está.
+  const senha = env.LAWFY_TEST_SEED_SENHA || null;
+  if (senha !== null && senha.length < 8) {
+    throw new Error('[seed] LAWFY_TEST_SEED_SENHA com menos de 8 caracteres: a senha da usuária de visualização.');
   }
   return { url, chave, senha };
 }
@@ -50,20 +56,29 @@ async function acharUsuaria(admin) {
   }
 }
 
-/** Cria a usuária de visualização ou realinha a senha dela. Devolve o id. */
+/**
+ * Cria a usuária de visualização, ou realinha o nome dela e, se veio senha, a
+ * senha. Sem senha, a da existente fica como está; criar exige a senha.
+ * Devolve o id.
+ */
 export async function garantirUsuaria(admin, senha) {
   const existente = await acharUsuaria(admin);
   let id;
   if (existente) {
-    const { error } = await admin.auth.admin.updateUserById(existente.id, { password: senha, email_confirm: true });
-    if (error) throw new Error(`[seed] realinhar a senha de ${EMAIL}: ${error.message}`);
+    const { error } = await admin.auth.admin.updateUserById(existente.id, {
+      email_confirm: true,
+      user_metadata: { full_name: NOME },
+      ...(senha ? { password: senha } : {}),
+    });
+    if (error) throw new Error(`[seed] realinhar ${EMAIL}: ${error.message}`);
     id = existente.id;
   } else {
+    if (!senha) throw new Error(`[seed] ${EMAIL} não existe: defina LAWFY_TEST_SEED_SENHA, com 8 caracteres ou mais, para criá-la.`);
     const { data, error } = await admin.auth.admin.createUser({
       email: EMAIL,
       password: senha,
       email_confirm: true,
-      user_metadata: { full_name: 'Visualização (seed)' },
+      user_metadata: { full_name: NOME },
     });
     if (error) throw new Error(`[seed] criar ${EMAIL}: ${error.message}`);
     id = data.user.id;
@@ -119,6 +134,10 @@ export async function inserir(admin, userId, dados) {
   await inserirVarias(admin, 'compromisso', dados.compromissos.map((c) => daUsuaria({
     ...c.linha, processo_id: idOuNulo(c.processo), cliente_id: idOuNulo(c.cliente),
   })));
+  for (const f of dados.financeiro) {
+    const financeiroId = await inserirUma(admin, 'financeiro', daUsuaria({ ...f.linha, processo_id: id(f.processo) }));
+    await inserirVarias(admin, 'parcelas', f.parcelas.map((p) => daUsuaria({ ...p, financeiro_id: financeiroId })));
+  }
 
   return {
     clientes: dados.clientes.length,
@@ -127,6 +146,8 @@ export async function inserir(admin, userId, dados) {
     intimacoes: dados.intimacoes.length,
     prazos: dados.prazos.length,
     compromissos: dados.compromissos.length,
+    lancamentos: dados.financeiro.length,
+    parcelas: dados.financeiro.reduce((soma, f) => soma + f.parcelas.length, 0),
   };
 }
 
@@ -143,8 +164,9 @@ export async function semear({ env, criarCliente, agora = new Date(), log = cons
   log(`[seed] lawfy-test semeado, com hoje = ${hoje} (São Paulo):`);
   log(`  ${Object.entries(contagem).map(([tabela, n]) => `${n} ${tabela}`).join(', ')}`);
   log('');
+  log(`  Nome: ${NOME}`);
   log(`  Email: ${EMAIL}`);
-  log(`  Senha: ${senha}`);
+  log(senha ? `  Senha: ${senha}` : '  Senha: a de antes, sem mudança (LAWFY_TEST_SEED_SENHA não definida)');
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

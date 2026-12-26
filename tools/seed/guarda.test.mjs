@@ -106,12 +106,12 @@ describe('semear: a guarda vem antes de qualquer conexão', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it('sem a chave ou sem a senha, recusa antes de criar o cliente', async () => {
+  // A senha é opcional (sem ela, a da usuária existente fica como está), mas,
+  // definida, curta demais recusa aqui.
+  it('sem a chave, ou com a senha curta demais, recusa antes de criar o cliente', async () => {
     const criarCliente = vi.fn();
     await expect(semear({ env: ambiente(TESTE, { LAWFY_TEST_SUPABASE_KEY: '' }), criarCliente }))
       .rejects.toThrow('LAWFY_TEST_SUPABASE_KEY');
-    await expect(semear({ env: ambiente(TESTE, { LAWFY_TEST_SEED_SENHA: undefined }), criarCliente }))
-      .rejects.toThrow('LAWFY_TEST_SEED_SENHA');
     await expect(semear({ env: ambiente(TESTE, { LAWFY_TEST_SEED_SENHA: '1234567' }), criarCliente }))
       .rejects.toThrow('LAWFY_TEST_SEED_SENHA');
     expect(criarCliente).not.toHaveBeenCalled();
