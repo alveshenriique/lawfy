@@ -95,14 +95,14 @@ describe('PainelDeRecebiveis', () => {
     expect(texto(parcelas()[0].querySelector('.dashboard-list-sub'))).toBe('01/03/2027 · R$ 300,00 · parcela 1 de 3');
     expect(parcelas()[0].querySelector('.dashboard-tag')!.classList.contains('tag-vencimento-vencido')).toBe(true);
     expect(parcelas()[1].querySelector('.dashboard-tag')!.classList.contains('tag-vencimento-urgente')).toBe(true);
-    expect(texto(container.querySelector('.recebiveis-mais'))).toBe('e mais 2 parcelas a receber');
+    expect(texto(container.querySelector('.dashboard-mais'))).toBe('e mais 2 parcelas a receber');
   });
 
   it('sem "e mais" quando cabe tudo', async () => {
     await montar(createElement(PainelDeRecebiveis, pronto([receita(1, [[1, '2027-03-20', 100]])])));
 
     expect(parcelas()).toHaveLength(1);
-    expect(container.querySelector('.recebiveis-mais')).toBeNull();
+    expect(container.querySelector('.dashboard-mais')).toBeNull();
   });
 
   it('nada em aberto: os dois estados vazios, e o link segue', async () => {

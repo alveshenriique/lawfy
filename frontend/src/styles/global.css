@@ -709,7 +709,7 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-2xs text-lawfy-text-soft;
 }
 
-.recebiveis-secao {
+.dashboard-subsecao {
   @apply text-2xs font-semibold uppercase tracking-wide text-lawfy-text-soft px-4 pt-3 pb-1;
 }
 
@@ -718,8 +718,85 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply flex items-center justify-between gap-3 px-4 py-3;
 }
 
-.recebiveis-mais {
+.dashboard-mais {
   @apply text-xs text-lawfy-text-soft px-4 pb-3;
+}
+
+/* Agenda: o mês de hoje em miniatura. Cada dia leva à Agenda naquele dia; as
+   marcas são pontos (prazo, em vermelho se vencido ou de hoje, e compromisso),
+   e o feriado, um ponto menor no canto. */
+.mini-cal {
+  @apply p-4 flex flex-col gap-2;
+}
+
+.mini-cal-titulo {
+  @apply text-sm font-semibold text-lawfy-text;
+}
+
+.mini-cal-grade {
+  @apply w-full table-fixed border-collapse;
+}
+
+.mini-cal-dia-da-semana {
+  @apply pb-1 text-2xs font-semibold text-lawfy-text-soft text-center;
+}
+
+.mini-cal-dia {
+  @apply relative flex flex-col items-center justify-center gap-0.5 h-10 rounded-md text-xs text-lawfy-text
+    hover:bg-lawfy-surface-muted transition-colors focus-visible:outline-2 focus-visible:outline-lawfy-primary;
+}
+
+.mini-cal-numero {
+  @apply relative size-6 flex items-center justify-center rounded-full tabular-nums;
+}
+
+.mini-cal-dia[aria-current='date'] .mini-cal-numero {
+  @apply bg-lawfy-primary text-lawfy-on-primary font-semibold;
+}
+
+.mini-cal-marcas {
+  @apply flex gap-0.5 h-1.5;
+}
+
+.mini-cal-marca {
+  @apply inline-block size-1.5 rounded-full;
+}
+
+.mini-cal-marca-prazo { @apply bg-lawfy-warning-strong; }
+.mini-cal-marca-prazo-urgente { @apply bg-lawfy-error; }
+.mini-cal-marca-compromisso { @apply bg-lawfy-primary; }
+
+.mini-cal-feriado {
+  @apply absolute -top-0.5 -right-0.5 size-1 rounded-full;
+}
+
+.mini-cal-feriado-legenda {
+  @apply inline-block size-1 rounded-full;
+}
+
+/* Como na Agenda: feriado em ponto cheio; ponto facultativo, só o contorno. */
+.mini-cal-feriado-feriado { @apply bg-lawfy-info; }
+.mini-cal-feriado-facultativo { @apply ring-1 ring-inset ring-lawfy-text-soft; }
+
+.mini-cal-legenda {
+  @apply flex flex-wrap gap-x-3 gap-y-1 text-2xs text-lawfy-text-soft;
+}
+
+.mini-cal-legenda > span {
+  @apply inline-flex items-center gap-1;
+}
+
+.mini-cal-ressalva {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+/* Um item de hoje: a hora de início, quando há, numa coluna à esquerda. */
+.agenda-hoje-item {
+  @apply flex items-center gap-3 px-4 py-3 hover:bg-lawfy-surface-muted transition-colors;
+}
+
+.agenda-hoje-hora {
+  @apply w-10 shrink-0 text-xs font-semibold tabular-nums text-lawfy-text;
 }
 
 .dashboard-panel-empty {

@@ -3,6 +3,7 @@ import type { Compromisso } from '../types/compromisso';
 import type { PrazoDaAgenda } from '../types/intimacao';
 import { agruparPorUrgencia, contagemDoGrupo, somarDias } from './agenda';
 import {
+  diaDaBusca,
   DIAS_DA_LISTA, diaDaSemana, itensDaAgenda, itensNoPeriodo, itensPorDia, mesDe, periodoDaLista, periodoDoMes,
   PODE_HAVER_PRAZOS, prazosCompletosAte, resumoDoDia, rotuloDoDia, rotuloDoMes, semanasDoMes, somarMeses, vencidosEmAberto,
   type ItemDaAgenda,
@@ -408,5 +409,22 @@ describe('resumoDoDia com os prazos do dia incompletos', () => {
   it('completo, que é o padrão, segue como antes', () => {
     expect(resumoDoDia([], true)).toBe('sem itens');
     expect(resumoDoDia([])).toBe('sem itens');
+  });
+});
+
+describe('diaDaBusca', () => {
+  it.each([
+    ['2026-12-30', '2026-12-30'],
+    ['2028-02-29', '2028-02-29'],
+    [null, null],
+    ['', null],
+    ['2027-02-29', null],
+    ['2026-13-01', null],
+    ['30/12/2026', null],
+    ['2026-12-30T00:00', null],
+    ['0999-12-31', null],
+    ['1000-01-01', '1000-01-01'],
+  ])('%s → %s', (valor, dia) => {
+    expect(diaDaBusca(valor)).toBe(dia);
   });
 });

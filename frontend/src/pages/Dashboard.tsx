@@ -1,5 +1,6 @@
 import { AlertCircle, Scale, TrendingUp, Users } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
+import { PainelDaAgenda } from '../components/ui/AgendaNoDashboard';
 import { PainelDeCargaDePrazos } from '../components/ui/CargaDePrazos';
 import { CardDeEstatistica } from '../components/ui/CardDeEstatistica';
 import { PainelDePrazosEmBreve, StatDePrazos } from '../components/ui/PrazosNoDashboard';
@@ -11,7 +12,8 @@ import { useDashboard } from '../hooks/useDashboard';
 import { useFinanceiro } from '../hooks/useFinanceiro';
 import { usePrazos } from '../hooks/usePrazos';
 import { prazosEmBreve } from '../utils/agenda';
-import { mesDe, nomeDoMes } from '../utils/calendario';
+import { casasDoMes, itensDeHoje } from '../utils/agendaNoDashboard';
+import { itensDaAgenda, mesDe, nomeDoMes, periodoDoMes, prazosCompletosAte } from '../utils/calendario';
 import { cargaDePrazos } from '../utils/cargaDePrazos';
 import {
   clientesNovosNoMes, dataPorExtenso, formatarCentavos, formatarCentavosNoCard, proximasParcelas, recebiveisPorFaixa, resumoDeHoje,
@@ -30,7 +32,11 @@ export function Dashboard() {
   const { resumo, loading: carregandoResumo, error: erroDoResumo } = useDashboard();
   const financeiro = useFinanceiro();
   const clientes = useClientes();
-  const compromissosDeHoje = useCompromissos(hoje, hoje);
+  // Os compromissos do mês de hoje: o mini-calendário marca o mês, e o resumo
+  // e o painel do dia filtram os de hoje.
+  const mes = mesDe(hoje);
+  const periodoDoMesDeHoje = periodoDoMes(mes);
+  const compromissos = useCompromissos(periodoDoMesDeHoje.inicio, periodoDoMesDeHoje.fim);
 
   // Prazos abertos da agenda (GET /prazos), com a urgência da agenda e o hoje
   // de São Paulo.
@@ -47,13 +53,25 @@ export function Dashboard() {
   // O mesmo total do card, por vencimento, e as próximas parcelas.
   const faixas = financeiroPronto ? recebiveisPorFaixa(financeiro.financeiros, hoje) : null;
   const proximas = financeiroPronto ? proximasParcelas(financeiro.financeiros) : null;
-  const audienciasDeHoje = compromissosDeHoje.loading || compromissosDeHoje.error
+  const audienciasDeHoje = compromissos.loading || compromissos.error
     ? null
-    : compromissosDeHoje.compromissos.filter(c => c.tipo === 'audiencia').length;
+    : compromissos.compromissos.filter(c => c.data === hoje && c.tipo === 'audiencia').length;
   // O resumo do dia só aparece com as três fontes: sem uma, a contagem mentiria.
   const resumoDoDia = estadoDosPrazos.resumo && recebiveis && audienciasDeHoje !== null
     ? resumoDeHoje({ prazos: estadoDosPrazos.resumo.vencemHoje, audiencias: audienciasDeHoje, parcelas: recebiveis.parcelasDeHoje })
     : null;
+
+  // Painel da agenda: prazos abertos e compromissos do mês, juntos como na
+  // página Agenda, com um aviso só quando falham.
+  const carregandoAgenda = agenda.loading || compromissos.loading;
+  const erroDaAgenda = agenda.error && compromissos.error
+    ? 'Não foi possível carregar os prazos nem os compromissos.'
+    : agenda.error ?? compromissos.error;
+  const itensDoMes = carregandoAgenda || erroDaAgenda ? null : itensDaAgenda(agenda.prazos, compromissos.compromissos, hoje);
+  function repetirAgenda() {
+    if (agenda.error) agenda.refresh();
+    if (compromissos.error) compromissos.refresh();
+  }
 
   return (
     <Layout>
@@ -112,7 +130,7 @@ export function Dashboard() {
           destino={{ para: '/clientes', nome: 'Clientes' }}
           loading={clientes.loading}
           valor={clientes.error ? null : clientes.clientes.length}
-          sublinha={`${plural(clientesNovosNoMes(clientes.clientes, hoje), 'novo', 'novos')} em ${nomeDoMes(mesDe(hoje))}`}
+          sublinha={`${plural(clientesNovosNoMes(clientes.clientes, hoje), 'novo', 'novos')} em ${nomeDoMes(mes)}`}
           erro={clientes.error}
         />
       </section>
@@ -138,6 +156,20 @@ export function Dashboard() {
             loading={financeiro.loading}
             error={financeiro.error}
             onTentarDeNovo={financeiro.refresh}
+          />
+        </div>
+        <div className="dashboard-coluna">
+          <p className="dashboard-section-label">Agenda</p>
+          <PainelDaAgenda
+            mes={mes}
+            hoje={hoje}
+            casas={itensDoMes && casasDoMes(mes, itensDoMes, hoje, agenda.temMais, agenda.fronteira)}
+            deHoje={itensDoMes && itensDeHoje(itensDoMes, hoje)}
+            mesCompleto={prazosCompletosAte(periodoDoMesDeHoje.fim, agenda.temMais, agenda.fronteira)}
+            hojeCompleto={prazosCompletosAte(hoje, agenda.temMais, agenda.fronteira)}
+            loading={carregandoAgenda}
+            error={erroDaAgenda}
+            onTentarDeNovo={repetirAgenda}
           />
         </div>
       </div>

@@ -51,13 +51,13 @@ function Endereco() {
   return createElement('output', { 'data-testid': 'endereco' }, `${local.pathname}${local.search}`);
 }
 
-async function montar() {
+async function montar(entrada = '/agenda') {
   container = document.createElement('div');
   document.body.append(container);
   const montado = createRoot(container);
   root = montado;
   await act(async () => montado.render(
-    createElement(MemoryRouter, { initialEntries: ['/agenda'] },
+    createElement(MemoryRouter, { initialEntries: [entrada] },
       createElement(Routes, null,
         createElement(Route, { path: '/agenda', element: createElement(Agenda) }),
         createElement(Route, { path: '/intimacoes', element: createElement(Endereco) }),
@@ -171,6 +171,50 @@ describe('página Agenda', () => {
     listarCompromissos.mockResolvedValue([]);
     await montar();
     await abrirDia(HOJE_NA_GRADE);
+    await clicar(botao('Próximos 30 dias'));
+    await clicar(botao('Mês'));
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= (vindo do dashboard) abre no mês do dia, com ele aberto, sem roubar o foco', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([compromisso('a', '2027-01-15', '10:00')]);
+    await montar('/agenda?dia=2027-01-15');
+
+    expect(listarCompromissos).toHaveBeenCalledWith('2027-01-01', '2027-01-31');
+    expect(texto('.agenda-mes-titulo')).toBe('janeiro de 2027');
+    expect(casa('sexta-feira, 15 de janeiro').getAttribute('aria-expanded')).toBe('true');
+    expect(titulos(painelDoDia())).toEqual(['Compromisso a']);
+    expect(container.contains(document.activeElement)).toBe(false);
+  });
+
+  it('?dia= inválido é ignorado: mês atual, nada aberto', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2027-02-30');
+
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= vale só na chegada: trocar de mês e voltar não o reabre', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2026-12-28');
+    expect(peek()).not.toBeNull();
+
+    await clicar(botao('Próximo mês'));
+    await clicar(botao('Mês anterior'));
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= vale só na chegada: trocar de visão e voltar ao mês não o reabre', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2026-12-28');
+    expect(peek()).not.toBeNull();
+
     await clicar(botao('Próximos 30 dias'));
     await clicar(botao('Mês'));
     expect(peek()).toBeNull();

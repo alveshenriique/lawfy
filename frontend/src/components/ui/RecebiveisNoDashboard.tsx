@@ -67,7 +67,7 @@ function Proximas({ proximas, hoje }: { proximas: { itens: ParcelaAReceber[]; re
   const idDoTitulo = useId();
   return (
     <div className="border-t border-lawfy-border-soft">
-      <p className="recebiveis-secao" id={idDoTitulo}>Próximas parcelas</p>
+      <p className="dashboard-subsecao" id={idDoTitulo}>Próximas parcelas</p>
       {proximas.itens.length === 0 ? (
         <p className="dashboard-panel-empty">Nenhuma parcela a receber.</p>
       ) : (
@@ -94,7 +94,7 @@ function Proximas({ proximas, hoje }: { proximas: { itens: ParcelaAReceber[]; re
             })}
           </ul>
           {proximas.restantes > 0 && (
-            <p className="recebiveis-mais">e mais {plural(proximas.restantes, 'parcela', 'parcelas')} a receber</p>
+            <p className="dashboard-mais">e mais {plural(proximas.restantes, 'parcela', 'parcelas')} a receber</p>
           )}
         </>
       )}

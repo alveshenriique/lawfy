@@ -46,8 +46,8 @@ const clientes = [
   cliente(3, '2026-10-10T12:00:00Z'),
 ];
 
-const compromisso = (id: string, tipo: Compromisso['tipo']): Compromisso => ({
-  id, tipo, titulo: id, data: '2026-12-30', horaInicio: null, horaFim: null, local: null, descricao: null,
+const compromisso = (id: string, tipo: Compromisso['tipo'], data = '2026-12-30'): Compromisso => ({
+  id, tipo, titulo: id, data, horaInicio: null, horaFim: null, local: null, descricao: null,
   processoId: null, clienteId: null, lembreteDias: null, criadoEm: null,
 });
 
@@ -108,8 +108,8 @@ describe('Dashboard', () => {
     await montar();
 
     expect(container.querySelector('.page-title')!.textContent).toBe('Boa noite, Helena');
-    // Só o dia de hoje: o compromisso é pedido para hoje e hoje.
-    expect(listarCompromissos).toHaveBeenCalledWith('2026-12-30', '2026-12-30');
+    // Os do mês: o calendário da agenda marca o mês; o resumo conta só os de hoje.
+    expect(listarCompromissos).toHaveBeenCalledWith('2026-12-01', '2026-12-31');
     expect(subtitulo()).toBe('Quarta-feira, 30 de dezembro de 2026 · 1 prazo, 1 audiência e 1 parcela hoje.');
   });
 
@@ -218,6 +218,62 @@ describe('Dashboard', () => {
 
     const tags = [...container.querySelectorAll('.recebiveis-parcela .dashboard-tag')].map(t => t.textContent);
     expect(tags).toEqual(['Em atraso', 'Vence hoje', 'Vence em 21d']);
+  });
+
+  it('agenda: à direita dos recebíveis, com o mês e os itens de hoje pelo dia de São Paulo', async () => {
+    // 23h30 de 30/12 em São Paulo; em UTC já é 31/12. A audiência de 31/12 é amanhã.
+    listarCompromissos.mockResolvedValue([
+      compromisso('a', 'audiencia'), compromisso('r', 'reuniao'), compromisso('amanha', 'audiencia', '2026-12-31'),
+    ]);
+    listar.mockResolvedValue(pagina([prazo('hoje', '2026-12-30')]));
+
+    await montar();
+
+    const coluna = container.querySelectorAll('.dashboard-grade')[1].querySelectorAll(':scope > .dashboard-coluna')[1];
+    expect(coluna.querySelector('.dashboard-section-label')!.textContent).toBe('Agenda');
+    const diaMarcado = (dia: number) => coluna.querySelectorAll('.mini-cal-dia')[dia - 1].querySelectorAll('.mini-cal-marca').length;
+    expect([diaMarcado(30), diaMarcado(31), diaMarcado(29)]).toEqual([2, 1, 0]);
+    expect(coluna.querySelector('[aria-current="date"]')!.getAttribute('href')).toBe('/agenda?dia=2026-12-30');
+    expect([...coluna.querySelectorAll('.agenda-hoje-item .dashboard-list-title')].map(t => t.textContent))
+      .toEqual(['Prazo do processo processo-hoje', 'a', 'r']);
+    // O resumo do dia também conta só a audiência de hoje.
+    expect(subtitulo()).toBe('Quarta-feira, 30 de dezembro de 2026 · 1 prazo, 1 audiência e 1 parcela hoje.');
+  });
+
+  it('agenda: prazos cortados com a fronteira depois de hoje, o dia está completo e o mês não', async () => {
+    // Hoje é 30/12; o último prazo entregue vence em 31/12: em 31/12 pode haver mais.
+    listar.mockResolvedValue(pagina([prazo('hoje', '2026-12-30'), prazo('fim', '2026-12-31')], true));
+
+    await montar();
+
+    const painel = container.querySelectorAll('.dashboard-grade')[1].querySelectorAll(':scope > .dashboard-coluna')[1];
+    const ressalvas = [...painel.querySelectorAll('.mini-cal-ressalva')].map(p => p.closest('.mini-cal') !== null);
+    // Só a do mês: hoje está antes da fronteira.
+    expect(ressalvas).toEqual([true]);
+    const dia31 = painel.querySelectorAll('.mini-cal-dia')[30];
+    expect(dia31.getAttribute('aria-label')).toContain('pode haver prazos além dos que a agenda mostra');
+  });
+
+  it('agenda: erro nas duas fontes vira um aviso só no painel, e o tentar de novo refaz as duas', async () => {
+    const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
+    listar.mockRejectedValue(new Error('rede'));
+    listarCompromissos.mockRejectedValue(new Error('rede'));
+
+    await montar();
+
+    const painel = container.querySelectorAll('.dashboard-grade')[1].querySelectorAll(':scope > .dashboard-coluna')[1];
+    expect([...painel.querySelectorAll('[role="alert"]')].map(a => a.firstChild!.textContent))
+      .toEqual(['Não foi possível carregar os prazos nem os compromissos.']);
+
+    listar.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await act(async () => { painel.querySelector<HTMLButtonElement>('button.btn-repetir')!.click(); });
+    erroDoConsole.mockRestore();
+
+    expect(painel.querySelector('[role="alert"]')).toBeNull();
+    expect(painel.querySelector('.agenda-hoje-item')).toBeNull();
+    expect([...painel.querySelectorAll('.dashboard-panel-empty')].map(p => p.textContent))
+      .toEqual(['Nenhum prazo aberto ou compromisso em dezembro.', 'Nada para hoje.']);
   });
 
   it('erro no financeiro: os dois cards dele mostram o aviso', async () => {

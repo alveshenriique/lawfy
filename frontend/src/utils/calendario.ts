@@ -53,6 +53,18 @@ export function mesDe(data: string): string {
   return `${ano}-${doisDigitos(mes)}`;
 }
 
+// O dia de um parâmetro de busca ('?dia=2026-12-30'), ou null se faltar ou não
+// for uma data válida. Ano abaixo de 1000 também não: o mês dele ('999-12')
+// não seria um mês válido para a grade.
+export function diaDaBusca(valor: string | null): string | null {
+  if (valor === null) return null;
+  try {
+    return partesDaData(valor).ano >= 1000 ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
 // Soma meses, para frente ou para trás, virando o ano.
 export function somarMeses(mes: string, n: number): string {
   if (!Number.isInteger(n)) throw new Error(`Meses inválidos: ${n}`);

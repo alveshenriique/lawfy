@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useId, useRef, useState, type CSSProperties, type Ref } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, Flag, Info, Plus, RotateCw, X } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -12,7 +12,7 @@ import { ModalDeCompromisso } from '../components/ui/ModalDeCompromisso';
 import { useCompromissos } from '../hooks/useCompromissos';
 import { POR_PAGINA_ABERTOS, usePrazos } from '../hooks/usePrazos';
 import {
-  DIAS_DA_LISTA, DIAS_DA_SEMANA_CURTOS, itensDaAgenda, itensNoPeriodo, itensPorDia, mesDe, PODE_HAVER_PRAZOS, periodoDaLista,
+  diaDaBusca, DIAS_DA_LISTA, DIAS_DA_SEMANA_CURTOS, itensDaAgenda, itensNoPeriodo, itensPorDia, mesDe, PODE_HAVER_PRAZOS, periodoDaLista,
   periodoDoMes, prazosCompletosAte, resumoDoDia, rotuloDoDia, rotuloDoMes, semanasDoMes, somarMeses, vencidosEmAberto,
   VENCIDOS_ALEM_DO_CORTE, type ItemDaAgenda, type VencidosEmAberto,
 } from '../utils/calendario';
@@ -57,7 +57,11 @@ const MARCAS_POR_DIA = 3;
 export function Agenda() {
   const hoje = hojeEmSaoPaulo();
   const [visao, setVisao] = useState<Visao>('mes');
-  const [mes, setMes] = useState(() => mesDe(hoje));
+  // Vindo do dashboard (?dia=AAAA-MM-DD): abre no mês do dia, com ele aberto.
+  // Trocar de mês ou de visão o descarta.
+  const [busca] = useSearchParams();
+  const [diaPedido, setDiaPedido] = useState(() => diaDaBusca(busca.get('dia')));
+  const [mes, setMes] = useState(() => mesDe(diaPedido ?? hoje));
   const periodo = visao === 'mes' ? periodoDoMes(mes) : periodoDaLista(hoje);
 
   const prazos = usePrazos('aberto');
@@ -105,6 +109,7 @@ export function Agenda() {
   function mudarMes(n: number) {
     marcarTentativa(null);
     setDetalheAberto(null);
+    setDiaPedido(null);
     setMes(m => somarMeses(m, n));
   }
 
@@ -360,6 +365,7 @@ export function Agenda() {
               if (v.valor === visao) return;
               marcarTentativa(null);
               setDetalheAberto(null);
+              setDiaPedido(null);
               setVisao(v.valor);
             }}
           >
@@ -417,7 +423,7 @@ export function Agenda() {
             </p>
           )}
           {visao === 'mes'
-            ? <CalendarioDoMes key={mes} acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
+            ? <CalendarioDoMes key={mes} diaInicial={diaPedido} acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} mes={mes} hoje={hoje} itens={itens} completo={completo} truncada={prazos.temMais} fronteira={prazos.fronteira} />
             : <ListaDosProximos acoes={acoesDoCompromisso} alvoDoFocoRef={alvoDoFocoRef} hoje={hoje} fim={periodo.fim} itens={itens} vencidos={vencidosEmAberto(prazos.prazos, hoje, prazos.temMais, prazos.fronteira)} completo={completo} />}
         </>
       )}
@@ -426,6 +432,8 @@ export function Agenda() {
 }
 
 interface CalendarioDoMesProps {
+  // O dia que já abre aberto, vindo da busca; null começa fechado.
+  diaInicial: string | null;
   acoes: AcoesDoCompromisso;
   // O título do dia no peek aberto: recebe o foco quando a agenda se atualiza.
   alvoDoFocoRef: Ref<HTMLHeadingElement>;
@@ -440,13 +448,14 @@ interface CalendarioDoMesProps {
 
 // A grade do mês, de domingo a sábado. Clicar num dia abre o peek dele logo
 // abaixo da semana, com todos os itens, sem o limite da casa. Um peek por vez;
-// começa fechado, e trocar de mês o fecha (a grade remonta pela key do mês).
+// começa fechado (ou no dia pedido pela busca), e trocar de mês o fecha (a
+// grade remonta pela key do mês).
 // O feriado nacional é atributo do dia: não conta como item.
-function CalendarioDoMes({ acoes, alvoDoFocoRef, mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
+function CalendarioDoMes({ diaInicial, acoes, alvoDoFocoRef, mes, hoje, itens, completo, truncada, fronteira }: CalendarioDoMesProps) {
   const idDoDia = useId();
   const idDoTitulo = `${idDoDia}-titulo`;
   const tabelaRef = useRef<HTMLTableElement>(null);
-  const [escolhido, setEscolhido] = useState<string | null>(null);
+  const [escolhido, setEscolhido] = useState<string | null>(diaInicial);
   const porDia = itensPorDia(itens);
 
   // Muda a cada abertura: depois do render, o foco entra no título do peek, e
