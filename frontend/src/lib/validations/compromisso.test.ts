@@ -55,14 +55,17 @@ describe('compromissoSchema', () => {
   });
 
   describe('data', () => {
-    it.each(['2027-01-01', '2026-12-31', '2028-02-29', '2027-02-28'])('aceita %s', (data) => {
+    it.each(['2027-01-01', '2026-12-31', '2028-02-29', '2027-02-28', '1900-01-01', '2100-12-31'])('aceita %s', (data) => {
       expect(errosDe({ ...valido, data })).toEqual({});
     });
 
-    it.each(['2027-02-29', '2027-04-31', '2027-13-01', '2027-00-10', '10/01/2027', '2027-1-10', 'amanhã'])(
+    it.each([
+      '2027-02-29', '2027-04-31', '2027-13-01', '2027-00-10', '10/01/2027', '2027-1-10', 'amanhã',
+      '0202-01-10', '0000-01-01', '1899-12-31', '2101-01-01', '20266-01-10', '202601-01-10', '2027-01-10T00:00',
+    ])(
       'recusa %s',
       (data) => {
-        expect(errosDe({ ...valido, data })).toEqual({ data: 'Data inválida, use AAAA-MM-DD' });
+        expect(errosDe({ ...valido, data })).toEqual({ data: 'Informe uma data válida, com o ano de 1900 a 2100' });
       },
     );
   });

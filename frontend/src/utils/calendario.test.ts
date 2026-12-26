@@ -347,6 +347,21 @@ describe('resumoDoDia', () => {
   });
 });
 
+describe('itensDaAgenda: dado velho com data inválida', () => {
+  const INVALIDAS = ['20266-01-10', '0202-01-10 BC', '-infinity', 'infinity', '2026-12-32', '1899-12-31', ''];
+
+  it('prazo ou compromisso com a data fora do formato ou da faixa fica de fora, sem derrubar', () => {
+    const itens = itensDaAgenda(
+      [prazo('ok', '2026-12-24'), ...INVALIDAS.map((d, i) => prazo(`p${i}`, d))],
+      [compromisso('ok', '2026-12-25'), ...INVALIDAS.map((d, i) => compromisso(`c${i}`, d))],
+      HOJE,
+    );
+    expect(chaves(itens)).toEqual(['prazo:ok', 'compromisso:ok']);
+    // O que sobra pode ir para o rótulo do dia, que recusa data inválida.
+    expect(() => itens.map(i => rotuloDoDia(i.data))).not.toThrow();
+  });
+});
+
 describe('vencidosEmAberto', () => {
   // A Agenda só recebe abertos (GET /prazos?status=aberto): o filtro é de data.
   const vencidos = (prazos: PrazoDaAgenda[], hoje = HOJE, truncada = false, fronteira?: string | null) =>
@@ -356,6 +371,12 @@ describe('vencidosEmAberto', () => {
     const { itens } = vencidos([prazo('b', '2026-12-22'), prazo('a', '2026-11-30'), prazo('c', '2026-12-22', 'Apelação')]);
     expect(chaves(itens)).toEqual(['prazo:a', 'prazo:c', 'prazo:b']);
     expect(itens.every(i => i.urgencia === 'vencidos')).toBe(true);
+  });
+
+  it('prazo com data inválida antes de hoje (ano antes de Cristo, -infinity) não entra, nem na contagem', () => {
+    const r = vencidos([prazo('a', '2026-11-30'), prazo('bc', '0202-01-10 BC'), prazo('inf', '-infinity')]);
+    expect(chaves(r.itens)).toEqual(['prazo:a']);
+    expect(r.contagem.visivel).toBe('1');
   });
 
   it('o que vence hoje ou depois não é vencido', () => {

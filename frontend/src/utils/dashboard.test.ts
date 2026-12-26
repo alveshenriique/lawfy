@@ -262,6 +262,24 @@ describe('tagDaParcela: a linguagem da agenda', () => {
   ])('%s → %s', (vencimento, rotulo, classe) => {
     expect(tagDaParcela(vencimento, hoje)).toEqual({ rotulo, classe });
   });
+
+  // Dado velho, de antes da validação: sem conta de dias, sem derrubar o painel.
+  it.each(['20266-01-10', '0202-01-10 BC', '-infinity', 'infinity', '1899-12-31', '2101-01-01'])(
+    'vencimento inválido %s: etiqueta neutra',
+    (vencimento) => {
+      expect(tagDaParcela(vencimento, hoje)).toEqual({ rotulo: 'Data inválida', classe: 'tag-vencimento-ok' });
+    },
+  );
+
+  it('a parcela com vencimento inválido segue no total a receber, com o valor dela', () => {
+    const financeiros = [lancamento(1, 'receita', [
+      { id: 1, venc: '2027-03-20', valor: 100 },
+      { id: 2, venc: '20266-01-10', valor: 250.5 },
+    ])];
+    expect(somaDasFaixas(financeiros, hoje)).toBe(35050);
+    expect(resumoDosRecebiveis(financeiros, hoje).aReceber).toBe(35050);
+    expect(proximasParcelas(financeiros).itens.map(p => p.vencimento)).toEqual(['20266-01-10', '2027-03-20']);
+  });
 });
 
 describe('proximasParcelas', () => {

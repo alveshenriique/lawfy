@@ -225,6 +225,24 @@ describe('Dashboard', () => {
     expect(tags).toEqual(['Em atraso', 'Vence hoje', 'Vence em 21d']);
   });
 
+  it('dado velho com data inválida não derruba o dashboard: parcela, prazo e compromisso', async () => {
+    getFinanceiros.mockResolvedValue([{
+      ...financeiros[0],
+      parcelas: [...financeiros[0].parcelas!, { ...financeiros[0].parcelas![0], id: 9, valor_parcela: 100, data_vencimento: '20266-01-10' }],
+    }]);
+    listar.mockResolvedValue(pagina([prazo('hoje', '2026-12-30'), prazo('ruim', '0202-01-10 BC')]));
+    listarCompromissos.mockResolvedValue([compromisso('a', 'audiencia'), compromisso('ruim', 'reuniao', '-infinity')]);
+
+    await montar();
+
+    // A parcela segue no total e na lista, com a etiqueta neutra.
+    expect(valorDo('Valor a receber')).toMatch(/^R\$\s5\.350,50$/);
+    expect([...container.querySelectorAll('.recebiveis-parcela .dashboard-tag')].map(t => t.textContent)).toContain('Data inválida');
+    // Prazo e compromisso sem dia ficam fora da agenda.
+    expect([...container.querySelectorAll('.agenda-hoje-item .dashboard-list-title')].map(t => t.textContent))
+      .toEqual(['Prazo do processo processo-hoje', 'a']);
+  });
+
   it('agenda: à direita dos recebíveis, com o mês e os itens de hoje pelo dia de São Paulo', async () => {
     // 23h30 de 30/12 em São Paulo; em UTC já é 31/12. A audiência de 31/12 é amanhã.
     listarCompromissos.mockResolvedValue([

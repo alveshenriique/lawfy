@@ -342,6 +342,18 @@ describe('página Agenda', () => {
     expect(titulos()).toEqual(['Prazo vencido', 'Compromisso a', 'Prazo 1', 'Compromisso b']);
   });
 
+  it('dado velho com data inválida não derruba a lista nem o mês: fica de fora', async () => {
+    listarPrazos.mockResolvedValue(pagina([prazo('1', '2026-12-24'), prazo('bc', '0202-01-10 BC'), prazo('fora', '2026-12-32')]));
+    listarCompromissos.mockResolvedValue([compromisso('a', '2026-12-23'), compromisso('ruim', '20266-01-10'), compromisso('fora', '2026-12-32')]);
+    await montar();
+    expect(container.querySelectorAll('.agenda-dia')).toHaveLength(31);
+
+    await clicar(botao('Próximos 30 dias'));
+    expect([...container.querySelectorAll('.agenda-dia-titulo')].map(h => h.textContent))
+      .toEqual(['Hoje, quarta-feira, 23 de dezembro', 'quinta-feira, 24 de dezembro']);
+    expect(titulos()).toEqual(['Compromisso a', 'Prazo 1']);
+  });
+
   it('vencido em aberto aparece no topo da lista; vencido e cumprido não', async () => {
     // O cumprido existe, mas a busca da agenda pede só os abertos.
     listarPrazos.mockImplementation(comoABusca([

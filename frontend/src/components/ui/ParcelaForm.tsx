@@ -1,8 +1,7 @@
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { parcelaSchema, type ParcelaFormData } from '../../lib/validations/parcela';
+import { esquemaDaParcela, type ParcelaFormData } from '../../lib/validations/parcela';
 import { Button } from './Button';
-import { Opcional } from './Opcional';
 import type { Parcela } from '../../types/financeiro';
 
 interface ParcelaFormProps {
@@ -12,17 +11,19 @@ interface ParcelaFormProps {
 }
 
 export function ParcelaForm({ onSubmit, isLoading, defaultValues }: ParcelaFormProps) {
+  const paga = defaultValues?.pago ?? false;
   const {
     register,
     handleSubmit,
     control,
     formState: { errors },
   } = useForm<ParcelaFormData>({
-    resolver: zodResolver(parcelaSchema),
+    resolver: zodResolver(esquemaDaParcela(paga)),
     defaultValues: {
       valor_parcela: defaultValues?.valor_parcela ?? 0,
       data_vencimento: defaultValues?.data_vencimento ?? '',
-      data_pagamento: defaultValues?.data_pagamento ?? '',
+      // Na aberta o campo não aparece: sai vazio, mesmo com um valor velho gravado.
+      data_pagamento: paga ? (defaultValues?.data_pagamento ?? '') : '',
       recalcular_seguintes: false,
     },
   });
@@ -83,40 +84,47 @@ export function ParcelaForm({ onSubmit, isLoading, defaultValues }: ParcelaFormP
               id="data_vencimento"
               type="date"
               className={`input-base ${errors.data_vencimento ? 'input-error' : ''}`}
+              aria-invalid={errors.data_vencimento ? true : undefined}
+              aria-describedby={errors.data_vencimento ? 'erro-data_vencimento' : undefined}
               value={field.value ?? ''}
               onChange={e => field.onChange(e.target.value)}
             />
             {errors.data_vencimento && (
-              <span className="input-error-msg">{errors.data_vencimento.message}</span>
+              <span className="input-error-msg" id="erro-data_vencimento">{errors.data_vencimento.message}</span>
             )}
           </div>
         )}
       />
 
       {/* Data de Pagamento — só aparece quando a parcela já foi paga */}
-      {defaultValues?.pago && (
+      {paga && (
         <Controller
           name="data_pagamento"
           control={control}
           render={({ field }) => (
             <div className="flex flex-col gap-2 w-full text-left">
               <label className="input-label" htmlFor="data_pagamento">
-                Data de Pagamento<Opcional />
+                Data de Pagamento
               </label>
               <input
                 id="data_pagamento"
                 type="date"
-                className="input-base"
+                className={`input-base ${errors.data_pagamento ? 'input-error' : ''}`}
+                aria-invalid={errors.data_pagamento ? true : undefined}
+                aria-describedby={errors.data_pagamento ? 'erro-data_pagamento' : undefined}
                 value={field.value ?? ''}
                 onChange={e => field.onChange(e.target.value)}
               />
+              {errors.data_pagamento && (
+                <span className="input-error-msg" id="erro-data_pagamento">{errors.data_pagamento.message}</span>
+              )}
             </div>
           )}
         />
       )}
 
       {/* Cascata de datas — só faz sentido em parcela aberta; parcela paga nem exibe a opção */}
-      {!defaultValues?.pago && (
+      {!paga && (
         <label className="flex items-start gap-2 text-sm text-lawfy-text cursor-pointer select-none">
           <input
             type="checkbox"

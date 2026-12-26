@@ -13,5 +13,10 @@ export default defineConfig({
     include: ['src/**/*.test.ts'],
     // Sem globals: cada teste importa describe/it/expect de 'vitest'.
     globals: false,
+    // Fuso fixo em UTC, o do CI, e não o de São Paulo: os testes de virada de
+    // dia e de mês põem o relógio num instante em que o dia de São Paulo e o
+    // de UTC diferem. Com o fuso da máquina em São Paulo, um "hoje" lido no
+    // fuso local passaria por certo; em UTC, os testes pegam.
+    env: { TZ: 'UTC' },
   },
 });

@@ -4,6 +4,7 @@ import {
   agruparPorUrgencia, contagemDoGrupo, diasNoMes, doisDigitos, partesDaData, somarDias, urgenciaDoPrazo, type Urgencia,
 } from './agenda';
 import { numeroDoProcesso } from './intimacao';
+import { dataNaFaixa } from '../lib/validations/data';
 
 // Página da Agenda: prazos e compromissos juntos, por dia. Datas são texto
 // 'YYYY-MM-DD' e meses 'YYYY-MM', com aritmética própria, sem Date; o hoje vem
@@ -180,8 +181,14 @@ export function ordemDosItens(a: ItemDaAgenda, b: ItemDaAgenda): number {
 
 // Junta prazos e compromissos num conjunto só, em ordem. hoje é o de São
 // Paulo, para a urgência do prazo.
+// Dado velho, gravado antes da validação de data (ano de 5 dígitos, antes de
+// Cristo, infinity), não tem dia na agenda: fica de fora, em vez de derrubar a
+// tela no rótulo do dia.
 export function itensDaAgenda(prazos: PrazoDaAgenda[], compromissos: Compromisso[], hoje: string): ItemDaAgenda[] {
-  return [...prazos.map(p => doPrazo(p, hoje)), ...compromissos.map(doCompromisso)].sort(ordemDosItens);
+  return [
+    ...prazos.filter(p => dataNaFaixa(p.data_fim)).map(p => doPrazo(p, hoje)),
+    ...compromissos.filter(c => dataNaFaixa(c.data)).map(doCompromisso),
+  ].sort(ordemDosItens);
 }
 
 // Ressalva do bloco de vencidos quando a lista de prazos veio cortada antes de hoje.
@@ -205,7 +212,8 @@ export interface VencidosEmAberto {
 export function vencidosEmAberto(
   prazos: PrazoDaAgenda[], hoje: string, truncada = false, fronteira?: string | null,
 ): VencidosEmAberto {
-  const vencidos = prazos.filter(p => urgenciaDoPrazo(p.data_fim, hoje) === 'vencidos');
+  // Com a data inválida de fora, como em itensDaAgenda: a contagem bate com os itens.
+  const vencidos = prazos.filter(p => dataNaFaixa(p.data_fim) && urgenciaDoPrazo(p.data_fim, hoje) === 'vencidos');
   const grupo = agruparPorUrgencia(prazos, hoje, truncada, fronteira).find(g => g.urgencia === 'vencidos')!;
   return {
     itens: itensDaAgenda(vencidos, [], hoje),

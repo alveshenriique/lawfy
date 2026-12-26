@@ -2,6 +2,7 @@ import type { Financeiro, Parcela } from '../types/financeiro';
 import { DIAS_DA_SEMANA, partesDaData, somarDias } from './agenda';
 import { mesDe, rotuloDoDia } from './calendario';
 import { formatarDataIso, hojeEmSaoPaulo, horaEmSaoPaulo } from './formatters';
+import { dataNaFaixa } from '../lib/validations/data';
 
 // Contas do dashboard, sem banco e sem framework. Datas são texto 'YYYY-MM-DD'
 // com o hoje de São Paulo; dinheiro em centavos inteiros, convertido na leitura.
@@ -152,7 +153,10 @@ export const diasAte = (hoje: string, data: string): number => diaCorrido(data) 
 
 // Etiqueta da parcela, na linguagem da agenda: em atraso em vermelho cheio, hoje
 // em vermelho suave, a semana em âmbar e depois em neutro.
+// Vencimento inválido (dado velho, de antes da validação) não tem conta de dias:
+// a parcela segue na lista e no total, com a etiqueta neutra, sem derrubar o painel.
 export function tagDaParcela(vencimento: string, hoje: string): { rotulo: string; classe: string } {
+  if (!dataNaFaixa(vencimento)) return { rotulo: 'Data inválida', classe: 'tag-vencimento-ok' };
   const dias = diasAte(hoje, vencimento);
   if (dias < 0) return { rotulo: 'Em atraso', classe: 'tag-vencimento-vencido' };
   if (dias === 0) return { rotulo: 'Vence hoje', classe: 'tag-vencimento-urgente' };
