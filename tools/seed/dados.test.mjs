@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasEntre, somarDias } from './datas.mjs';
+import { diaDoMes, diasEntre, hojeEmSaoPaulo, somarDias } from './datas.mjs';
 import { montarDados } from './dados.mjs';
 
 const HOJE = '2026-12-24';
@@ -43,6 +43,8 @@ describe('montarDados: volume e modelo', () => {
     expect(dados.intimacoes).toHaveLength(15);
     expect(dados.prazos).toHaveLength(25);
     expect(dados.compromissos).toHaveLength(30);
+    expect(dados.financeiro).toHaveLength(4);
+    expect(dados.financeiro.flatMap((f) => f.parcelas)).toHaveLength(17);
   });
 
   it('documentos fictícios válidos e únicos, CPF e CNPJ, só dígitos', () => {
@@ -193,5 +195,98 @@ describe('montarDados: datas ancoradas em hoje, nunca fixas', () => {
     const depois = datas(outro);
     expect(depois).toHaveLength(antes.length);
     antes.forEach((data, i) => expect(depois[i]).toBe(somarDias(data, desloc)));
+  });
+});
+
+describe('montarDados: financeiro', () => {
+  // As regras do frontend: as faixas de utils/dashboard.ts (faixaDoVencimento) e
+  // os 6 meses de utils/historicoDeRecebidos.ts, pelo mês do pagamento.
+  const faixaDoVencimento = (venc, hoje) => {
+    if (venc < hoje) return 'atraso';
+    if (venc <= somarDias(hoje, 30)) return 'ate30';
+    if (venc <= somarDias(hoje, 90)) return 'ate90';
+    return 'depois';
+  };
+  const centavos = (reais) => Math.round(Number(reais) * 100);
+  const mesesDoHistorico = (hoje) => [-5, -4, -3, -2, -1, 0].map((m) => diaDoMes(hoje, m, 1).slice(0, 7));
+
+  // Hoje de dia 1 e de fim de mês, virada de ano e fevereiro: o pagamento do mês
+  // corrente nunca passa de hoje, e cada faixa continua com a sua parcela.
+  describe.each(['2026-12-24', '2026-12-01', '2027-01-01', '2027-03-31', '2028-02-29'])('com hoje = %s', (hoje) => {
+    const { financeiro, processos } = montarDados(hoje);
+    const parcelas = financeiro.flatMap((f) => f.parcelas);
+    const abertas = parcelas.filter((p) => !p.pago);
+    const pagas = parcelas.filter((p) => p.pago);
+
+    it('só receitas, cada uma num processo do seed, com o total igual à soma das parcelas em centavos', () => {
+      const chaves = new Set(processos.map((p) => p.chave));
+      for (const f of financeiro) {
+        expect(f.linha.tipo).toBe('receita');
+        expect(chaves.has(f.processo)).toBe(true);
+        expect(centavos(f.linha.valor_total)).toBe(f.parcelas.reduce((soma, p) => soma + centavos(p.valor_parcela), 0));
+        expect(f.linha.status).toBe(f.parcelas.every((p) => p.pago) ? 'pago' : 'pendente');
+        for (const p of f.parcelas) expect(p.valor_parcela).toMatch(/^\d+\.\d{2}$/);
+      }
+      expect(financeiro.some((f) => f.linha.status === 'pago')).toBe(true);
+    });
+
+    it('uma parcela em aberto em cada faixa dos recebíveis, e a soma das faixas é o valor a receber', () => {
+      const porFaixa = {};
+      for (const p of abertas) {
+        const f = faixaDoVencimento(p.data_vencimento, hoje);
+        porFaixa[f] = (porFaixa[f] ?? 0) + centavos(p.valor_parcela);
+      }
+      expect(Object.keys(porFaixa).sort()).toEqual(['ate30', 'ate90', 'atraso', 'depois']);
+      expect(abertas).toHaveLength(4);
+      const aReceber = abertas.reduce((soma, p) => soma + centavos(p.valor_parcela), 0);
+      expect(Object.values(porFaixa).reduce((a, b) => a + b, 0)).toBe(aReceber);
+      expect(aReceber).toBe(740000);
+      for (const p of abertas) expect(p.data_pagamento).toBeNull();
+    });
+
+    it('pagas em cada um dos 6 meses do histórico, nunca depois de hoje, com totais que variam e terminam no maior', () => {
+      const meses = mesesDoHistorico(hoje);
+      const porMes = Object.fromEntries(meses.map((m) => [m, 0]));
+      for (const p of pagas) {
+        expect(p.data_pagamento <= hoje).toBe(true);
+        const mes = p.data_pagamento.slice(0, 7);
+        expect(meses).toContain(mes);
+        porMes[mes] += centavos(p.valor_parcela);
+      }
+      const totais = meses.map((m) => porMes[m]);
+      expect(totais.every((t) => t > 0)).toBe(true);
+      expect(new Set(totais).size).toBe(6);
+      expect(totais[5]).toBe(Math.max(...totais));
+      expect(totais[0]).toBe(Math.min(...totais));
+    });
+
+    it('uma paga em atraso, com o pagamento depois do vencimento; as outras pagas, em dia', () => {
+      const atrasadas = pagas.filter((p) => p.data_pagamento > p.data_vencimento);
+      expect(atrasadas).toHaveLength(1);
+      expect(diasEntre(atrasadas[0].data_vencimento, atrasadas[0].data_pagamento)).toBe(14);
+    });
+  });
+});
+
+describe('montarDados: cadastro dos clientes', () => {
+  // A regra do card "Clientes" do frontend (utils/dashboard.ts, clientesNovosNoMes):
+  // o mês de São Paulo do criado_em. A coluna é timestamp sem fuso, gravada em
+  // hora de UTC; o mês tem de ser o mesmo lido como UTC ou como São Paulo.
+  const mesEmSaoPaulo = (instante) => hojeEmSaoPaulo(new Date(`${instante}Z`)).slice(0, 7);
+
+  describe.each(['2026-12-26', '2026-12-01', '2027-01-01', '2027-03-31', '2028-02-29'])('com hoje = %s', (hoje) => {
+    const criados = montarDados(hoje).clientes.map((c) => c.linha.criado_em);
+
+    it('dois no mês de hoje e o resto em meses anteriores, nenhum no futuro', () => {
+      const mes = hoje.slice(0, 7);
+      for (const c of criados) {
+        expect(c).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:00:00$/);
+        expect(mesEmSaoPaulo(c)).toBe(c.slice(0, 7));
+        expect(hojeEmSaoPaulo(new Date(`${c}Z`)) <= hoje).toBe(true);
+      }
+      expect(criados.filter((c) => mesEmSaoPaulo(c) === mes)).toHaveLength(2);
+      expect(criados.filter((c) => mesEmSaoPaulo(c) < mes)).toHaveLength(6);
+      expect(new Set(criados.map((c) => c.slice(0, 7))).size).toBeGreaterThanOrEqual(6);
+    });
   });
 });

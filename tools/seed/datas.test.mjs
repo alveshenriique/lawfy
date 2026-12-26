@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasEntre, hojeEmSaoPaulo, somarDias } from './datas.mjs';
+import { diaDoMes, diasEntre, hojeEmSaoPaulo, somarDias } from './datas.mjs';
 
 describe('hojeEmSaoPaulo', () => {
   it('vira o dia às 03:00 UTC (São Paulo é UTC-3, sem horário de verão)', () => {
@@ -56,5 +56,28 @@ describe('diasEntre', () => {
     expect(diasEntre('2027-01-01', '2026-12-24')).toBe(-8);
     expect(diasEntre('2028-02-01', '2028-03-01')).toBe(29);
     expect(() => diasEntre('2026-02-30', '2026-03-01')).toThrow(RangeError);
+  });
+});
+
+describe('diaDoMes', () => {
+  it('anda meses para trás e para a frente, virando o ano', () => {
+    expect(diaDoMes('2026-12-26', 0, 10)).toBe('2026-12-10');
+    expect(diaDoMes('2026-12-26', -5, 8)).toBe('2026-07-08');
+    expect(diaDoMes('2026-01-15', -1, 20)).toBe('2025-12-20');
+    expect(diaDoMes('2026-11-30', 2, 1)).toBe('2027-01-01');
+    expect(diaDoMes('2026-12-26', -12, 26)).toBe('2025-12-26');
+  });
+
+  it('ajusta ao último dia do mês, com fevereiro bissexto', () => {
+    expect(diaDoMes('2026-12-26', -10, 31)).toBe('2026-02-28');
+    expect(diaDoMes('2028-03-31', -1, 31)).toBe('2028-02-29');
+    expect(diaDoMes('2026-05-31', -1, 31)).toBe('2026-04-30');
+  });
+
+  it('recusa data, meses ou dia inválidos', () => {
+    expect(() => diaDoMes('2026-12', 0, 1)).toThrow(RangeError);
+    expect(() => diaDoMes('2026-12-26', 1.5, 1)).toThrow(RangeError);
+    expect(() => diaDoMes('2026-12-26', 0, 0)).toThrow(RangeError);
+    expect(() => diaDoMes('2026-12-26', 0, 32)).toThrow(RangeError);
   });
 });

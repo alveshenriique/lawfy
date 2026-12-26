@@ -64,3 +64,18 @@ export function somarDias(data, dias) {
 export function diasEntre(a, b) {
   return paraDias(b) - paraDias(a);
 }
+
+/**
+ * O dia N do mês que fica a `meses` do mês de data (0 = o mesmo, -1 = o anterior),
+ * ajustado ao último dia do mês: 2026-12-26, -10, 31 -> 2026-02-28.
+ */
+export function diaDoMes(data, meses, dia) {
+  const partes = DATA_ISO.exec(data);
+  if (!partes) throw new RangeError(`data deve estar no formato YYYY-MM-DD, recebido: ${data}`);
+  if (!Number.isSafeInteger(meses)) throw new RangeError(`meses deve ser um inteiro, recebido: ${meses}`);
+  if (!Number.isSafeInteger(dia) || dia < 1 || dia > 31) throw new RangeError(`dia deve ser de 1 a 31, recebido: ${dia}`);
+  const total = Number(partes[1]) * 12 + Number(partes[2]) - 1 + meses;
+  const ano = Math.floor(total / 12);
+  const mes = total - ano * 12 + 1;
+  return `${String(ano).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(Math.min(dia, diasNoMes(ano, mes))).padStart(2, '0')}`;
+}

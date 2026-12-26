@@ -7,18 +7,29 @@
 // origem 0024 dos testes de integração: cpf_cnpj e numero_processo são únicos
 // na tabela inteira, e uma colisão quebraria o seed ou o CI.
 
-import { diasEntre, somarDias } from './datas.mjs';
+import { diaDoMes, diasEntre, somarDias } from './datas.mjs';
 
+// cadastro: mês (0 = o de hoje, -10 = dez meses atrás) e dia do criado_em, ou
+// 'hoje'. Dois no mês de hoje e o resto espalhado nos meses anteriores, para o
+// card "Clientes" mostrar um número realista de novos no mês.
 const CLIENTES = [
-  { chave: 'c1', nome: 'Marina Albuquerque Teixeira', cpf_cnpj: '41872359060', telefone: '31991234501', cidade: 'Belo Horizonte' },
-  { chave: 'c2', nome: 'Rafael Nogueira Prado', cpf_cnpj: '60318425726', telefone: '31991234502', cidade: 'Contagem' },
-  { chave: 'c3', nome: 'Padaria Pão de Ouro Ltda', cpf_cnpj: '27184936000176', telefone: '3133334503', cidade: 'Belo Horizonte' },
-  { chave: 'c4', nome: 'Lúcia Helena Fonseca', cpf_cnpj: '27593041670', telefone: '31991234504', cidade: 'Betim' },
-  { chave: 'c5', nome: 'Transportes Serra Azul Ltda', cpf_cnpj: '53810672000129', telefone: '3133334505', cidade: 'Contagem' },
-  { chave: 'c6', nome: 'Otávio Ramos Bittencourt', cpf_cnpj: '85026173462', telefone: '31991234506', cidade: 'Nova Lima' },
-  { chave: 'c7', nome: 'Clínica Bem Viver Ltda', cpf_cnpj: '90417358000107', telefone: '3133334507', cidade: 'Belo Horizonte' },
-  { chave: 'c8', nome: 'Juliana Costa Meireles', cpf_cnpj: '13957468264', telefone: '31991234508', cidade: 'Belo Horizonte' },
+  { chave: 'c1', nome: 'Marina Albuquerque Teixeira', cpf_cnpj: '41872359060', telefone: '31991234501', cidade: 'Belo Horizonte', cadastro: { mes: -10, dia: 5 } },
+  { chave: 'c2', nome: 'Rafael Nogueira Prado', cpf_cnpj: '60318425726', telefone: '31991234502', cidade: 'Contagem', cadastro: { mes: -9, dia: 14 } },
+  { chave: 'c3', nome: 'Padaria Pão de Ouro Ltda', cpf_cnpj: '27184936000176', telefone: '3133334503', cidade: 'Belo Horizonte', cadastro: { mes: -8, dia: 3 } },
+  { chave: 'c4', nome: 'Lúcia Helena Fonseca', cpf_cnpj: '27593041670', telefone: '31991234504', cidade: 'Betim', cadastro: { mes: -6, dia: 22 } },
+  { chave: 'c5', nome: 'Transportes Serra Azul Ltda', cpf_cnpj: '53810672000129', telefone: '3133334505', cidade: 'Contagem', cadastro: { mes: -5, dia: 9 } },
+  { chave: 'c6', nome: 'Otávio Ramos Bittencourt', cpf_cnpj: '85026173462', telefone: '31991234506', cidade: 'Nova Lima', cadastro: { mes: -3, dia: 17 } },
+  { chave: 'c7', nome: 'Clínica Bem Viver Ltda', cpf_cnpj: '90417358000107', telefone: '3133334507', cidade: 'Belo Horizonte', cadastro: { mes: 0, dia: 1 } },
+  { chave: 'c8', nome: 'Juliana Costa Meireles', cpf_cnpj: '13957468264', telefone: '31991234508', cidade: 'Belo Horizonte', cadastro: 'hoje' },
 ];
+
+// criado_em é timestamp sem fuso, gravado em hora de UTC (o padrão
+// CURRENT_TIMESTAMP do banco). No mês de hoje, 03:00, a meia-noite de São Paulo:
+// nunca no futuro e no mesmo dia lido como UTC ou como São Paulo. Antes, 13:00.
+function criadoEm(cadastro, hoje) {
+  if (cadastro === 'hoje') return `${hoje}T03:00:00`;
+  return `${diaDoMes(hoje, cadastro.mes, cadastro.dia)}T${cadastro.mes === 0 ? '03' : '13'}:00:00`;
+}
 
 // Partes contrárias.
 const DEVEDORES = [
@@ -148,6 +159,57 @@ const COMPROMISSOS = [
   { dias: 27, tipo: 'pericia', titulo: 'Perícia grafotécnica', inicio: '09:00', fim: '11:00', local: 'Instituto de Criminalística', processo: 'p8', lembrete: 2 },
 ];
 
+// Receitas, cada uma ligada a um processo do seed, para o painel mostrar o
+// cliente. Valores em centavos inteiros; viram reais só na linha gravada.
+//
+// Pagas: no mês `mes` (0 = o de hoje, -5 = cinco meses atrás), no dia `dia`,
+// nunca depois de hoje. Uma por mês ao menos, nos 6 meses do histórico, com
+// total que sobe, com uma queda no meio: 2.000, 2.600, 2.287,40, 3.400, 3.900
+// e 4.800. Vencem 2 dias
+// depois do pagamento (pagas em dia), salvo a `atrasada`, que venceu 14 dias
+// antes.
+//
+// Abertas: vencimento em dias a partir de hoje, uma em cada faixa dos
+// recebíveis: em atraso, até 30 dias, de 31 a 90 e depois de 90.
+const FINANCEIRO = [
+  {
+    processo: 'p1', descricao: 'Honorários contratuais', parcelas: [
+      { mes: -5, dia: 8, valor: 120000 },
+      { mes: -4, dia: 8, valor: 120000 },
+      { mes: -3, dia: 8, valor: 120000 },
+      { mes: -2, dia: 8, valor: 120000 },
+      { mes: -1, dia: 8, valor: 120000 },
+      { vence: -18, valor: 120000 },
+    ],
+  },
+  {
+    processo: 'p3', descricao: 'Honorários de êxito do acordo', parcelas: [
+      { mes: -4, dia: 15, valor: 140000 },
+      { mes: -2, dia: 19, valor: 220000, atrasada: true },
+      { mes: 0, dia: 5, valor: 300000 },
+      { vence: 12, valor: 220000 },
+      { vence: 48, valor: 220000 },
+    ],
+  },
+  {
+    processo: 'p5', descricao: 'Assessoria jurídica mensal', parcelas: [
+      { mes: -5, dia: 20, valor: 80000 },
+      { mes: -3, dia: 20, valor: 108740 },
+      { mes: -1, dia: 20, valor: 150000 },
+      { mes: 0, dia: 3, valor: 180000 },
+      { vence: 125, valor: 180000 },
+    ],
+  },
+  {
+    processo: 'p9', descricao: 'Notificação extrajudicial', parcelas: [
+      { mes: -1, dia: 12, valor: 120000 },
+    ],
+  },
+];
+
+// Centavos inteiros para o texto em reais da coluna numeric: 108740 -> '1087.40'.
+const emReais = (centavos) => `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, '0')}`;
+
 const digitos = (numero) => numero.replace(/\D/g, '');
 
 /** Os dados do seed com as datas ancoradas em hoje ('YYYY-MM-DD', São Paulo). */
@@ -219,8 +281,37 @@ export function montarDados(hoje) {
     },
   }));
 
+  const financeiro = FINANCEIRO.map((f) => {
+    const parcelas = f.parcelas.map((p) => {
+      if (p.vence !== undefined) {
+        return { valor_parcela: emReais(p.valor), data_vencimento: somarDias(hoje, p.vence), data_pagamento: null, pago: false };
+      }
+      const noMes = diaDoMes(hoje, p.mes, p.dia);
+      const pagamento = noMes > hoje ? hoje : noMes;
+      return {
+        valor_parcela: emReais(p.valor),
+        data_vencimento: somarDias(pagamento, p.atrasada ? -14 : 2),
+        data_pagamento: pagamento,
+        pago: true,
+      };
+    });
+    const total = f.parcelas.reduce((soma, p) => soma + p.valor, 0);
+    return {
+      processo: f.processo,
+      linha: {
+        tipo: 'receita',
+        descricao: f.descricao,
+        valor_total: emReais(total),
+        status: parcelas.every((p) => p.pago) ? 'pago' : 'pendente',
+      },
+      parcelas,
+    };
+  });
+
   return {
-    clientes: CLIENTES.map(({ chave, ...linha }) => ({ chave, linha: { ...linha, estado: 'MG' } })),
+    clientes: CLIENTES.map(({ chave, cadastro, ...linha }) => ({
+      chave, linha: { ...linha, estado: 'MG', criado_em: criadoEm(cadastro, hoje) },
+    })),
     devedores: DEVEDORES.map(({ chave, ...linha }) => ({ chave, linha })),
     processos: PROCESSOS.map(({ chave, cliente, devedores, ...linha }) => ({
       chave, cliente, devedores, linha: { nome_partes: null, ...linha },
@@ -229,5 +320,6 @@ export function montarDados(hoje) {
     intimacoes,
     prazos,
     compromissos,
+    financeiro,
   };
 }

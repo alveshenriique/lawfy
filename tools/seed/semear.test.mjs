@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REF_LAWFY_TEST } from './guarda.mjs';
 import { montarDados } from './dados.mjs';
-import { EMAIL, garantirUsuaria, inserir, limpar, semear } from './semear.mjs';
+import { EMAIL, garantirUsuaria, inserir, lerAmbiente, limpar, NOME, semear } from './semear.mjs';
 
 // Offline: um cliente falso grava cada operação, e o fetch deste processo
 // falha o teste se alguém o chamar.
@@ -10,7 +10,7 @@ const UID = '6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b';
 const OUTRA = '11111111-2222-4333-8444-555555555555';
 const SENHA = 'senha-de-teste-123';
 // Fixa, e não lida do semear.mjs, para o teste não comparar a lista com ela mesma.
-const LIMPEZA_ESPERADA = ['compromisso', 'oab_monitorada', 'processos', 'devedores', 'clientes'];
+const LIMPEZA_ESPERADA = ['compromisso', 'parcelas', 'financeiro', 'oab_monitorada', 'processos', 'devedores', 'clientes'];
 const TABELAS_COM_USER_ID = new Set(LIMPEZA_ESPERADA);
 
 function clienteFalso({ paginas = [[]] } = {}) {
@@ -113,8 +113,12 @@ describe('inserir: tudo sob a usuária de visualização', () => {
       if (l.cliente_id !== null) expect(idsDe('clientes').has(l.cliente_id)).toBe(true);
       expect(l.processo_id === null || l.cliente_id === null).toBe(true);
     }
+    for (const l of linhasDe('financeiro')) expect(idsDe('processos').has(l.processo_id)).toBe(true);
+    for (const l of linhasDe('parcelas')) expect(idsDe('financeiro').has(l.financeiro_id)).toBe(true);
     expect(linhasDe('prazo')).toHaveLength(25);
     expect(linhasDe('compromisso')).toHaveLength(30);
+    expect(linhasDe('financeiro')).toHaveLength(4);
+    expect(linhasDe('parcelas')).toHaveLength(17);
   });
 
   it('referência a uma chave que o seed não gravou falha, em vez de gravar um vínculo nulo', async () => {
@@ -135,21 +139,54 @@ describe('garantirUsuaria', () => {
     expect(['teste-a@lawfy.test', 'teste-b@lawfy.test']).not.toContain(EMAIL);
   });
 
-  it('acha a existente pelo email exato, mesmo em outra página, e só realinha a senha', async () => {
+  it('o nome de demonstração não tem título: a saudação do dashboard usa só a primeira palavra', () => {
+    expect(NOME).toBe('Helena Prado');
+    expect(NOME.split(' ')[0]).toBe('Helena');
+  });
+
+  it('acha a existente pelo email exato, mesmo em outra página, e realinha o nome e a senha', async () => {
     const pagina1 = Array.from({ length: 1000 }, (_, i) => ({ id: OUTRA, email: `outra${i}@lawfy.test` }));
     const admin = clienteFalso({ paginas: [pagina1, [{ id: OUTRA, email: `x${EMAIL}` }, { id: UID, email: EMAIL.toUpperCase() }]] });
     expect(await garantirUsuaria(admin, SENHA)).toBe(UID);
-    expect(admin.auth.admin.updateUserById).toHaveBeenCalledWith(UID, { password: SENHA, email_confirm: true });
+    expect(admin.auth.admin.updateUserById).toHaveBeenCalledWith(UID, {
+      password: SENHA, email_confirm: true, user_metadata: { full_name: NOME },
+    });
     expect(admin.auth.admin.createUser).not.toHaveBeenCalled();
   });
 
-  it('sem a usuária, cria já confirmada com a senha do ambiente', async () => {
+  it('existente e sem senha: realinha só o nome, e a senha dela fica como está', async () => {
+    const admin = clienteFalso({ paginas: [[{ id: UID, email: EMAIL }]] });
+    expect(await garantirUsuaria(admin, null)).toBe(UID);
+    expect(admin.auth.admin.updateUserById).toHaveBeenCalledWith(UID, { email_confirm: true, user_metadata: { full_name: NOME } });
+  });
+
+  it('sem a usuária, cria já confirmada com a senha do ambiente e o nome', async () => {
     const admin = clienteFalso({ paginas: [[{ id: OUTRA, email: 'teste-a@lawfy.test' }]] });
     expect(await garantirUsuaria(admin, SENHA)).toBe(UID);
-    expect(admin.auth.admin.createUser).toHaveBeenCalledWith(expect.objectContaining({
-      email: EMAIL, password: SENHA, email_confirm: true,
-    }));
+    expect(admin.auth.admin.createUser).toHaveBeenCalledWith({
+      email: EMAIL, password: SENHA, email_confirm: true, user_metadata: { full_name: NOME },
+    });
     expect(admin.auth.admin.updateUserById).not.toHaveBeenCalled();
+  });
+
+  it('sem a usuária e sem senha: recusa, sem criar', async () => {
+    const admin = clienteFalso({ paginas: [[]] });
+    await expect(garantirUsuaria(admin, null)).rejects.toThrow('defina LAWFY_TEST_SEED_SENHA');
+    expect(admin.auth.admin.createUser).not.toHaveBeenCalled();
+  });
+});
+
+describe('lerAmbiente: a senha', () => {
+  const base = { LAWFY_TEST_SUPABASE_URL: `https://${REF_LAWFY_TEST}.supabase.co`, LAWFY_TEST_SUPABASE_KEY: 'k' };
+
+  it('é opcional: ausente ou vazia vira null', () => {
+    expect(lerAmbiente(base).senha).toBeNull();
+    expect(lerAmbiente({ ...base, LAWFY_TEST_SEED_SENHA: '' }).senha).toBeNull();
+  });
+
+  it('definida, precisa de 8 caracteres ou mais', () => {
+    expect(() => lerAmbiente({ ...base, LAWFY_TEST_SEED_SENHA: '1234567' })).toThrow('menos de 8 caracteres');
+    expect(lerAmbiente({ ...base, LAWFY_TEST_SEED_SENHA: SENHA }).senha).toBe(SENHA);
   });
 });
 
@@ -175,7 +212,17 @@ describe('semear: o fluxo inteiro', () => {
     expect(saida).toContain('hoje = 2026-12-24');
     expect(saida).toContain(`Email: ${EMAIL}`);
     expect(saida).toContain(`Senha: ${SENHA}`);
+    expect(saida).toContain(`Nome: ${NOME}`);
     expect(saida).not.toContain('chave-que-nao-pode-vazar');
+  });
+
+  it('sem a senha no ambiente: não troca a senha da existente, e a saída diz isso', async () => {
+    const admin = clienteFalso({ paginas: [[{ id: UID, email: EMAIL }]] });
+    const log = vi.fn();
+    const { LAWFY_TEST_SEED_SENHA: _semSenha, ...semSenha } = env;
+    await semear({ env: semSenha, criarCliente: () => admin, log });
+    expect(admin.auth.admin.updateUserById.mock.calls[0][1]).not.toHaveProperty('password');
+    expect(log.mock.calls.map((c) => c[0]).join('\n')).toContain('Senha: a de antes, sem mudança');
   });
 
   // A ausência de acúmulo no banco (cascatas, órfãos) só a execução real no
