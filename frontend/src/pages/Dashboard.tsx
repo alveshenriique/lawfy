@@ -2,6 +2,7 @@ import { AlertCircle, Scale, TrendingUp, Users } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
 import { PainelDaAgenda } from '../components/ui/AgendaNoDashboard';
 import { PainelDeCargaDePrazos } from '../components/ui/CargaDePrazos';
+import { PainelDeRecebidos } from '../components/ui/HistoricoNoDashboard';
 import { CardDeEstatistica } from '../components/ui/CardDeEstatistica';
 import { PainelDePrazosEmBreve, StatDePrazos } from '../components/ui/PrazosNoDashboard';
 import { PainelDeRecebiveis } from '../components/ui/RecebiveisNoDashboard';
@@ -20,6 +21,7 @@ import {
   resumoDosRecebiveis, saudacao,
 } from '../utils/dashboard';
 import { hojeEmSaoPaulo } from '../utils/formatters';
+import { historicoDeRecebidos } from '../utils/historicoDeRecebidos';
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
@@ -53,6 +55,8 @@ export function Dashboard() {
   // O mesmo total do card, por vencimento, e as próximas parcelas.
   const faixas = financeiroPronto ? recebiveisPorFaixa(financeiro.financeiros, hoje) : null;
   const proximas = financeiroPronto ? proximasParcelas(financeiro.financeiros) : null;
+  // O recebido, pelo mês de pagamento, nos seis meses até o de hoje.
+  const historico = financeiroPronto ? historicoDeRecebidos(financeiro.financeiros, hoje) : null;
   const audienciasDeHoje = compromissos.loading || compromissos.error
     ? null
     : compromissos.compromissos.filter(c => c.data === hoje && c.tipo === 'audiencia').length;
@@ -173,6 +177,16 @@ export function Dashboard() {
           />
         </div>
       </div>
+
+      <section className="dashboard-linha" aria-labelledby="titulo-recebidos">
+        <p className="dashboard-section-label" id="titulo-recebidos">Recebido nos últimos 6 meses</p>
+        <PainelDeRecebidos
+          historico={historico}
+          loading={financeiro.loading}
+          error={financeiro.error}
+          onTentarDeNovo={financeiro.refresh}
+        />
+      </section>
     </Layout>
   );
 }

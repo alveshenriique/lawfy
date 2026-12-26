@@ -722,6 +722,69 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-xs text-lawfy-text-soft px-4 pb-3;
 }
 
+/* Uma linha do dashboard que ocupa a largura toda. */
+.dashboard-linha {
+  @apply flex flex-col;
+}
+
+/* Recebido nos últimos 6 meses: linha com área em SVG numa caixa 0 a 100
+   esticada; os pontos e os rótulos são HTML na mesma porcentagem. As margens
+   laterais do plano deixam o ponto e o rótulo das pontas inteiros. */
+.historico {
+  @apply flex flex-col gap-4 p-4;
+}
+
+.historico-grafico {
+  @apply flex flex-col gap-2 px-8;
+}
+
+.historico-plano {
+  @apply relative h-36 border-b border-lawfy-border;
+}
+
+.historico-svg {
+  @apply absolute inset-0 size-full overflow-visible;
+}
+
+.historico-area {
+  @apply fill-lawfy-success/15 stroke-none;
+}
+
+.historico-linha {
+  @apply fill-none stroke-lawfy-success;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.historico-ponto {
+  @apply absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lawfy-surface border-2 border-lawfy-success;
+}
+
+.historico-eixo {
+  @apply relative h-8;
+}
+
+.historico-rotulo {
+  @apply absolute top-0 -translate-x-1/2 flex flex-col items-center whitespace-nowrap;
+}
+
+.historico-rotulo-valor {
+  @apply text-2xs font-semibold tabular-nums text-lawfy-text max-sm:hidden;
+}
+
+.historico-rotulo-mes {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.historico-nota {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+/* No estado vazio, a nota fica sob a mensagem, sem o recuo do conteúdo. */
+.dashboard-panel-empty + .historico-nota-sem-data {
+  @apply text-center px-4 pb-4 -mt-3;
+}
+
 /* Agenda: o mês de hoje em miniatura. Cada dia leva à Agenda naquele dia; as
    marcas são pontos (prazo, em vermelho se vencido ou de hoje, e compromisso),
    e o feriado, um ponto menor no canto. */

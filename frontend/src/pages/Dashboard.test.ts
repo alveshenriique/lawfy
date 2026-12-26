@@ -276,6 +276,27 @@ describe('Dashboard', () => {
       .toEqual(['Nenhum prazo aberto ou compromisso em dezembro.', 'Nada para hoje.']);
   });
 
+  it('recebido nos últimos 6 meses: linha inteira abaixo, pelo mês de pagamento até o de hoje em São Paulo', async () => {
+    listar.mockResolvedValue(pagina([]));
+    const paga = (id: number, valor: number, data_pagamento: string) => ({
+      id, financeiro_id: 2, valor_parcela: valor, data_vencimento: '2026-06-10', data_pagamento, pago: true, user_id: 'u',
+    });
+    getFinanceiros.mockResolvedValue([...financeiros, {
+      id: 2, processo_id: 1, tipo: 'receita', valor_total: 0, descricao: 'Honorários', status: 'pendente', user_id: 'u',
+      // 30/12 é o hoje de São Paulo; junho já saiu da janela de julho a dezembro.
+      parcelas: [paga(10, 1200, '2026-12-30'), paga(11, 800.25, '2026-09-02'), paga(12, 5000, '2026-06-30')],
+    }]);
+
+    await montar();
+
+    const secao = container.querySelector('section.dashboard-linha')!;
+    expect(secao.parentElement!.lastElementChild).toBe(secao);
+    expect(secao.closest('.dashboard-grade')).toBeNull();
+    expect(secao.querySelector('.dashboard-section-label')!.textContent).toBe('Recebido nos últimos 6 meses');
+    expect(secao.querySelector('.recebiveis-titulo')!.textContent!.replace(/\u00a0/g, ' ')).toBe('R$ 2.000,25 recebidos');
+    expect(secao.querySelectorAll('.historico-ponto')).toHaveLength(6);
+  });
+
   it('erro no financeiro: os dois cards dele mostram o aviso', async () => {
     const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
     getFinanceiros.mockRejectedValue(new Error('rede'));
@@ -287,10 +308,13 @@ describe('Dashboard', () => {
     expect([valorDo('Parcelas vencendo'), sublinhaDo('Parcelas vencendo')]).toEqual(['—', 'Não foi possível carregar o financeiro.']);
     expect(valorDo('Valor a receber')).toBe('—');
     expect(valorDo('Clientes')).toBe('3');
-    // O painel de recebíveis avisa e deixa tentar de novo.
+    // Os painéis de recebíveis e do histórico avisam cada um, e deixam tentar de novo.
     expect(container.querySelector('ul[aria-label="Recebíveis por vencimento"]')).toBeNull();
+    expect(container.querySelector('section.dashboard-linha [role="alert"]')!.textContent).toContain('Não foi possível carregar o financeiro.');
     getFinanceiros.mockResolvedValue(financeiros);
     await act(async () => { container.querySelectorAll('.dashboard-grade')[1].querySelector<HTMLButtonElement>('button.btn-repetir')!.click(); });
     expect(container.querySelectorAll('ul[aria-label="Recebíveis por vencimento"] > li')).toHaveLength(4);
+    // O mesmo refresh: o histórico volta junto.
+    expect(container.querySelector('section.dashboard-linha [role="alert"]')).toBeNull();
   });
 });
