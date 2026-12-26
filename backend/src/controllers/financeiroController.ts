@@ -276,6 +276,9 @@ class FinanceiroController {
 
       // Parcelas pagas só permitem editar a data de pagamento
       if (atual.pago) {
+        // Parcela paga sem data de pagamento não tem mês: o vazio do formulário
+        // não apaga a data dela.
+        if (data_pagamento === '') throw new AppError('Informe a data de pagamento da parcela paga', 400);
         const { error } = await supabase
           .from('parcelas')
           .update({ data_pagamento: data_pagamento ?? atual.data_pagamento })
