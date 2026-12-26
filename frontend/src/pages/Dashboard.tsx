@@ -1,286 +1,195 @@
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend,
-} from 'recharts';
-import { Users, Scale, AlertCircle, TrendingUp } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Scale, TrendingUp, Users } from 'lucide-react';
 import { Layout } from '../components/layout/Layout';
-import { useAuth } from '../hooks/useAuth';
-import { useDashboard } from '../hooks/useDashboard';
-import { GoogleCalendarWidget } from '../components/ui/GoogleCalendarWidget';
-import { useCoresTema } from '../hooks/useCoresTema';
-import { usePrazos } from '../hooks/usePrazos';
+import { PainelDaAgenda } from '../components/ui/AgendaNoDashboard';
+import { PainelDeCargaDePrazos } from '../components/ui/CargaDePrazos';
+import { PainelDeRecebidos } from '../components/ui/HistoricoNoDashboard';
+import { CardDeEstatistica } from '../components/ui/CardDeEstatistica';
 import { PainelDePrazosEmBreve, StatDePrazos } from '../components/ui/PrazosNoDashboard';
+import { PainelDeRecebiveis } from '../components/ui/RecebiveisNoDashboard';
+import { useAuth } from '../hooks/useAuth';
+import { useClientes } from '../hooks/useClientes';
+import { useCompromissos } from '../hooks/useCompromissos';
+import { useDashboard } from '../hooks/useDashboard';
+import { useFinanceiro } from '../hooks/useFinanceiro';
+import { usePrazos } from '../hooks/usePrazos';
 import { prazosEmBreve } from '../utils/agenda';
+import { casasDoMes, itensDeHoje } from '../utils/agendaNoDashboard';
+import { itensDaAgenda, mesDe, nomeDoMes, periodoDoMes, prazosCompletosAte } from '../utils/calendario';
+import { cargaDePrazos } from '../utils/cargaDePrazos';
+import {
+  clientesNovosNoMes, dataPorExtenso, formatarCentavos, formatarCentavosNoCard, proximasParcelas, recebiveisPorFaixa, resumoDeHoje,
+  resumoDosRecebiveis, saudacao,
+} from '../utils/dashboard';
 import { hojeEmSaoPaulo } from '../utils/formatters';
+import { historicoDeRecebidos } from '../utils/historicoDeRecebidos';
 
-const BRL = (v: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v);
-
-function SkeletonBlock({ className }: { className?: string }) {
-  return <div className={`skeleton ${className ?? ''}`} />;
-}
-
-function StatCardSkeleton() {
-  return (
-    <article className="stat-card">
-      <div className="stat-card-top">
-        <SkeletonBlock className="w-9 h-9 rounded-lg" />
-        <SkeletonBlock className="h-3 w-24" />
-      </div>
-      <SkeletonBlock className="h-8 w-20 mt-1 mb-2" />
-      <SkeletonBlock className="h-3 w-28" />
-    </article>
-  );
-}
+const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
 
 export function Dashboard() {
   const { user } = useAuth();
-  const { resumo, loading } = useDashboard();
-  const navigate = useNavigate();
-  const cores = useCoresTema();
-  const coresPizza = [cores.success, cores.error, cores.textSoft];
-  const estiloTooltip = { borderRadius: '10px', border: `1px solid ${cores.border}`, backgroundColor: cores.surface, fontSize: 13 };
-
-  // Prazos abertos da agenda (GET /prazos), à parte do resumo: a urgência é a da
-  // agenda, com o hoje de São Paulo, não a conta de getDiasRestantes abaixo.
-  const agenda = usePrazos('aberto');
   const hoje = hojeEmSaoPaulo();
+  const primeiroNome = user?.nome?.trim().split(/\s+/)[0];
+
+  // Cada fonte carrega e falha por conta própria: o card dela mostra o estado.
+  const { resumo, loading: carregandoResumo, error: erroDoResumo } = useDashboard();
+  const financeiro = useFinanceiro();
+  const clientes = useClientes();
+  // Os compromissos do mês de hoje: o mini-calendário marca o mês, e o resumo
+  // e o painel do dia filtram os de hoje.
+  const mes = mesDe(hoje);
+  const periodoDoMesDeHoje = periodoDoMes(mes);
+  const compromissos = useCompromissos(periodoDoMesDeHoje.inicio, periodoDoMesDeHoje.fim);
+
+  // Prazos abertos da agenda (GET /prazos), com a urgência da agenda e o hoje
+  // de São Paulo.
+  const agenda = usePrazos('aberto');
   const estadoDosPrazos = {
     resumo: agenda.loading || agenda.error ? null : prazosEmBreve(agenda.prazos, hoje, agenda.temMais, agenda.fronteira),
     loading: agenda.loading,
     error: agenda.error,
   };
+  const carga = agenda.loading || agenda.error ? null : cargaDePrazos(agenda.prazos, hoje, agenda.temMais, agenda.fronteira);
 
-  function getDiasRestantes(dataVencimento: string): number {
-    const hoje = new Date();
-    const vencimento = new Date(dataVencimento);
-    return Math.ceil((vencimento.getTime() - hoje.getTime()) / (1000 * 60 * 60 * 24));
+  const financeiroPronto = !financeiro.loading && !financeiro.error;
+  const recebiveis = financeiroPronto ? resumoDosRecebiveis(financeiro.financeiros, hoje) : null;
+  // O mesmo total do card, por vencimento, e as próximas parcelas.
+  const faixas = financeiroPronto ? recebiveisPorFaixa(financeiro.financeiros, hoje) : null;
+  const proximas = financeiroPronto ? proximasParcelas(financeiro.financeiros) : null;
+  // O recebido, pelo mês de pagamento, nos seis meses até o de hoje.
+  const historico = financeiroPronto ? historicoDeRecebidos(financeiro.financeiros, hoje) : null;
+  const audienciasDeHoje = compromissos.loading || compromissos.error
+    ? null
+    : compromissos.compromissos.filter(c => c.data === hoje && c.tipo === 'audiencia').length;
+  // O resumo do dia só aparece com as três fontes: sem uma, a contagem mentiria.
+  const resumoDoDia = estadoDosPrazos.resumo && recebiveis && audienciasDeHoje !== null
+    ? resumoDeHoje({ prazos: estadoDosPrazos.resumo.vencemHoje, audiencias: audienciasDeHoje, parcelas: recebiveis.parcelasDeHoje })
+    : null;
+
+  // Painel da agenda: prazos abertos e compromissos do mês, juntos como na
+  // página Agenda, com um aviso só quando falham.
+  const carregandoAgenda = agenda.loading || compromissos.loading;
+  const erroDaAgenda = agenda.error && compromissos.error
+    ? 'Não foi possível carregar os prazos nem os compromissos.'
+    : agenda.error ?? compromissos.error;
+  const itensDoMes = carregandoAgenda || erroDaAgenda ? null : itensDaAgenda(agenda.prazos, compromissos.compromissos, hoje);
+  function repetirAgenda() {
+    if (agenda.error) agenda.refresh();
+    if (compromissos.error) compromissos.refresh();
   }
-
-  function getTagVencimento(dias: number) {
-    // Zero (ou o -0 do arredondamento no próprio dia) é o vencimento de hoje.
-    if (dias <= 0) return { label: 'Vence hoje', classe: 'tag-vencimento-urgente' };
-    if (dias <= 5) return { label: `Vence em ${dias}d`, classe: 'tag-vencimento-urgente' };
-    if (dias <= 15) return { label: `Vence em ${dias}d`, classe: 'tag-vencimento-alerta' };
-    return { label: `Vence em ${dias}d`, classe: 'tag-vencimento-ok' };
-  }
-
-  const pieData = [
-    { name: 'Ativos', value: resumo?.processosAtivos ?? 0 },
-    { name: 'Encerrados', value: resumo?.processosEncerrados ?? 0 },
-    { name: 'Arquivados', value: resumo?.processosArquivados ?? 0 },
-  ].filter(d => d.value > 0);
 
   return (
     <Layout>
       <header className="dashboard-header">
         <h2 className="page-title">
-          Olá, Dra. {user?.nome || 'Advogada'}
+          {saudacao()}{primeiroNome ? `, ${primeiroNome}` : ''}
         </h2>
-        <p className="page-subtitle">Acompanhe o status do escritório para hoje.</p>
+        <p className="page-subtitle">
+          {dataPorExtenso(hoje)}{resumoDoDia && ` · ${resumoDoDia}.`}
+        </p>
       </header>
 
-      {/* Stat cards */}
-      <p className="dashboard-section-label">Visão geral</p>
-      <section className="stats-grid">
-        {loading ? (
-          <>
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-            <StatCardSkeleton />
-          </>
-        ) : (
-          <>
-            <article className="stat-card stat-card-link" onClick={() => navigate('/clientes')}>
-              <div className="stat-card-top">
-                <div className="stat-icon stat-icon-blue"><Users size={18} /></div>
-                <p className="stat-label">Clientes</p>
-              </div>
-              <h4 className="stat-value">{resumo?.totalClientes ?? 0}</h4>
-              <span className="stat-indicator text-lawfy-text-soft">Ver todos →</span>
-            </article>
-
-            <article className="stat-card stat-card-link" onClick={() => navigate('/processos?status=ativo')}>
-              <div className="stat-card-top">
-                <div className="stat-icon stat-icon-teal"><Scale size={18} /></div>
-                <p className="stat-label">Processos ativos</p>
-              </div>
-              <h4 className="stat-value">{resumo?.processosAtivos ?? 0}</h4>
-              <span className="stat-indicator text-lawfy-text-soft">
-                {resumo?.totalProcessos ?? 0} no total →
-              </span>
-            </article>
-
-            <article className="stat-card stat-card-link" onClick={() => navigate('/financeiro?status=pendente')}>
-              <div className="stat-card-top">
-                <div className="stat-icon stat-icon-red"><AlertCircle size={18} /></div>
-                <p className="stat-label">Parcelas vencendo</p>
-              </div>
-              <h4 className={`stat-value ${(resumo?.totalParcelasVencendo ?? 0) > 0 ? 'text-lawfy-error' : ''}`}>
-                {resumo?.totalParcelasVencendo ?? 0}
-              </h4>
-              <span className="stat-indicator text-lawfy-text-soft">Próximos 30 dias →</span>
-            </article>
-
-            <article className="stat-card stat-card-link" onClick={() => navigate('/financeiro?tipo=receita&status=pendente')}>
-              <div className="stat-card-top">
-                <div className="stat-icon stat-icon-green"><TrendingUp size={18} /></div>
-                <p className="stat-label">Valor a receber</p>
-              </div>
-              <h4 className="stat-value text-lawfy-success">
-                {BRL(resumo?.valorAReceber ?? 0)}
-              </h4>
-              <span className="stat-indicator text-lawfy-text-soft">Ver lançamentos →</span>
-            </article>
-          </>
-        )}
+      <section className="stats-grid" aria-label="Visão geral">
         <StatDePrazos {...estadoDosPrazos} />
+        <CardDeEstatistica
+          icone={<AlertCircle size={18} />}
+          cor="red"
+          rotulo="Parcelas vencendo"
+          destino={{ para: '/financeiro?status=pendente', nome: 'Financeiro' }}
+          loading={financeiro.loading}
+          valor={recebiveis?.parcelasVencendo ?? null}
+          sublinha="Próximos 30 dias"
+          erro={financeiro.error}
+        />
+        <CardDeEstatistica
+          icone={<TrendingUp size={18} />}
+          cor="green"
+          rotulo="Valor a receber"
+          destino={{ para: '/financeiro?tipo=receita&status=pendente', nome: 'Financeiro, receitas pendentes' }}
+          loading={financeiro.loading}
+          valor={recebiveis ? formatarCentavosNoCard(recebiveis.aReceber) : null}
+          sublinha={recebiveis && (
+            <>
+              {recebiveis.emAtraso > 0
+                ? <strong className="stat-destaque">{formatarCentavos(recebiveis.emAtraso)}</strong>
+                : formatarCentavos(0)}
+              {' em atraso'}
+            </>
+          )}
+          erro={financeiro.error}
+        />
+        <CardDeEstatistica
+          icone={<Scale size={18} />}
+          cor="blue"
+          rotulo="Processos ativos"
+          destino={{ para: '/processos?status=ativo', nome: 'Processos ativos' }}
+          loading={carregandoResumo}
+          valor={resumo?.processosAtivos ?? null}
+          sublinha={`${resumo?.totalProcessos ?? 0} no total`}
+          erro={erroDoResumo}
+        />
+        <CardDeEstatistica
+          icone={<Users size={18} />}
+          cor="blue"
+          rotulo="Clientes"
+          destino={{ para: '/clientes', nome: 'Clientes' }}
+          loading={clientes.loading}
+          valor={clientes.error ? null : clientes.clientes.length}
+          sublinha={`${plural(clientesNovosNoMes(clientes.clientes, hoje), 'novo', 'novos')} em ${nomeDoMes(mes)}`}
+          erro={clientes.error}
+        />
       </section>
 
-      <p className="dashboard-section-label">Prazos vencendo em breve</p>
-      <PainelDePrazosEmBreve {...estadoDosPrazos} hoje={hoje} onTentarDeNovo={agenda.refresh} />
-
-      {/* Gráficos */}
-      <div className="dashboard-charts-grid">
-        {/* Fluxo financeiro mensal */}
-        <div className="dashboard-chart-main">
-          <p className="dashboard-section-label">Fluxo financeiro — últimos 6 meses</p>
-          <div className="dashboard-panel p-5">
-            {loading ? (
-              <SkeletonBlock className="h-52 w-full rounded-lg" />
-            ) : (
-              <>
-                <div className="dashboard-chart-legend">
-                  <span className="dashboard-chart-legend-item dashboard-chart-legend-receita">Receitas</span>
-                  <span className="dashboard-chart-legend-item dashboard-chart-legend-despesa">Despesas</span>
-                </div>
-                <ResponsiveContainer width="100%" height={200}>
-                  <AreaChart
-                    data={resumo?.financeiroPorMes ?? []}
-                    margin={{ top: 5, right: 5, left: 0, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient id="gradReceitas" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor={cores.success} stopOpacity={0.25} />
-                        <stop offset="95%" stopColor={cores.success} stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="gradDespesas" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="5%" stopColor={cores.error} stopOpacity={0.2} />
-                        <stop offset="95%" stopColor={cores.error} stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" stroke={cores.borderSoft} />
-                    <XAxis dataKey="mes" tick={{ fontSize: 12, fill: cores.textSoft }} axisLine={false} tickLine={false} />
-                    <YAxis
-                      tick={{ fontSize: 11, fill: cores.textSoft }}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) => v === 0 ? '0' : `R$${(v / 1000).toFixed(0)}k`}
-                      width={52}
-                    />
-                    <Tooltip
-                      contentStyle={estiloTooltip}
-                      formatter={(value, name) => [BRL(Number(value ?? 0)), name]}
-                    />
-                    <Area type="monotone" dataKey="receitas" name="Receitas" stroke={cores.success} strokeWidth={2} fill="url(#gradReceitas)" dot={false} />
-                    <Area type="monotone" dataKey="despesas" name="Despesas" stroke={cores.error} strokeWidth={2} fill="url(#gradDespesas)" dot={false} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </>
-            )}
-          </div>
-        </div>
-
-        {/* Processos por status — donut */}
-        <div>
-          <p className="dashboard-section-label">Processos por status</p>
-          <div className="dashboard-panel p-5 flex flex-col items-center justify-center" style={{ minHeight: 270 }}>
-            {loading ? (
-              <SkeletonBlock className="h-52 w-full rounded-lg" />
-            ) : resumo?.totalProcessos === 0 ? (
-              <p className="dashboard-panel-empty">Nenhum processo cadastrado.</p>
-            ) : (
-              <>
-                <ResponsiveContainer width="100%" height={180}>
-                  <PieChart>
-                    <Pie
-                      data={pieData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={52}
-                      outerRadius={76}
-                      paddingAngle={3}
-                      dataKey="value"
-                    >
-                      {pieData.map((_, i) => (
-                        <Cell key={i} fill={coresPizza[i]} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      contentStyle={estiloTooltip}
-                    />
-                    <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12 }} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <p className="text-xs text-lawfy-text-soft mt-1">{resumo?.totalProcessos} processos no total</p>
-              </>
-            )}
-          </div>
-        </div>
+      <div className="dashboard-grade">
+        <section className="dashboard-coluna dashboard-coluna-larga" aria-labelledby="titulo-prazos">
+          <p className="dashboard-section-label" id="titulo-prazos">Prazos vencendo em breve</p>
+          <PainelDePrazosEmBreve {...estadoDosPrazos} hoje={hoje} onTentarDeNovo={agenda.refresh} />
+        </section>
+        <section className="dashboard-coluna" aria-labelledby="titulo-carga">
+          <p className="dashboard-section-label" id="titulo-carga">Carga de prazos</p>
+          <PainelDeCargaDePrazos carga={carga} loading={agenda.loading} error={agenda.error} onTentarDeNovo={agenda.refresh} />
+        </section>
       </div>
 
-      {/* Parcelas vencendo + Calendário */}
-      <div className="dashboard-double-grid">
-        <div>
-          <p className="dashboard-section-label">Parcelas vencendo em breve</p>
-          <div className="dashboard-panel">
-            {loading ? (
-              <div className="p-4 flex flex-col gap-3">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="flex justify-between items-center">
-                    <div className="flex flex-col gap-1.5">
-                      <SkeletonBlock className="h-3 w-36" />
-                      <SkeletonBlock className="h-3 w-24" />
-                    </div>
-                    <SkeletonBlock className="h-5 w-20 rounded-full" />
-                  </div>
-                ))}
-              </div>
-            ) : resumo?.parcelasVencendo && resumo.parcelasVencendo.length > 0 ? (
-              <ul className="dashboard-list">
-                {resumo.parcelasVencendo.map(parcela => {
-                  const dias = getDiasRestantes(parcela.data_vencimento);
-                  const tag = getTagVencimento(dias);
-                  return (
-                    <li key={parcela.id} className="dashboard-list-item">
-                      <div className="dashboard-list-info">
-                        <p className="dashboard-list-title">
-                          {parcela.financeiro?.processos?.clientes?.nome ?? '—'}
-                        </p>
-                        <p className="dashboard-list-sub">
-                          {new Date(parcela.data_vencimento).toLocaleDateString('pt-BR')} —{' '}
-                          {BRL(parcela.valor_parcela)}
-                        </p>
-                      </div>
-                      <span className={`dashboard-tag ${tag.classe}`}>{tag.label}</span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <p className="dashboard-panel-empty">
-                Nenhuma parcela vencendo nos próximos 30 dias.
-              </p>
-            )}
-          </div>
+      {/* Duas colunas de altura natural: o dinheiro à esquerda, recebíveis e o
+          histórico empilhados; a agenda à direita. Cada uma acaba no fim do
+          conteúdo, e o rodapé fica desigual. */}
+      <div className="dashboard-grade dashboard-grade-natural">
+        <div className="dashboard-coluna dashboard-coluna-larga">
+          <section aria-labelledby="titulo-recebiveis">
+            <p className="dashboard-section-label" id="titulo-recebiveis">Recebíveis</p>
+            <PainelDeRecebiveis
+              faixas={faixas}
+              proximas={proximas}
+              hoje={hoje}
+              loading={financeiro.loading}
+              error={financeiro.error}
+              onTentarDeNovo={financeiro.refresh}
+            />
+          </section>
+          <section aria-labelledby="titulo-recebidos">
+            <p className="dashboard-section-label" id="titulo-recebidos">Recebido nos últimos 6 meses</p>
+            <PainelDeRecebidos
+              historico={historico}
+              loading={financeiro.loading}
+              error={financeiro.error}
+              onTentarDeNovo={financeiro.refresh}
+            />
+          </section>
         </div>
-
-        <div>
-          <p className="dashboard-section-label">Próximos compromissos</p>
-          <GoogleCalendarWidget />
-        </div>
+        <section className="dashboard-coluna" aria-labelledby="titulo-agenda">
+          <p className="dashboard-section-label" id="titulo-agenda">Agenda</p>
+          <PainelDaAgenda
+            mes={mes}
+            hoje={hoje}
+            casas={itensDoMes && casasDoMes(mes, itensDoMes, hoje, agenda.temMais, agenda.fronteira)}
+            deHoje={itensDoMes && itensDeHoje(itensDoMes, hoje)}
+            mesCompleto={prazosCompletosAte(periodoDoMesDeHoje.fim, agenda.temMais, agenda.fronteira)}
+            hojeCompleto={prazosCompletosAte(hoje, agenda.temMais, agenda.fronteira)}
+            loading={carregandoAgenda}
+            error={erroDaAgenda}
+            onTentarDeNovo={repetirAgenda}
+          />
+        </section>
       </div>
     </Layout>
   );

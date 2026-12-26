@@ -1,4 +1,4 @@
-import { useState, useMemo, Fragment } from 'react';
+import { useState, useMemo, useEffect, useRef, Fragment } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Wallet, FileDown, ArrowUpDown, ArrowUp, ArrowDown, CalendarRange } from 'lucide-react';
 import { exportarFinanceiroCSV, exportarFinanceiroPDF } from '../utils/exportar';
@@ -14,6 +14,7 @@ import { useProcessos } from '../hooks/useProcessos';
 import type { Financeiro, Parcela } from '../types/financeiro';
 import type { FinanceiroFormData } from '../lib/validations/financeiro';
 import type { ParcelaFormData } from '../lib/validations/parcela';
+import { lancamentoDaBusca } from '../utils/financeiro';
 
 type ParcelaRelatorio = Parcela & { _financeiro: Financeiro };
 
@@ -34,7 +35,33 @@ export function Financeiro() {
       return next;
     });
   }
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+
+  // Vindo do dashboard (?lancamento=id): quando a lista chega, o lançamento abre
+  // com as parcelas, fica destacado e recebe o foco. Id malformado ou fora da
+  // lista é ignorado. Lido uma vez: o parâmetro sai do endereço, sem entrada
+  // nova no histórico, como o ?intimacao= da caixa.
+  const [lancamentoPedido, setLancamentoPedido] = useState(() => lancamentoDaBusca(searchParams.get('lancamento')));
+  const [destacado, setDestacado] = useState<number | null>(null);
+  if (lancamentoPedido !== null && !loading) {
+    setLancamentoPedido(null);
+    if (financeiros.some(f => f.id === lancamentoPedido)) {
+      setDestacado(lancamentoPedido);
+      setExpandedIds(prev => new Set(prev).add(lancamentoPedido));
+    }
+  }
+  useEffect(() => {
+    if (!searchParams.has('lancamento')) return;
+    setSearchParams(atuais => {
+      const nova = new URLSearchParams(atuais);
+      nova.delete('lancamento');
+      return nova;
+    }, { replace: true });
+  }, [searchParams, setSearchParams]);
+  const linhaDestacadaRef = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    linhaDestacadaRef.current?.focus();
+  }, [destacado]);
   const [search, setSearch] = useState('');
   const [filtroTipo, setFiltroTipo] = useState(searchParams.get('tipo') ?? '');
   const [filtroStatus, setFiltroStatus] = useState(searchParams.get('status') ?? '');
@@ -327,7 +354,12 @@ export function Financeiro() {
                   );
                   return (
                   <Fragment key={item.id}>
-                    <tr className="table-row">
+                    <tr
+                      className={`table-row${item.id === destacado ? ' financeiro-destacado' : ''}`}
+                      ref={item.id === destacado ? linhaDestacadaRef : undefined}
+                      tabIndex={item.id === destacado ? -1 : undefined}
+                      aria-current={item.id === destacado ? 'true' : undefined}
+                    >
                       <td className="table-cell-main">{item.descricao}</td>
                       <td className="table-cell-secondary">
                         {item.processos?.clientes?.nome ?? '—'}

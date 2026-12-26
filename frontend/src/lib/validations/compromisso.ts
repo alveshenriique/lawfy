@@ -1,8 +1,10 @@
 import { z } from 'zod';
 import { MSG_HORA_FINAL, MSG_HORA_INVALIDA, TIPOS_DE_COMPROMISSO } from '../../utils/compromisso';
+import { dataObrigatoria } from './data';
 
 // Form de compromisso. Espelha criarCompromissoSchema de
-// backend/src/schemas/compromissoSchema.ts, com as mesmas regras e mensagens.
+// backend/src/schemas/compromissoSchema.ts, com as mesmas regras e mensagens,
+// salvo a da data, que fala da faixa e não do formato (ver ./data.ts).
 // Os campos chegam como texto do form; texto vazio é "sem valor" e sai como null,
 // a forma que a API grava.
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -44,11 +46,7 @@ export const compromissoSchema = z.object({
   // Texto na entrada, para o form começar sem tipo escolhido.
   tipo: z.string().pipe(z.enum(TIPOS_DE_COMPROMISSO, { message: 'Escolha o tipo do compromisso' })),
   titulo: z.string().trim().min(1, 'Informe o título').max(200, 'O título deve ter no máximo 200 caracteres'),
-  data: z.string()
-    .trim()
-    // abort: campo vazio dá só este erro, sem o do formato logo abaixo.
-    .min(1, { message: 'Informe a data', abort: true })
-    .pipe(z.iso.date('Data inválida, use AAAA-MM-DD')),
+  data: dataObrigatoria('Informe a data'),
   horaInicio: horaOpcional,
   horaFim: horaOpcional,
   local: textoOpcional(300, 'O local deve ter no máximo 300 caracteres'),

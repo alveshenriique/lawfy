@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 
-// Cores do tema para quem não aceita classe CSS: gráficos SVG do Recharts e o Toaster.
+// Cores do tema para quem não aceita classe CSS, como o Toaster.
 // Os valores vêm das variáveis --lawfy-* do global.css, nunca de hex no código.
 export interface CoresTema {
   success: string;

@@ -509,17 +509,24 @@ input[type='time']::-webkit-calendar-picker-indicator {
 /* 7. DASHBOARD */
 /* ============================= */
 
+.dashboard-header {
+  @apply mb-6;
+}
+
+/* Cinco estatísticas: duas por linha no celular, três no tablet, todas numa
+   linha a partir de xl. */
 .stats-grid {
-  @apply grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 mb-6;
+  @apply grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4;
 }
 
 .stat-card {
-  @apply bg-lawfy-surface p-5 rounded-xl border border-lawfy-border-soft shadow-sm
-         transition-all hover:shadow-md hover:-translate-y-0.5;
+  @apply bg-lawfy-surface p-5 rounded-xl border border-lawfy-border-soft shadow-sm transition-all;
 }
 
+/* Só o card que navega se levanta no hover e tem foco visível. */
 .stat-card-link {
-  @apply cursor-pointer;
+  @apply cursor-pointer hover:shadow-md hover:-translate-y-0.5
+         focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lawfy-primary-strong;
 }
 
 .stat-card-top {
@@ -531,12 +538,13 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .stat-icon-blue  { @apply bg-lawfy-info-soft text-lawfy-info; }
-.stat-icon-teal  { @apply bg-lawfy-primary-soft text-lawfy-primary-strong; }
 .stat-icon-red   { @apply bg-lawfy-error-soft text-lawfy-error; }
 .stat-icon-green { @apply bg-lawfy-success-soft text-lawfy-success; }
 
+/* Pequeno como no mockup: com duas linhas, ainda cabe na altura do ícone e o
+   número fica alinhado entre os cards. */
 .stat-label {
-  @apply text-sm text-lawfy-text-soft;
+  @apply text-xs leading-4 text-lawfy-text-soft;
 }
 
 .stat-value {
@@ -544,43 +552,355 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .stat-indicator {
-  @apply text-xs mt-1.5 block;
+  @apply text-xs mt-1.5 block text-lawfy-text-soft;
+}
+
+.stat-destaque {
+  @apply font-semibold text-lawfy-error;
 }
 
 .dashboard-section-label {
   @apply text-xs font-semibold text-lawfy-text-soft uppercase tracking-wide mb-3 mt-6;
 }
 
-.dashboard-charts-grid {
-  @apply grid grid-cols-1 md:grid-cols-3 gap-6;
-}
-
-.dashboard-chart-main {
-  @apply col-span-1 md:col-span-2;
-}
-
-.dashboard-chart-legend {
-  @apply flex gap-4 mb-3;
-}
-
-.dashboard-chart-legend-item {
-  @apply flex items-center gap-1.5 text-xs font-medium text-lawfy-text-soft;
-}
-
-.dashboard-chart-legend-item::before {
-  content: '';
-  @apply w-2.5 h-2.5 rounded-full inline-block;
-}
-
-.dashboard-chart-legend-receita::before { @apply bg-lawfy-success; }
-.dashboard-chart-legend-despesa::before { @apply bg-lawfy-error; }
-
-.dashboard-double-grid {
-  @apply grid grid-cols-1 md:grid-cols-2 gap-6;
-}
-
 .dashboard-panel {
   @apply bg-lawfy-surface rounded-xl border border-lawfy-border shadow-sm overflow-hidden;
+}
+
+/* Duas colunas do mockup a partir de lg: a larga (3/5) à esquerda e a estreita
+   (2/5) à direita; os painéis de uma linha ficam da mesma altura. */
+.dashboard-grade {
+  @apply grid grid-cols-1 lg:grid-cols-5 gap-x-6;
+}
+
+.dashboard-coluna {
+  @apply flex flex-col min-w-0 lg:col-span-2;
+}
+
+.dashboard-coluna-larga {
+  @apply lg:col-span-3;
+}
+
+.dashboard-coluna > .dashboard-panel {
+  @apply flex-1;
+}
+
+/* Sem esticar as colunas até a mais alta: cada uma termina no seu conteúdo. */
+.dashboard-grade-natural {
+  @apply lg:items-start;
+}
+
+/* Carga de prazos: barras verticais em CSS, a de pico na cor da marca. */
+.carga {
+  @apply flex flex-col gap-4 p-4 h-full;
+}
+
+.carga-titulo {
+  @apply text-sm font-semibold text-lawfy-text;
+}
+
+.carga-subtitulo {
+  @apply text-xs text-lawfy-text-soft mt-0.5;
+}
+
+/* As colunas vêm do componente, uma por semana (SEMANAS_DA_CARGA). */
+.carga-grafico {
+  @apply grid gap-1 mt-auto;
+}
+
+/* Cada semana é um container: as anotações sabem a largura da própria coluna. */
+.carga-semana {
+  @apply flex flex-col items-center min-w-0;
+  container-type: inline-size;
+}
+
+.carga-coluna {
+  @apply flex flex-col items-center justify-end gap-1 w-full h-40 border-b border-lawfy-border;
+}
+
+.carga-numero {
+  @apply text-xs tabular-nums text-lawfy-text-soft;
+}
+
+.carga-barra {
+  @apply w-full max-w-10 rounded-t-md bg-lawfy-primary-soft;
+}
+
+.carga-semana-pico .carga-numero {
+  @apply font-semibold text-lawfy-text;
+}
+
+.carga-semana-pico .carga-barra {
+  @apply bg-lawfy-primary;
+}
+
+.carga-eixo {
+  @apply flex flex-col items-center gap-0.5 pt-1.5 text-center min-h-12 w-full;
+}
+
+.carga-data {
+  @apply text-xs font-medium tabular-nums text-lawfy-text;
+}
+
+/* Quebra só entre palavras; a palavra que não cabe na coluna ganha reticências,
+   sem invadir a vizinha e sem partir no meio. */
+.carga-anotacao {
+  @apply text-2xs leading-tight text-lawfy-text-soft;
+}
+
+/* No celular o nome do feriado não cabe e o toque não mostra o title: some. */
+.carga-anotacao-atual {
+  @apply font-semibold text-lawfy-text;
+}
+
+/* "esta semana" pede a coluna com "semana" inteiro (40px no text-2xs em
+   negrito); abaixo disso, entre 1024 e ~1070px de tela, fica "atual". */
+.carga-atual-curto {
+  @apply hidden;
+}
+
+@container (max-width: 40px) {
+  .carga-atual-longo { @apply hidden; }
+  .carga-atual-curto { @apply inline; }
+}
+
+.carga-nota {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+/* Recebíveis: o total a receber em quatro faixas de vencimento, barras
+   horizontais relativas à maior; em atraso em vermelho cheio. */
+.recebiveis {
+  @apply flex flex-col gap-4 p-4;
+}
+
+.recebiveis-titulo {
+  @apply text-sm font-semibold text-lawfy-text;
+}
+
+.recebiveis-subtitulo {
+  @apply text-xs text-lawfy-text-soft mt-0.5;
+}
+
+.recebiveis-faixas {
+  @apply flex flex-col gap-3;
+}
+
+.recebiveis-faixa {
+  @apply grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3;
+}
+
+.recebiveis-rotulo {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+.recebiveis-trilho {
+  @apply h-2 rounded-full bg-lawfy-border overflow-hidden;
+}
+
+.recebiveis-barra {
+  @apply h-full rounded-full bg-lawfy-success;
+}
+
+.recebiveis-faixa-atraso .recebiveis-barra {
+  @apply bg-lawfy-error;
+}
+
+.recebiveis-valor {
+  @apply flex flex-col items-end;
+}
+
+.recebiveis-centavos {
+  @apply text-xs font-semibold tabular-nums text-lawfy-text;
+}
+
+.recebiveis-faixa-atraso .recebiveis-centavos {
+  @apply text-lawfy-error;
+}
+
+.recebiveis-contagem {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.dashboard-subsecao {
+  @apply text-2xs font-semibold uppercase tracking-wide text-lawfy-text-soft px-4 pt-3 pb-1;
+}
+
+.dashboard-mais {
+  @apply text-xs text-lawfy-text-soft px-4 pb-3;
+}
+
+/* Recebido nos últimos 6 meses: linha com área em SVG numa caixa 0 a 100
+   esticada; os pontos e os rótulos são HTML na mesma porcentagem. As margens
+   laterais do plano deixam o ponto e o rótulo das pontas inteiros. */
+.historico {
+  @apply flex flex-col gap-4 p-4;
+}
+
+.historico-grafico {
+  @apply flex flex-col gap-2 px-8;
+}
+
+.historico-plano {
+  @apply relative h-36 border-b border-lawfy-border;
+}
+
+.historico-svg {
+  @apply absolute inset-0 size-full overflow-visible;
+}
+
+.historico-area {
+  @apply fill-lawfy-success/15 stroke-none;
+}
+
+.historico-linha {
+  @apply fill-none stroke-lawfy-success;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* O botão é a área de toque e de foco; a marca é o ponto que se vê. */
+.historico-ponto {
+  @apply absolute size-6 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full cursor-default;
+  @apply focus-visible:outline-2 focus-visible:outline-lawfy-primary-strong focus-visible:outline-offset-0;
+}
+
+.historico-ponto-marca {
+  @apply size-2.5 rounded-full bg-lawfy-surface border-2 border-lawfy-success transition-transform;
+}
+
+.historico-ponto:hover .historico-ponto-marca,
+.historico-ponto:focus-visible .historico-ponto-marca {
+  @apply scale-125 bg-lawfy-success;
+}
+
+/* Dica do ponto: acima dele, ou abaixo quando o ponto está alto; nas pontas,
+   alinhada para dentro do painel. */
+.historico-dica {
+  @apply absolute z-10 flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap pointer-events-none;
+  @apply bg-lawfy-surface border border-lawfy-border shadow-md;
+  --dica-x: -50%;
+  --dica-y: calc(-100% - 0.75rem);
+  transform: translate(var(--dica-x), var(--dica-y));
+}
+
+.historico-dica-inicio { --dica-x: -0.75rem; }
+.historico-dica-fim { --dica-x: calc(-100% + 0.75rem); }
+.historico-dica-abaixo { --dica-y: 0.75rem; }
+
+.historico-dica-mes {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.historico-dica-valor {
+  @apply text-sm font-semibold tabular-nums text-lawfy-text;
+}
+
+.historico-dica-parcelas {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.historico-eixo {
+  @apply relative h-8;
+}
+
+.historico-rotulo {
+  @apply absolute top-0 -translate-x-1/2 flex flex-col items-center whitespace-nowrap;
+}
+
+.historico-rotulo-valor {
+  @apply text-2xs font-semibold tabular-nums text-lawfy-text max-sm:hidden;
+}
+
+.historico-rotulo-mes {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.historico-nota {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+/* No estado vazio, a nota fica sob a mensagem, sem o recuo do conteúdo. */
+.dashboard-panel-empty + .historico-nota-sem-data {
+  @apply text-center px-4 pb-4 -mt-3;
+}
+
+/* Agenda: o mês de hoje em miniatura. Cada dia leva à Agenda naquele dia; as
+   marcas são pontos (prazo, em vermelho se vencido ou de hoje, e compromisso),
+   e o feriado, um ponto menor no canto. */
+.mini-cal {
+  @apply p-4 flex flex-col gap-2;
+}
+
+.mini-cal-titulo {
+  @apply text-sm font-semibold text-lawfy-text;
+}
+
+.mini-cal-grade {
+  @apply w-full table-fixed border-collapse;
+}
+
+.mini-cal-dia-da-semana {
+  @apply pb-1 text-2xs font-semibold text-lawfy-text-soft text-center;
+}
+
+.mini-cal-dia {
+  @apply relative flex flex-col items-center justify-center gap-0.5 h-10 rounded-md text-xs text-lawfy-text
+    hover:bg-lawfy-surface-muted transition-colors focus-visible:outline-2 focus-visible:outline-lawfy-primary;
+}
+
+.mini-cal-numero {
+  @apply relative size-6 flex items-center justify-center rounded-full tabular-nums;
+}
+
+.mini-cal-dia[aria-current='date'] .mini-cal-numero {
+  @apply bg-lawfy-primary text-lawfy-on-primary font-semibold;
+}
+
+.mini-cal-marcas {
+  @apply flex gap-0.5 h-1.5;
+}
+
+.mini-cal-marca {
+  @apply inline-block size-1.5 rounded-full;
+}
+
+.mini-cal-marca-prazo { @apply bg-lawfy-warning-strong; }
+.mini-cal-marca-prazo-urgente { @apply bg-lawfy-error; }
+.mini-cal-marca-compromisso { @apply bg-lawfy-primary; }
+
+/* O contorno da cor do cartão separa o ponto do círculo de hoje. */
+.mini-cal-feriado {
+  @apply absolute -top-0.5 -right-0.5 size-1.5 rounded-full outline-2 outline-lawfy-surface;
+}
+
+.mini-cal-feriado-legenda {
+  @apply inline-block size-1.5 rounded-full;
+}
+
+/* Como na Agenda: feriado em ponto cheio; ponto facultativo, só o contorno. */
+.mini-cal-feriado-feriado { @apply bg-lawfy-info; }
+.mini-cal-feriado-facultativo { @apply border border-lawfy-text-soft bg-lawfy-surface; }
+
+.mini-cal-legenda {
+  @apply flex flex-wrap gap-x-3 gap-y-1 text-2xs text-lawfy-text-soft;
+}
+
+.mini-cal-legenda > span {
+  @apply inline-flex items-center gap-1;
+}
+
+.mini-cal-ressalva {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+/* Um item de hoje: a hora de início, quando há, numa coluna à esquerda. */
+.agenda-hoje-item {
+  @apply flex items-center gap-3 px-4 py-3 hover:bg-lawfy-surface-muted transition-colors;
+}
+
+.agenda-hoje-hora {
+  @apply w-10 shrink-0 text-xs font-semibold tabular-nums text-lawfy-text;
 }
 
 .dashboard-panel-empty {
@@ -653,6 +973,16 @@ input[type='time']::-webkit-calendar-picker-indicator {
 
 .table-row:hover {
   @apply bg-lawfy-surface-muted;
+}
+
+/* O lançamento que veio do dashboard (?lancamento=id), destacado e em foco. */
+.financeiro-destacado,
+.financeiro-destacado:hover {
+  @apply bg-lawfy-primary-soft/60;
+}
+
+.financeiro-destacado:focus-visible {
+  @apply outline-2 -outline-offset-2 outline-lawfy-primary-strong;
 }
 
 .table-cell {
@@ -1032,90 +1362,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-lawfy-text-soft text-sm mt-2;
 }
 
-/* ============================= */
-/* 21. GOOGLE CALENDAR WIDGET */
-/* ============================= */
-
-.calendar-widget-empty {
-  @apply flex flex-col items-center justify-center p-8 bg-lawfy-surface
-         rounded-xl border border-lawfy-border shadow-sm text-center;
-}
-
-.calendar-widget-empty-icon {
-  @apply text-lawfy-text-soft mb-3;
-}
-
-.calendar-widget-empty-title {
-  @apply text-sm font-medium text-lawfy-text mb-1;
-}
-
-.calendar-widget-empty-subtitle {
-  @apply text-xs text-lawfy-text-soft mb-4;
-}
-
-.calendar-widget {
-  @apply bg-lawfy-surface rounded-xl border border-lawfy-border shadow-sm overflow-hidden;
-}
-
-.calendar-widget-header {
-  @apply flex items-center justify-between px-4 py-3 border-b border-lawfy-border-soft;
-}
-
-.calendar-widget-header-left {
-  @apply flex items-center gap-2;
-}
-
-.calendar-widget-icon {
-  @apply text-lawfy-primary-strong;
-}
-
-.calendar-widget-title {
-  @apply text-sm font-semibold text-lawfy-text;
-}
-
-.calendar-widget-disconnect {
-  @apply text-xs text-lawfy-text-soft hover:text-lawfy-text transition-colors;
-}
-
-.calendar-widget-loading {
-  @apply flex items-center justify-center gap-2 py-6 text-lawfy-text-soft text-sm;
-}
-
-.calendar-widget-error {
-  @apply text-xs text-lawfy-error text-center py-4;
-}
-
-.calendar-widget-empty-events {
-  @apply text-sm text-lawfy-text-soft text-center py-6;
-}
-
-.calendar-event-list {
-  @apply divide-y divide-lawfy-border-soft;
-}
-
-.calendar-event-item {
-  @apply flex items-start gap-3 px-4 py-3 hover:bg-lawfy-surface-muted transition-colors;
-}
-
-.calendar-event-date {
-  @apply text-xs font-semibold text-lawfy-primary-strong whitespace-nowrap min-w-24;
-}
-
-.calendar-event-info {
-  @apply flex-1 min-w-0;
-}
-
-.calendar-event-title {
-  @apply text-sm font-medium text-lawfy-text truncate;
-}
-
-.calendar-event-location {
-  @apply text-xs text-lawfy-text-soft truncate mt-0.5;
-}
-
-.calendar-event-link {
-  @apply text-lawfy-text-soft hover:text-lawfy-primary-strong transition-colors shrink-0;
-}
 /* ============================= */
 /* 20. INTIMAÇÕES */
 /* ============================= */

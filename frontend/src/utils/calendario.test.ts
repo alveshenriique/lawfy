@@ -3,6 +3,7 @@ import type { Compromisso } from '../types/compromisso';
 import type { PrazoDaAgenda } from '../types/intimacao';
 import { agruparPorUrgencia, contagemDoGrupo, somarDias } from './agenda';
 import {
+  diaDaBusca,
   DIAS_DA_LISTA, diaDaSemana, itensDaAgenda, itensNoPeriodo, itensPorDia, mesDe, periodoDaLista, periodoDoMes,
   PODE_HAVER_PRAZOS, prazosCompletosAte, resumoDoDia, rotuloDoDia, rotuloDoMes, semanasDoMes, somarMeses, vencidosEmAberto,
   type ItemDaAgenda,
@@ -346,6 +347,21 @@ describe('resumoDoDia', () => {
   });
 });
 
+describe('itensDaAgenda: dado velho com data inválida', () => {
+  const INVALIDAS = ['20266-01-10', '0202-01-10 BC', '-infinity', 'infinity', '2026-12-32', '1899-12-31', ''];
+
+  it('prazo ou compromisso com a data fora do formato ou da faixa fica de fora, sem derrubar', () => {
+    const itens = itensDaAgenda(
+      [prazo('ok', '2026-12-24'), ...INVALIDAS.map((d, i) => prazo(`p${i}`, d))],
+      [compromisso('ok', '2026-12-25'), ...INVALIDAS.map((d, i) => compromisso(`c${i}`, d))],
+      HOJE,
+    );
+    expect(chaves(itens)).toEqual(['prazo:ok', 'compromisso:ok']);
+    // O que sobra pode ir para o rótulo do dia, que recusa data inválida.
+    expect(() => itens.map(i => rotuloDoDia(i.data))).not.toThrow();
+  });
+});
+
 describe('vencidosEmAberto', () => {
   // A Agenda só recebe abertos (GET /prazos?status=aberto): o filtro é de data.
   const vencidos = (prazos: PrazoDaAgenda[], hoje = HOJE, truncada = false, fronteira?: string | null) =>
@@ -355,6 +371,12 @@ describe('vencidosEmAberto', () => {
     const { itens } = vencidos([prazo('b', '2026-12-22'), prazo('a', '2026-11-30'), prazo('c', '2026-12-22', 'Apelação')]);
     expect(chaves(itens)).toEqual(['prazo:a', 'prazo:c', 'prazo:b']);
     expect(itens.every(i => i.urgencia === 'vencidos')).toBe(true);
+  });
+
+  it('prazo com data inválida antes de hoje (ano antes de Cristo, -infinity) não entra, nem na contagem', () => {
+    const r = vencidos([prazo('a', '2026-11-30'), prazo('bc', '0202-01-10 BC'), prazo('inf', '-infinity')]);
+    expect(chaves(r.itens)).toEqual(['prazo:a']);
+    expect(r.contagem.visivel).toBe('1');
   });
 
   it('o que vence hoje ou depois não é vencido', () => {
@@ -408,5 +430,22 @@ describe('resumoDoDia com os prazos do dia incompletos', () => {
   it('completo, que é o padrão, segue como antes', () => {
     expect(resumoDoDia([], true)).toBe('sem itens');
     expect(resumoDoDia([])).toBe('sem itens');
+  });
+});
+
+describe('diaDaBusca', () => {
+  it.each([
+    ['2026-12-30', '2026-12-30'],
+    ['2028-02-29', '2028-02-29'],
+    [null, null],
+    ['', null],
+    ['2027-02-29', null],
+    ['2026-13-01', null],
+    ['30/12/2026', null],
+    ['2026-12-30T00:00', null],
+    ['0999-12-31', null],
+    ['1000-01-01', '1000-01-01'],
+  ])('%s → %s', (valor, dia) => {
+    expect(diaDaBusca(valor)).toBe(dia);
   });
 });

@@ -4,6 +4,7 @@ import {
   agruparPorUrgencia, contagemDoGrupo, diasNoMes, doisDigitos, partesDaData, somarDias, urgenciaDoPrazo, type Urgencia,
 } from './agenda';
 import { numeroDoProcesso } from './intimacao';
+import { dataNaFaixa } from '../lib/validations/data';
 
 // Página da Agenda: prazos e compromissos juntos, por dia. Datas são texto
 // 'YYYY-MM-DD' e meses 'YYYY-MM', com aritmética própria, sem Date; o hoje vem
@@ -53,6 +54,18 @@ export function mesDe(data: string): string {
   return `${ano}-${doisDigitos(mes)}`;
 }
 
+// O dia de um parâmetro de busca ('?dia=2026-12-30'), ou null se faltar ou não
+// for uma data válida. Ano abaixo de 1000 também não: o mês dele ('999-12')
+// não seria um mês válido para a grade.
+export function diaDaBusca(valor: string | null): string | null {
+  if (valor === null) return null;
+  try {
+    return partesDaData(valor).ano >= 1000 ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
 // Soma meses, para frente ou para trás, virando o ano.
 export function somarMeses(mes: string, n: number): string {
   if (!Number.isInteger(n)) throw new Error(`Meses inválidos: ${n}`);
@@ -94,6 +107,11 @@ export function semanasDoMes(mes: string): (string | null)[][] {
 export const DIAS_DA_SEMANA_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const DIAS_DA_SEMANA_LONGOS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+
+// 'dezembro'.
+export function nomeDoMes(mes: string): string {
+  return MESES[partesDoMes(mes).mes - 1];
+}
 
 // 'dezembro de 2026'.
 export function rotuloDoMes(mes: string): string {
@@ -163,8 +181,14 @@ export function ordemDosItens(a: ItemDaAgenda, b: ItemDaAgenda): number {
 
 // Junta prazos e compromissos num conjunto só, em ordem. hoje é o de São
 // Paulo, para a urgência do prazo.
+// Dado velho, gravado antes da validação de data (ano de 5 dígitos, antes de
+// Cristo, infinity), não tem dia na agenda: fica de fora, em vez de derrubar a
+// tela no rótulo do dia.
 export function itensDaAgenda(prazos: PrazoDaAgenda[], compromissos: Compromisso[], hoje: string): ItemDaAgenda[] {
-  return [...prazos.map(p => doPrazo(p, hoje)), ...compromissos.map(doCompromisso)].sort(ordemDosItens);
+  return [
+    ...prazos.filter(p => dataNaFaixa(p.data_fim)).map(p => doPrazo(p, hoje)),
+    ...compromissos.filter(c => dataNaFaixa(c.data)).map(doCompromisso),
+  ].sort(ordemDosItens);
 }
 
 // Ressalva do bloco de vencidos quando a lista de prazos veio cortada antes de hoje.
@@ -188,7 +212,8 @@ export interface VencidosEmAberto {
 export function vencidosEmAberto(
   prazos: PrazoDaAgenda[], hoje: string, truncada = false, fronteira?: string | null,
 ): VencidosEmAberto {
-  const vencidos = prazos.filter(p => urgenciaDoPrazo(p.data_fim, hoje) === 'vencidos');
+  // Com a data inválida de fora, como em itensDaAgenda: a contagem bate com os itens.
+  const vencidos = prazos.filter(p => dataNaFaixa(p.data_fim) && urgenciaDoPrazo(p.data_fim, hoje) === 'vencidos');
   const grupo = agruparPorUrgencia(prazos, hoje, truncada, fronteira).find(g => g.urgencia === 'vencidos')!;
   return {
     itens: itensDaAgenda(vencidos, [], hoje),

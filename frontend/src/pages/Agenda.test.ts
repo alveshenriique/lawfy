@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, createElement, type ReactNode } from 'react';
+import { act, createElement, Fragment, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import type { Compromisso } from '../types/compromisso';
 import type { PaginaDePrazos, PrazoDaAgenda, StatusPrazo } from '../types/intimacao';
 
@@ -51,15 +51,24 @@ function Endereco() {
   return createElement('output', { 'data-testid': 'endereco' }, `${local.pathname}${local.search}`);
 }
 
-async function montar() {
+// A página com o endereço à vista e um link como o Agenda do menu, que leva a
+// /agenda sem remontá-la.
+function AgendaComMenu() {
+  return createElement(Fragment, null,
+    createElement(Link, { to: '/agenda', className: 'menu-agenda' }, 'Agenda'),
+    createElement(Agenda),
+    createElement(Endereco));
+}
+
+async function montar(entrada = '/agenda', comMenu = false) {
   container = document.createElement('div');
   document.body.append(container);
   const montado = createRoot(container);
   root = montado;
   await act(async () => montado.render(
-    createElement(MemoryRouter, { initialEntries: ['/agenda'] },
+    createElement(MemoryRouter, { initialEntries: [entrada] },
       createElement(Routes, null,
-        createElement(Route, { path: '/agenda', element: createElement(Agenda) }),
+        createElement(Route, { path: '/agenda', element: createElement(comMenu ? AgendaComMenu : Agenda) }),
         createElement(Route, { path: '/intimacoes', element: createElement(Endereco) }),
         createElement(Route, { path: '/prazos', element: createElement(Endereco) }),
       )),
@@ -176,6 +185,75 @@ describe('página Agenda', () => {
     expect(peek()).toBeNull();
   });
 
+  it('?dia= (vindo do dashboard) abre no mês do dia, com ele aberto, sem roubar o foco', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([compromisso('a', '2027-01-15', '10:00')]);
+    await montar('/agenda?dia=2027-01-15');
+
+    expect(listarCompromissos).toHaveBeenCalledWith('2027-01-01', '2027-01-31');
+    expect(texto('.agenda-mes-titulo')).toBe('janeiro de 2027');
+    expect(casa('sexta-feira, 15 de janeiro').getAttribute('aria-expanded')).toBe('true');
+    expect(titulos(painelDoDia())).toEqual(['Compromisso a']);
+    expect(container.contains(document.activeElement)).toBe(false);
+  });
+
+  it('?dia= inválido é ignorado: mês atual, nada aberto', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2027-02-30');
+
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= vale só na chegada: trocar de mês e voltar não o reabre', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2026-12-28', true);
+    expect(peek()).not.toBeNull();
+
+    await clicar(botao('Próximo mês'));
+    expect(texto('[data-testid="endereco"]')).toBe('/agenda');
+    await clicar(botao('Mês anterior'));
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= vale só na chegada: trocar de visão e voltar ao mês não o reabre', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2026-12-28', true);
+    expect(peek()).not.toBeNull();
+
+    await clicar(botao('Próximos 30 dias'));
+    expect(texto('[data-testid="endereco"]')).toBe('/agenda');
+    await clicar(botao('Mês'));
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= e o Agenda do menu: volta ao mês de hoje, fechada', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2027-01-15', true);
+    expect(texto('.agenda-mes-titulo')).toBe('janeiro de 2027');
+
+    await clicar(container.querySelector<HTMLAnchorElement>('.menu-agenda')!);
+    expect(texto('[data-testid="endereco"]')).toBe('/agenda');
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
+  it('?dia= no mês de hoje e o Agenda do menu: o dia fecha', async () => {
+    listarPrazos.mockResolvedValue(pagina([]));
+    listarCompromissos.mockResolvedValue([]);
+    await montar('/agenda?dia=2026-12-28', true);
+    expect(peek()).not.toBeNull();
+
+    await clicar(container.querySelector<HTMLAnchorElement>('.menu-agenda')!);
+    expect(texto('.agenda-mes-titulo')).toBe('dezembro de 2026');
+    expect(peek()).toBeNull();
+  });
+
   it('casa com mais de três itens mostra três marcas e o "+N"', async () => {
     listarPrazos.mockResolvedValue(pagina([]));
     listarCompromissos.mockResolvedValue(['a', 'b', 'c', 'd', 'e'].map(id => compromisso(id, '2026-12-10')));
@@ -262,6 +340,18 @@ describe('página Agenda', () => {
       .toEqual(['Hoje, quarta-feira, 23 de dezembro', 'quinta-feira, 24 de dezembro']);
     // O vencido vai para o bloco do topo; o de fevereiro, depois do fim, não entra.
     expect(titulos()).toEqual(['Prazo vencido', 'Compromisso a', 'Prazo 1', 'Compromisso b']);
+  });
+
+  it('dado velho com data inválida não derruba a lista nem o mês: fica de fora', async () => {
+    listarPrazos.mockResolvedValue(pagina([prazo('1', '2026-12-24'), prazo('bc', '0202-01-10 BC'), prazo('fora', '2026-12-32')]));
+    listarCompromissos.mockResolvedValue([compromisso('a', '2026-12-23'), compromisso('ruim', '20266-01-10'), compromisso('fora', '2026-12-32')]);
+    await montar();
+    expect(container.querySelectorAll('.agenda-dia')).toHaveLength(31);
+
+    await clicar(botao('Próximos 30 dias'));
+    expect([...container.querySelectorAll('.agenda-dia-titulo')].map(h => h.textContent))
+      .toEqual(['Hoje, quarta-feira, 23 de dezembro', 'quinta-feira, 24 de dezembro']);
+    expect(titulos()).toEqual(['Compromisso a', 'Prazo 1']);
   });
 
   it('vencido em aberto aparece no topo da lista; vencido e cumprido não', async () => {

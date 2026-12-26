@@ -5,6 +5,7 @@ import type { Processo, ProcessoStatus, ProcessoTipo } from '../types/processo';
 import type { CampoDoCompromisso, CompromissoFormData } from '../lib/validations/compromisso';
 import { formatarDataIso, formatCpfCnpj, hojeEmSaoPaulo, horaEmSaoPaulo } from './formatters';
 import type { RespostaDeErro } from './prazo';
+import { MSG_DATA_INVALIDA } from '../lib/validations/data';
 
 // Espelha TIPOS_DE_COMPROMISSO de backend/src/schemas/compromissoSchema.ts.
 export const TIPOS_DE_COMPROMISSO = ['audiencia', 'reuniao', 'pericia', 'sustentacao', 'outro'] as const satisfies readonly TipoDeCompromisso[];
@@ -62,7 +63,7 @@ export type ResultadoDaGravacao =
 const MENSAGEM_DO_CAMPO: Record<CampoDoCompromisso, string> = {
   tipo: 'Escolha o tipo do compromisso',
   titulo: 'Informe o título, com no máximo 200 caracteres',
-  data: 'Informe uma data válida',
+  data: MSG_DATA_INVALIDA,
   horaInicio: MSG_HORA_INVALIDA,
   horaFim: MSG_HORA_INVALIDA,
   local: 'O local deve ter no máximo 300 caracteres',

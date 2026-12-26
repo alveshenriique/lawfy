@@ -122,6 +122,19 @@ describe('FormDeCompromisso', () => {
     expect(campo('Título').getAttribute('aria-invalid')).toBe('true');
   });
 
+  it.each(['0202-01-10', '1899-12-31', '2101-01-01', '20266-01-10'])(
+    'data %s, fora da faixa ou do formato: não envia e diz a faixa no campo',
+    async (data) => {
+      await montar();
+      await preencherObrigatorios();
+      await preencher('Data', data);
+      await enviar();
+      expect(onEnviar).not.toHaveBeenCalled();
+      expect(erroDo('Data')).toBe('Informe uma data válida, com o ano de 1900 a 2100');
+      expect(campo('Data').getAttribute('aria-invalid')).toBe('true');
+    },
+  );
+
   it('hora final antes da inicial: não envia e marca a hora final', async () => {
     await montar();
     await preencherObrigatorios();

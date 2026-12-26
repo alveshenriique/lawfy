@@ -36,10 +36,9 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 - **Compartilhamento de clientes** — A responsável por um cliente pode compartilhá-lo com as demais advogadas do escritório, que passam a acessar seus processos e financeiro
 - **Exportação de dados** — Exportação de clientes, processos e financeiro em CSV e PDF com respeito aos filtros e ordenação ativos
 - **Ordenação de tabelas** — Ordenação por múltiplas colunas em todas as listagens, refletida nas exportações
-- **Dashboard executivo** — KPIs clicáveis com navegação direta para listas filtradas, parcelas vencendo nos próximos 30 dias, gráfico de evolução financeira mensal e distribuição de processos por status
+- **Dashboard** — Estatísticas clicáveis que levam às listas, prazos vencendo e carga de prazos por semana, recebíveis por faixa de vencimento, mini-calendário do mês com os itens de hoje e o recebido nos últimos 6 meses
 - **Interface responsiva** — Layout adaptado para dispositivos móveis com navegação inferior dedicada
 - **Perfil do usuário** — Atualização de nome e troca de senha com confirmação da senha atual
-- **Google Calendar** — Visualização dos próximos compromissos da agenda diretamente no dashboard
 
 ---
 
@@ -54,12 +53,10 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 | React Router 7 | Roteamento client-side com filtros via URL params |
 | React Hook Form + Zod | Formulários com validação declarativa |
 | react-imask | Máscaras de CPF/CNPJ, telefone, CEP e número de processo |
-| Recharts | Gráficos interativos (área e donut chart) |
 | jsPDF + jspdf-autotable | Geração dos relatórios em PDF |
 | Axios | Cliente HTTP com interceptors para auth e erros globais |
 | react-hot-toast | Notificações de sucesso e erro |
 | lucide-react | Ícones |
-| @react-oauth/google | Autorização OAuth para leitura do Google Calendar |
 
 ### Backend
 | Tecnologia | Uso |
@@ -106,7 +103,6 @@ lawfy/
     └── src/
         ├── assets/       # Imagens e recursos estáticos
         ├── components/   # Componentes reutilizáveis (UI, layout e autenticação)
-        ├── config/       # Configuração da integração com o Google
         ├── contexts/     # Contexto de autenticação
         ├── hooks/        # Custom hooks com estado e chamadas à API por recurso
         ├── lib/          # Schemas de validação dos formulários
@@ -130,7 +126,7 @@ lawfy/
 - CORS restrito aos domínios do frontend via variável de ambiente
 - **Cabeçalhos de segurança HTTP** no frontend: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy` bloqueando câmera, microfone e geolocalização
 - **Cabeçalhos de segurança na API**: `X-Frame-Options` e `X-Content-Type-Options` em todas as respostas, e remoção do cabeçalho `X-Powered-By`, que expunha o framework do servidor
-- **Content Security Policy** publicada em modo Report-Only, restringindo scripts, estilos, conexões e frames às origens do próprio app, da API, do ViaCEP e do Google, para validação antes da ativação em modo bloqueante
+- **Content Security Policy** publicada em modo Report-Only, restringindo scripts, estilos e conexões às origens do próprio app, da API e do ViaCEP, e bloqueando frames, para validação antes da ativação em modo bloqueante
 
 ---
 
