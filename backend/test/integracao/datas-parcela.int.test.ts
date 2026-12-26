@@ -4,7 +4,7 @@ import { app } from '../../src/app';
 import { adminParaLimpeza, clienteComo, cpfAleatorio, type Sessao } from './helpers';
 import { MARCADOR, USUARIA_A, senhaDeTeste } from './usuarias';
 
-// Datas de parcela na escrita: estritamente 'AAAA-MM-DD', com ano de 4 dígitos.
+// Datas de parcela na escrita: estritamente 'AAAA-MM-DD', com o ano de 1900 a 2100.
 // O input de data do navegador deixa digitar ano de 5 ou 6 dígitos, e o
 // Postgres grava ('20266-01-10'); isso derrubou o dashboard. As rotas que
 // recebem data de parcela recusam com 400 de validação, sem gravar:
@@ -18,7 +18,9 @@ import { MARCADOR, USUARIA_A, senhaDeTeste } from './usuarias';
 const PROCESSO = `${MARCADOR} processo das datas de parcela`;
 const CLIENTE = `${MARCADOR} cliente das datas de parcela`;
 
-const INVALIDAS = ['20266-01-10', '202612-01-10', '2026-13-01', '2026-04-31', '2027-02-29', '2026-1-05', '10/01/2026', '2026-01-10T00:00:00', 'hoje'];
+// Ano de 4 dígitos fora de 1900 a 2100 também: '0202' é digitar "202" no ano do
+// Chrome e sair do campo, e '0000' o Postgres recusa com o erro cru dele.
+const INVALIDAS = ['0202-01-10', '0000-01-01', '1899-12-31', '2101-01-01', '20266-01-10', '202612-01-10', '2026-13-01', '2026-04-31', '2027-02-29', '2026-1-05', '10/01/2026', '2026-01-10T00:00:00', 'hoje'];
 
 type EstadoDaParcela = { valor_parcela: number | string; data_vencimento: string; data_pagamento: string | null; pago: boolean };
 
@@ -69,7 +71,7 @@ describe('datas de parcela: só AAAA-MM-DD estrito chega ao banco', () => {
       const resposta = await quitar(paga, { pago: true, data_pagamento: data });
 
       expect(resposta.status).toBe(400);
-      expect(campos(resposta.body)).toEqual([['data_pagamento', 'Data de pagamento inválida, use AAAA-MM-DD']]);
+      expect(campos(resposta.body)).toEqual([['data_pagamento', 'Data de pagamento inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']]);
       expect(await estado(paga)).toEqual(antes);
     });
 
@@ -93,8 +95,18 @@ describe('datas de parcela: só AAAA-MM-DD estrito chega ao banco', () => {
       const resposta = await editar(aberta, { valor_parcela: Number(antes.valor_parcela), data_vencimento: data, data_pagamento: '' });
 
       expect(resposta.status).toBe(400);
-      expect(campos(resposta.body)).toEqual([['data_vencimento', 'Data de vencimento inválida, use AAAA-MM-DD']]);
+      expect(campos(resposta.body)).toEqual([['data_vencimento', 'Data de vencimento inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']]);
       expect(await estado(aberta)).toEqual(antes);
+    });
+
+    it('as pontas da faixa de ano gravam: 1900-01-01 e 2100-12-31', async () => {
+      for (const data of ['1900-01-01', '2100-12-31']) {
+        const antes = await estado(aberta);
+        const resposta = await editar(aberta, { valor_parcela: Number(antes.valor_parcela), data_vencimento: data, data_pagamento: '' });
+
+        expect(resposta.status, JSON.stringify(resposta.body)).toBe(200);
+        expect((await estado(aberta)).data_vencimento).toBe(data);
+      }
     });
 
     it('a aberta com o data_pagamento vazio do formulário e vencimento válido passa', async () => {
@@ -112,7 +124,7 @@ describe('datas de parcela: só AAAA-MM-DD estrito chega ao banco', () => {
       });
 
       expect(resposta.status).toBe(400);
-      expect(campos(resposta.body)).toEqual([['data_pagamento', 'Data de pagamento inválida, use AAAA-MM-DD']]);
+      expect(campos(resposta.body)).toEqual([['data_pagamento', 'Data de pagamento inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']]);
       expect(await estado(paga)).toEqual(antes);
     });
 
