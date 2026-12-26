@@ -3,6 +3,7 @@ import { Layout } from '../components/layout/Layout';
 import { PainelDeCargaDePrazos } from '../components/ui/CargaDePrazos';
 import { CardDeEstatistica } from '../components/ui/CardDeEstatistica';
 import { PainelDePrazosEmBreve, StatDePrazos } from '../components/ui/PrazosNoDashboard';
+import { PainelDeRecebiveis } from '../components/ui/RecebiveisNoDashboard';
 import { useAuth } from '../hooks/useAuth';
 import { useClientes } from '../hooks/useClientes';
 import { useCompromissos } from '../hooks/useCompromissos';
@@ -13,7 +14,8 @@ import { prazosEmBreve } from '../utils/agenda';
 import { mesDe, nomeDoMes } from '../utils/calendario';
 import { cargaDePrazos } from '../utils/cargaDePrazos';
 import {
-  clientesNovosNoMes, dataPorExtenso, formatarCentavos, formatarCentavosNoCard, resumoDeHoje, resumoDosRecebiveis, saudacao,
+  clientesNovosNoMes, dataPorExtenso, formatarCentavos, formatarCentavosNoCard, proximasParcelas, recebiveisPorFaixa, resumoDeHoje,
+  resumoDosRecebiveis, saudacao,
 } from '../utils/dashboard';
 import { hojeEmSaoPaulo } from '../utils/formatters';
 
@@ -40,7 +42,11 @@ export function Dashboard() {
   };
   const carga = agenda.loading || agenda.error ? null : cargaDePrazos(agenda.prazos, hoje, agenda.temMais, agenda.fronteira);
 
-  const recebiveis = financeiro.loading || financeiro.error ? null : resumoDosRecebiveis(financeiro.financeiros, hoje);
+  const financeiroPronto = !financeiro.loading && !financeiro.error;
+  const recebiveis = financeiroPronto ? resumoDosRecebiveis(financeiro.financeiros, hoje) : null;
+  // O mesmo total do card, por vencimento, e as próximas parcelas.
+  const faixas = financeiroPronto ? recebiveisPorFaixa(financeiro.financeiros, hoje) : null;
+  const proximas = financeiroPronto ? proximasParcelas(financeiro.financeiros) : null;
   const audienciasDeHoje = compromissosDeHoje.loading || compromissosDeHoje.error
     ? null
     : compromissosDeHoje.compromissos.filter(c => c.tipo === 'audiencia').length;
@@ -119,6 +125,20 @@ export function Dashboard() {
         <div className="dashboard-coluna">
           <p className="dashboard-section-label">Carga de prazos</p>
           <PainelDeCargaDePrazos carga={carga} loading={agenda.loading} error={agenda.error} onTentarDeNovo={agenda.refresh} />
+        </div>
+      </div>
+
+      <div className="dashboard-grade">
+        <div className="dashboard-coluna dashboard-coluna-larga">
+          <p className="dashboard-section-label">Recebíveis</p>
+          <PainelDeRecebiveis
+            faixas={faixas}
+            proximas={proximas}
+            hoje={hoje}
+            loading={financeiro.loading}
+            error={financeiro.error}
+            onTentarDeNovo={financeiro.refresh}
+          />
         </div>
       </div>
     </Layout>

@@ -145,7 +145,7 @@ describe('Dashboard', () => {
 
     await montar();
 
-    const colunas = [...container.querySelectorAll('.dashboard-grade > .dashboard-coluna')];
+    const colunas = [...container.querySelectorAll('.dashboard-grade')[0].querySelectorAll(':scope > .dashboard-coluna')];
     expect(colunas.map(c => c.querySelector('.dashboard-section-label')!.textContent)).toEqual(['Prazos vencendo em breve', 'Carga de prazos']);
     expect(colunas[0].classList.contains('dashboard-coluna-larga')).toBe(true);
     expect(container.textContent).toContain('Nenhum prazo vencido ou vencendo nos próximos 7 dias.');
@@ -200,6 +200,26 @@ describe('Dashboard', () => {
     expect(subtitulo()).toBe('Quarta-feira, 30 de dezembro de 2026 · 1 prazo, 1 audiência e 1 parcela hoje.');
   });
 
+  it('recebíveis: abaixo, na coluna larga, as faixas somam o valor a receber do card', async () => {
+    listar.mockResolvedValue(pagina([]));
+
+    await montar();
+
+    const grades = [...container.querySelectorAll('.dashboard-grade')];
+    const coluna = grades[1].querySelector('.dashboard-coluna')!;
+    expect(coluna.classList.contains('dashboard-coluna-larga')).toBe(true);
+    expect(coluna.querySelector('.dashboard-section-label')!.textContent).toBe('Recebíveis');
+
+    // Hoje é 30/12 em São Paulo: 29/12 em atraso, 30/12 (hoje) e 20/01 até 30 dias.
+    const faixas = [...container.querySelectorAll('ul[aria-label="Recebíveis por vencimento"] > li')]
+      .map(li => li.querySelector('.recebiveis-centavos')!.textContent!.replace(/\u00a0/g, ' '));
+    expect(faixas).toEqual(['R$ 3.150,00', 'R$ 2.100,50', 'R$ 0,00', 'R$ 0,00']);
+    expect(valorDo('Valor a receber')).toMatch(/^R\$\s5\.250,50$/);
+
+    const tags = [...container.querySelectorAll('.recebiveis-parcela .dashboard-tag')].map(t => t.textContent);
+    expect(tags).toEqual(['Em atraso', 'Vence hoje', 'Vence em 21d']);
+  });
+
   it('erro no financeiro: os dois cards dele mostram o aviso', async () => {
     const erroDoConsole = vi.spyOn(console, 'error').mockImplementation(() => {});
     getFinanceiros.mockRejectedValue(new Error('rede'));
@@ -211,5 +231,10 @@ describe('Dashboard', () => {
     expect([valorDo('Parcelas vencendo'), sublinhaDo('Parcelas vencendo')]).toEqual(['—', 'Não foi possível carregar o financeiro.']);
     expect(valorDo('Valor a receber')).toBe('—');
     expect(valorDo('Clientes')).toBe('3');
+    // O painel de recebíveis avisa e deixa tentar de novo.
+    expect(container.querySelector('ul[aria-label="Recebíveis por vencimento"]')).toBeNull();
+    getFinanceiros.mockResolvedValue(financeiros);
+    await act(async () => { container.querySelectorAll('.dashboard-grade')[1].querySelector<HTMLButtonElement>('button.btn-repetir')!.click(); });
+    expect(container.querySelectorAll('ul[aria-label="Recebíveis por vencimento"] > li')).toHaveLength(4);
   });
 });

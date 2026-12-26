@@ -655,6 +655,73 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-xs text-lawfy-text-soft;
 }
 
+/* Recebíveis: o total a receber em quatro faixas de vencimento, barras
+   horizontais relativas à maior; em atraso em vermelho cheio. */
+.recebiveis {
+  @apply flex flex-col gap-4 p-4;
+}
+
+.recebiveis-titulo {
+  @apply text-sm font-semibold text-lawfy-text;
+}
+
+.recebiveis-subtitulo {
+  @apply text-xs text-lawfy-text-soft mt-0.5;
+}
+
+.recebiveis-faixas {
+  @apply flex flex-col gap-3;
+}
+
+.recebiveis-faixa {
+  @apply grid grid-cols-[6.5rem_minmax(0,1fr)_auto] items-center gap-3;
+}
+
+.recebiveis-rotulo {
+  @apply text-xs text-lawfy-text-soft;
+}
+
+.recebiveis-trilho {
+  @apply h-2 rounded-full bg-lawfy-surface-muted overflow-hidden;
+}
+
+.recebiveis-barra {
+  @apply h-full rounded-full bg-lawfy-success;
+}
+
+.recebiveis-faixa-atraso .recebiveis-barra {
+  @apply bg-lawfy-error;
+}
+
+.recebiveis-valor {
+  @apply flex flex-col items-end;
+}
+
+.recebiveis-centavos {
+  @apply text-xs font-semibold tabular-nums text-lawfy-text;
+}
+
+.recebiveis-faixa-atraso .recebiveis-centavos {
+  @apply text-lawfy-error;
+}
+
+.recebiveis-contagem {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.recebiveis-secao {
+  @apply text-2xs font-semibold uppercase tracking-wide text-lawfy-text-soft px-4 pt-3 pb-1;
+}
+
+/* Linha de parcela: o layout da lista do dashboard, sem o hover de link. */
+.recebiveis-parcela {
+  @apply flex items-center justify-between gap-3 px-4 py-3;
+}
+
+.recebiveis-mais {
+  @apply text-xs text-lawfy-text-soft px-4 pb-3;
+}
+
 .dashboard-panel-empty {
   @apply text-sm text-lawfy-text-soft text-center py-6 px-4;
 }
