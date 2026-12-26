@@ -1,7 +1,7 @@
 import { RotateCw } from 'lucide-react';
 import { POR_PAGINA_ABERTOS } from '../../hooks/usePrazos';
 import {
-  contagemDaSemana, descricaoDaSemana, nomeCurtoDoFeriado, rotuloCurtoDaSemana, SEMANAS_DA_CARGA, tituloDaCarga, type CargaDePrazos,
+  contagemDaSemana, descricaoDaSemana, rotuloCurtoDaSemana, SEMANAS_DA_CARGA, tituloDaCarga, type CargaDePrazos,
 } from '../../utils/cargaDePrazos';
 
 // Painel "Carga de prazos" do dashboard: uma barra por semana, com a contagem no
@@ -76,14 +76,6 @@ export function PainelDeCargaDePrazos({ carga, loading, error, onTentarDeNovo }:
                       <span className="carga-atual-curto">atual</span>
                     </span>
                   )}
-                  {/* Um feriado por linha, com o nome inteiro no title. No celular
-                      some: não cabe e o toque não mostra o title. O leitor de
-                      tela tem o nome inteiro no sr-only acima. */}
-                  {semana.feriados.map(feriado => (
-                    <span key={feriado.nome} className="carga-anotacao carga-anotacao-feriado" title={feriado.nome}>
-                      {nomeCurtoDoFeriado(feriado)}
-                    </span>
-                  ))}
                 </div>
               </li>
             );

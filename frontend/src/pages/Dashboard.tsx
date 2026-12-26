@@ -150,18 +150,32 @@ export function Dashboard() {
         </section>
       </div>
 
-      <div className="dashboard-grade">
-        <section className="dashboard-coluna dashboard-coluna-larga" aria-labelledby="titulo-recebiveis">
-          <p className="dashboard-section-label" id="titulo-recebiveis">Recebíveis</p>
-          <PainelDeRecebiveis
-            faixas={faixas}
-            proximas={proximas}
-            hoje={hoje}
-            loading={financeiro.loading}
-            error={financeiro.error}
-            onTentarDeNovo={financeiro.refresh}
-          />
-        </section>
+      {/* Duas colunas de altura natural: o dinheiro à esquerda, recebíveis e o
+          histórico empilhados; a agenda à direita. Cada uma acaba no fim do
+          conteúdo, e o rodapé fica desigual. */}
+      <div className="dashboard-grade dashboard-grade-natural">
+        <div className="dashboard-coluna dashboard-coluna-larga">
+          <section aria-labelledby="titulo-recebiveis">
+            <p className="dashboard-section-label" id="titulo-recebiveis">Recebíveis</p>
+            <PainelDeRecebiveis
+              faixas={faixas}
+              proximas={proximas}
+              hoje={hoje}
+              loading={financeiro.loading}
+              error={financeiro.error}
+              onTentarDeNovo={financeiro.refresh}
+            />
+          </section>
+          <section aria-labelledby="titulo-recebidos">
+            <p className="dashboard-section-label" id="titulo-recebidos">Recebido nos últimos 6 meses</p>
+            <PainelDeRecebidos
+              historico={historico}
+              loading={financeiro.loading}
+              error={financeiro.error}
+              onTentarDeNovo={financeiro.refresh}
+            />
+          </section>
+        </div>
         <section className="dashboard-coluna" aria-labelledby="titulo-agenda">
           <p className="dashboard-section-label" id="titulo-agenda">Agenda</p>
           <PainelDaAgenda
@@ -177,16 +191,6 @@ export function Dashboard() {
           />
         </section>
       </div>
-
-      <section className="dashboard-linha" aria-labelledby="titulo-recebidos">
-        <p className="dashboard-section-label" id="titulo-recebidos">Recebido nos últimos 6 meses</p>
-        <PainelDeRecebidos
-          historico={historico}
-          loading={financeiro.loading}
-          error={financeiro.error}
-          onTentarDeNovo={financeiro.refresh}
-        />
-      </section>
     </Layout>
   );
 }

@@ -86,37 +86,26 @@ describe('PainelDeCargaDePrazos', () => {
 
     expect(texto('.carga-titulo')).toBe('Semana de 19 de abril concentra 5+ prazos');
     expect(semanas().map(li => li.classList.contains('carga-semana-pico'))).toEqual([false, false, false, false, false, true]);
-    expect(texto('.sr-only', semanas()[5])).toBe('Semana de 19 de abril, 5 prazos, pode haver mais, com Tiradentes, a semana de maior carga');
+    expect(texto('.sr-only', semanas()[5])).toBe('Semana de 19 de abril, 5 prazos, pode haver mais, a semana de maior carga');
     expect(container.querySelector('.carga-nota')).not.toBeNull();
   });
 
-  it('dois feriados na semana: um por linha, cortado na coluna, com o nome inteiro no title', async () => {
-    // 15/11/2027 é segunda (República) e 20/11, sábado (Consciência Negra).
-    await montar(createElement(PainelDeCargaDePrazos, pronto([], false, undefined, '2027-11-16')));
-
-    const feriados = [...semanas()[0].querySelectorAll('.carga-anotacao-feriado')];
-    expect(feriados.map(f => [f.textContent, f.getAttribute('title')])).toEqual([
-      ['República', 'Proclamação da República'],
-      ['Consciência Negra', 'Dia Nacional de Zumbi e da Consciência Negra'],
-    ]);
-  });
-
-  it('"esta semana" sob a atual e o feriado sob a sua semana, pelo nome curto', async () => {
+  it('"esta semana" sob a atual, e nenhum feriado no gráfico', async () => {
     await montar(createElement(PainelDeCargaDePrazos, pronto([])));
 
     const anotacoes = semanas().map(li => [...li.querySelectorAll('.carga-anotacao')]
       .map(a => (a.querySelector('.carga-atual-longo') ?? a).textContent));
-    expect(anotacoes).toEqual([['esta semana'], ['Semana Santa'], [], [], [], ['Tiradentes']]);
+    // A semana da Sexta-feira Santa e a de Tiradentes não ganham anotação.
+    expect(anotacoes).toEqual([['esta semana'], [], [], [], [], []]);
     // Na coluna estreita, o CSS troca pela forma curta, sem partir "semana".
     expect(semanas()[0].querySelector('.carga-atual-curto')!.textContent).toBe('atual');
-    expect(semanas()[1].querySelector('.carga-anotacao-feriado')!.getAttribute('title')).toBe('Sexta-feira Santa');
   });
 
-  it('o leitor de tela ouve cada semana por extenso, com o feriado pelo nome inteiro e o pico', async () => {
+  it('o leitor de tela ouve cada semana por extenso, com o pico', async () => {
     await montar(createElement(PainelDeCargaDePrazos, pronto(varios(3, '2027-03-26'))));
 
     expect(texto('.sr-only', semanas()[0])).toBe('Semana de 15 de março, esta semana, 0 prazos');
-    expect(texto('.sr-only', semanas()[1])).toBe('Semana de 22 de março, 3 prazos, com Sexta-feira Santa, a semana de maior carga');
+    expect(texto('.sr-only', semanas()[1])).toBe('Semana de 22 de março, 3 prazos, a semana de maior carga');
     expect(semanas()[1].querySelector('.carga-coluna')!.getAttribute('aria-hidden')).toBe('true');
   });
 

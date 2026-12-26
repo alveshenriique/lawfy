@@ -54,12 +54,107 @@ describe('PainelDeRecebidos', () => {
     expect(container.querySelector('.historico-nota')).toBeNull();
   });
 
-  it('o leitor de tela ouve a tabela por mês, não o desenho', async () => {
+  it('o leitor de tela ouve a tabela por mês e os pontos pelo nome, não o desenho', async () => {
     await montar(createElement(PainelDeRecebidos, pronto(historico([3000, null, 1500, 6000, null, 2500.5]))));
 
-    expect(container.querySelector('.historico-grafico')!.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('.historico-svg')!.getAttribute('aria-hidden')).toBe('true');
+    expect(container.querySelector('.historico-eixo')!.getAttribute('aria-hidden')).toBe('true');
+    expect(pontos()[0].getAttribute('aria-label')!.replace(/\u00a0/g, ' ')).toBe('Julho de 2026: R$ 3.000,00 recebidos, em 1 parcela');
     expect([...container.querySelectorAll('table tbody tr')].map(tr => texto(tr)).slice(0, 2))
       .toEqual(['julho de 2026R$ 3.000,00, 1 parcela', 'agosto de 2026R$ 0,00, 0 parcelas']);
+  });
+
+  describe('dica do ponto', () => {
+    const dica = () => container.querySelector('.historico-dica');
+    const dados = () => [...(dica()?.children ?? [])].map(texto);
+    const evento = (el: Element, tipo: string) => act(async () => { el.dispatchEvent(new MouseEvent(tipo, { bubbles: true })); });
+    const tecla = (el: Element, key: string) => act(async () => { el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true })); });
+    // Três parcelas em outubro, para o plural.
+    const comParcelas = () => {
+      const h = historico([3000, 1200, 1500, 6000, 2000, 2500.5]);
+      h.meses[3].parcelas = 3;
+      return h;
+    };
+
+    it('sem mouse nem foco, nenhuma dica', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(comParcelas())));
+      expect(dica()).toBeNull();
+    });
+
+    it('o mouse sobre um ponto mostra mês, valor e parcelas dele; ao sair, some', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(comParcelas())));
+
+      // O React ouve mouseover e mouseout para o enter e o leave.
+      await evento(pontos()[3], 'mouseover');
+      expect(dados()).toEqual(['Outubro de 2026', 'R$ 6.000,00', '3 parcelas']);
+      expect((dica() as HTMLElement).style.left).toBe('60%');
+      await evento(pontos()[3], 'mouseout');
+      expect(dica()).toBeNull();
+    });
+
+    it('um ponto por vez: passar para outro troca a dica', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(comParcelas())));
+
+      await evento(pontos()[1], 'mouseover');
+      await act(async () => { pontos()[1].dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: pontos()[2] })); });
+      await evento(pontos()[2], 'mouseover');
+      expect(container.querySelectorAll('.historico-dica')).toHaveLength(1);
+      expect(dados()[0]).toBe('Setembro de 2026');
+    });
+
+    it('teclado: uma parada de Tab, no último mês; as setas, Home e End andam, com a dica do ponto em foco', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(comParcelas())));
+
+      expect(pontos().map(p => p.tabIndex)).toEqual([-1, -1, -1, -1, -1, 0]);
+      await act(async () => { pontos()[5].focus(); });
+      expect(dados()[0]).toBe('Dezembro de 2026');
+
+      await tecla(pontos()[5], 'ArrowLeft');
+      expect(document.activeElement).toBe(pontos()[4]);
+      expect(dados()).toEqual(['Novembro de 2026', 'R$ 2.000,00', '1 parcela']);
+      expect(pontos().map(p => p.tabIndex)).toEqual([-1, -1, -1, -1, 0, -1]);
+
+      await tecla(pontos()[4], 'Home');
+      expect(document.activeElement).toBe(pontos()[0]);
+      await tecla(pontos()[0], 'ArrowLeft');
+      expect(document.activeElement).toBe(pontos()[0]);
+      await tecla(pontos()[0], 'End');
+      expect(document.activeElement).toBe(pontos()[5]);
+
+      await act(async () => { pontos()[5].blur(); });
+      expect(dica()).toBeNull();
+    });
+
+    it('Esc esconde a dica, e o próximo ponto a mostra de novo', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(comParcelas())));
+
+      await act(async () => { pontos()[5].focus(); });
+      await tecla(pontos()[5], 'Escape');
+      expect(dica()).toBeNull();
+      await tecla(pontos()[5], 'ArrowLeft');
+      expect(dados()[0]).toBe('Novembro de 2026');
+    });
+
+    it('nas pontas, a dica fica para dentro do painel; ponto alto, a dica vai abaixo', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(comParcelas())));
+
+      await evento(pontos()[0], 'mouseover');
+      expect(dica()!.classList.contains('historico-dica-inicio')).toBe(true);
+      await evento(pontos()[0], 'mouseout');
+      await evento(pontos()[5], 'mouseover');
+      expect(dica()!.classList.contains('historico-dica-fim')).toBe(true);
+      await evento(pontos()[5], 'mouseout');
+      // Outubro é o maior: o ponto no topo, a dica abaixo dele.
+      await evento(pontos()[3], 'mouseover');
+      expect(dica()!.classList.contains('historico-dica-abaixo')).toBe(true);
+    });
+
+    it('ralo: só o mês com dado tem ponto, e é a parada de Tab', async () => {
+      await montar(createElement(PainelDeRecebidos, pronto(historico([null, null, null, 800, null, null]))));
+      expect(pontos().map(p => p.tabIndex)).toEqual([0]);
+      await act(async () => { pontos()[0].focus(); });
+      expect(dados()[0]).toBe('Outubro de 2026');
+    });
   });
 
   it('ralo (um mês com dado): só o marcador do mês, sem linha, e a nota', async () => {

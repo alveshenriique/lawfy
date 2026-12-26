@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { PrazoDaAgenda } from '../types/intimacao';
 import { somarDias } from './agenda';
 import {
-  cargaDePrazos, contagemDaSemana, descricaoDaSemana, nomeCurtoDoFeriado, rotuloCurtoDaSemana, SEMANAS_DA_CARGA,
+  cargaDePrazos, contagemDaSemana, descricaoDaSemana, rotuloCurtoDaSemana, SEMANAS_DA_CARGA,
   segundaDaSemana, tituloDaCarga,
 } from './cargaDePrazos';
 
@@ -112,41 +112,6 @@ describe('cargaDePrazos: semana de pico', () => {
 
   it('nenhum prazo na janela: sem pico', () => {
     expect(cargaDePrazos([prazo('longe', '2027-06-01')], hoje).pico).toBeNull();
-  });
-});
-
-describe('cargaDePrazos: feriados nacionais da semana', () => {
-  it('Sexta-feira Santa e Tiradentes de 2027 nas suas semanas', () => {
-    const { semanas } = cargaDePrazos([], '2027-03-16');
-    const nomes = semanas.map(s => s.feriados.map(f => f.nome));
-
-    // Páscoa de 2027 em 28/03: a Sexta-feira Santa é 26/03. Tiradentes, quarta 21/04.
-    expect(nomes).toEqual([[], ['Sexta-feira Santa'], [], [], [], ['Tiradentes']]);
-  });
-
-  it('feriado no domingo fica na semana que ele fecha', () => {
-    // 25/12/2033 e 01/01/2034 são domingos: cada um fecha a sua semana, e o
-    // Ano Novo fica na semana que começa em dezembro.
-    const { semanas } = cargaDePrazos([], '2033-12-19');
-    expect(semanas.slice(0, 3).map(s => [s.inicio, s.feriados.map(f => f.nome)])).toEqual([
-      ['2033-12-19', ['Natal']],
-      ['2033-12-26', ['Confraternização Universal']],
-      ['2034-01-02', []],
-    ]);
-  });
-
-  it('ponto facultativo não é feriado nacional: Carnaval fica de fora', () => {
-    // Carnaval de 2027 em 09/02.
-    expect(cargaDePrazos([], '2027-02-08').semanas[0].feriados).toEqual([]);
-  });
-
-  it('dois feriados no mesmo dia: os dois, como em 21/04/2000', () => {
-    const nomes = cargaDePrazos([], '2000-04-17').semanas[0].feriados.map(f => f.nome);
-    expect([...nomes].sort()).toEqual(['Sexta-feira Santa', 'Tiradentes']);
-  });
-
-  it('feriado não muda a contagem', () => {
-    expect(contagens([prazo('santa', '2027-03-26')], '2027-03-16')).toEqual([0, 1, 0, 0, 0, 0]);
   });
 });
 
@@ -273,16 +238,10 @@ describe('textos do painel', () => {
     expect(cargaDePrazos([], '2026-12-30').semanas.map(rotuloCurtoDaSemana)).toEqual(['28/12', '04/01', '11/01', '18/01', '25/01', '01/02']);
   });
 
-  it('nome curto do feriado sob a barra; o que já é curto fica', () => {
-    expect(nomeCurtoDoFeriado({ nome: 'Sexta-feira Santa', tipo: 'feriado' })).toBe('Semana Santa');
-    expect(nomeCurtoDoFeriado({ nome: 'Tiradentes', tipo: 'feriado' })).toBe('Tiradentes');
-    expect(nomeCurtoDoFeriado({ nome: 'Dia do Trabalho', tipo: 'feriado' })).toBe('1º de Maio');
-  });
-
   it('descrição para o leitor de tela', () => {
     const { semanas } = cargaDePrazos([prazo('a', '2027-03-17'), prazo('b', '2027-03-26'), prazo('c', '2027-03-26')], hoje, true, '2027-03-26');
     expect(descricaoDaSemana(semanas[0])).toBe('Semana de 15 de março, esta semana, 1 prazo');
-    expect(descricaoDaSemana(semanas[1])).toBe('Semana de 22 de março, 2 prazos, pode haver mais, com Sexta-feira Santa');
+    expect(descricaoDaSemana(semanas[1])).toBe('Semana de 22 de março, 2 prazos, pode haver mais');
   });
 
   it('as seis semanas andam de 7 em 7 dias', () => {

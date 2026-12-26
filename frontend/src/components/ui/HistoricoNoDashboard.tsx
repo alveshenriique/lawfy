@@ -1,3 +1,4 @@
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { RotateCw } from 'lucide-react';
 import { formatarCentavos, formatarCentavosNoCard, plural } from '../../utils/dashboard';
 import { rotuloDoMes } from '../../utils/calendario';
@@ -6,9 +7,9 @@ import {
 } from '../../utils/historicoDeRecebidos';
 
 // Painel "Recebido nos últimos 6 meses": linha com área em SVG puro. O SVG só
-// desenha a linha e a área, numa caixa 0 a 100 esticada; pontos e rótulos são
-// HTML na mesma porcentagem, para não deformarem com a largura. As contas vêm
-// de utils/historicoDeRecebidos; aqui só se desenha.
+// desenha a linha e a área, numa caixa 0 a 100 esticada; pontos, dica e rótulos
+// são HTML na mesma porcentagem, para não deformarem com a largura. As contas
+// vêm de utils/historicoDeRecebidos; aqui só se desenha.
 
 interface Props {
   // Nulo enquanto carrega ou depois de um erro.
@@ -18,24 +19,101 @@ interface Props {
   onTentarDeNovo: () => void;
 }
 
+// A dica fica à direita ou à esquerda do ponto nas pontas, para não sair do
+// painel, e abaixo dele quando o ponto está alto.
+function ladoDaDica(x: number, y: number): string {
+  const lado = x <= 20 ? 'historico-dica-inicio' : x >= 80 ? 'historico-dica-fim' : 'historico-dica-meio';
+  return `${lado}${y < 45 ? ' historico-dica-abaixo' : ''}`;
+}
+
+const maiuscula = (texto: string) => texto.charAt(0).toUpperCase() + texto.slice(1);
+
 function Grafico({ historico }: { historico: HistoricoDeRecebidos }) {
   const ralo = historicoRalo(historico);
   const pontos = pontosDoGrafico(historico.meses);
   const { linha, area } = caminhosDoGrafico(pontos);
+  // No ralo, mês sem dado não tem marcador.
+  const comPonto = pontos.map((_, i) => i).filter(i => !(ralo && historico.meses[i].parcelas === 0));
+
+  // Uma parada de Tab só, no último mês; as setas andam entre os pontos. A dica
+  // é de um ponto por vez: o do mouse, ou o do foco.
+  const [tabulavel, setTabulavel] = useState<number | null>(null);
+  const [emFoco, setEmFoco] = useState<number | null>(null);
+  const [sobMouse, setSobMouse] = useState<number | null>(null);
+  // Esc esconde a dica até o próximo ponto.
+  const [dispensada, setDispensada] = useState(false);
+  const botoes = useRef<(HTMLButtonElement | null)[]>([]);
+  const daVez = tabulavel !== null && comPonto.includes(tabulavel) ? tabulavel : comPonto[comPonto.length - 1];
+  const ativo = dispensada ? null : sobMouse ?? emFoco;
+
+  function focar(i: number) {
+    setTabulavel(i);
+    botoes.current[i]?.focus();
+  }
+
+  function aoTeclar(evento: KeyboardEvent<HTMLButtonElement>, i: number) {
+    const posicao = comPonto.indexOf(i);
+    const destino = {
+      ArrowRight: comPonto[Math.min(posicao + 1, comPonto.length - 1)],
+      ArrowLeft: comPonto[Math.max(posicao - 1, 0)],
+      Home: comPonto[0],
+      End: comPonto[comPonto.length - 1],
+    }[evento.key];
+    if (evento.key === 'Escape') {
+      setDispensada(true);
+    } else if (destino !== undefined) {
+      evento.preventDefault();
+      focar(destino);
+    }
+  }
+
+  const dica = ativo === null ? null : historico.meses[ativo];
   return (
-    <div className="historico-grafico" aria-hidden="true">
+    <div className="historico-grafico">
       <div className="historico-plano">
         {!ralo && (
-          <svg className="historico-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <svg className="historico-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
             <path className="historico-area" d={area} />
             <path className="historico-linha" d={linha} vectorEffect="non-scaling-stroke" />
           </svg>
         )}
-        {pontos.map((ponto, i) => (ralo && historico.meses[i].parcelas === 0 ? null : (
-          <span key={ponto.mes} className="historico-ponto" style={{ left: `${ponto.x}%`, top: `${ponto.y}%` }} />
-        )))}
+        <div role="group" aria-label="Pontos do gráfico, use as setas para ver cada mês">
+          {comPonto.map(i => {
+            const ponto = pontos[i];
+            const mes = historico.meses[i];
+            return (
+              <button
+                key={ponto.mes}
+                ref={el => { botoes.current[i] = el; }}
+                type="button"
+                className="historico-ponto"
+                style={{ left: `${ponto.x}%`, top: `${ponto.y}%` }}
+                tabIndex={i === daVez ? 0 : -1}
+                aria-label={`${maiuscula(rotuloDoMes(ponto.mes))}: ${formatarCentavos(mes.centavos)} recebidos, em ${plural(mes.parcelas, 'parcela', 'parcelas')}`}
+                onMouseEnter={() => { setSobMouse(i); setDispensada(false); }}
+                onMouseLeave={() => setSobMouse(null)}
+                onFocus={() => { setEmFoco(i); setTabulavel(i); setDispensada(false); }}
+                onBlur={() => setEmFoco(null)}
+                onKeyDown={evento => aoTeclar(evento, i)}
+              >
+                <span className="historico-ponto-marca" />
+              </button>
+            );
+          })}
+        </div>
+        {dica && (
+          <div
+            className={`historico-dica ${ladoDaDica(pontos[ativo!].x, pontos[ativo!].y)}`}
+            style={{ left: `${pontos[ativo!].x}%`, top: `${pontos[ativo!].y}%` }}
+            aria-hidden="true"
+          >
+            <span className="historico-dica-mes">{maiuscula(rotuloDoMes(dica.mes))}</span>
+            <span className="historico-dica-valor">{formatarCentavos(dica.centavos)}</span>
+            <span className="historico-dica-parcelas">{plural(dica.parcelas, 'parcela', 'parcelas')}</span>
+          </div>
+        )}
       </div>
-      <div className="historico-eixo">
+      <div className="historico-eixo" aria-hidden="true">
         {pontos.map((ponto, i) => (
           <span key={ponto.mes} className="historico-rotulo" style={{ left: `${ponto.x}%` }}>
             <span className="historico-rotulo-valor">

@@ -585,6 +585,11 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply flex-1;
 }
 
+/* Sem esticar as colunas até a mais alta: cada uma termina no seu conteúdo. */
+.dashboard-grade-natural {
+  @apply lg:items-start;
+}
+
 /* Carga de prazos: barras verticais em CSS, a de pico na cor da marca. */
 .carga {
   @apply flex flex-col gap-4 p-4 h-full;
@@ -640,14 +645,10 @@ input[type='time']::-webkit-calendar-picker-indicator {
 /* Quebra só entre palavras; a palavra que não cabe na coluna ganha reticências,
    sem invadir a vizinha e sem partir no meio. */
 .carga-anotacao {
-  @apply max-w-full overflow-hidden text-ellipsis text-2xs leading-tight text-lawfy-text-soft;
+  @apply text-2xs leading-tight text-lawfy-text-soft;
 }
 
 /* No celular o nome do feriado não cabe e o toque não mostra o title: some. */
-.carga-anotacao-feriado {
-  @apply max-md:hidden;
-}
-
 .carga-anotacao-atual {
   @apply font-semibold text-lawfy-text;
 }
@@ -734,11 +735,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-xs text-lawfy-text-soft px-4 pb-3;
 }
 
-/* Uma linha do dashboard que ocupa a largura toda. */
-.dashboard-linha {
-  @apply flex flex-col;
-}
-
 /* Recebido nos últimos 6 meses: linha com área em SVG numa caixa 0 a 100
    esticada; os pontos e os rótulos são HTML na mesma porcentagem. As margens
    laterais do plano deixam o ponto e o rótulo das pontas inteiros. */
@@ -768,8 +764,45 @@ input[type='time']::-webkit-calendar-picker-indicator {
   stroke-linejoin: round;
 }
 
+/* O botão é a área de toque e de foco; a marca é o ponto que se vê. */
 .historico-ponto {
-  @apply absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-lawfy-surface border-2 border-lawfy-success;
+  @apply absolute size-6 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center rounded-full cursor-default;
+  @apply focus-visible:outline-2 focus-visible:outline-lawfy-primary-strong focus-visible:outline-offset-0;
+}
+
+.historico-ponto-marca {
+  @apply size-2.5 rounded-full bg-lawfy-surface border-2 border-lawfy-success transition-transform;
+}
+
+.historico-ponto:hover .historico-ponto-marca,
+.historico-ponto:focus-visible .historico-ponto-marca {
+  @apply scale-125 bg-lawfy-success;
+}
+
+/* Dica do ponto: acima dele, ou abaixo quando o ponto está alto; nas pontas,
+   alinhada para dentro do painel. */
+.historico-dica {
+  @apply absolute z-10 flex flex-col gap-0.5 px-2.5 py-1.5 rounded-lg whitespace-nowrap pointer-events-none;
+  @apply bg-lawfy-surface border border-lawfy-border shadow-md;
+  --dica-x: -50%;
+  --dica-y: calc(-100% - 0.75rem);
+  transform: translate(var(--dica-x), var(--dica-y));
+}
+
+.historico-dica-inicio { --dica-x: -0.75rem; }
+.historico-dica-fim { --dica-x: calc(-100% + 0.75rem); }
+.historico-dica-abaixo { --dica-y: 0.75rem; }
+
+.historico-dica-mes {
+  @apply text-2xs text-lawfy-text-soft;
+}
+
+.historico-dica-valor {
+  @apply text-sm font-semibold tabular-nums text-lawfy-text;
+}
+
+.historico-dica-parcelas {
+  @apply text-2xs text-lawfy-text-soft;
 }
 
 .historico-eixo {

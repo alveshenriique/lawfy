@@ -144,10 +144,10 @@ describe('Dashboard', () => {
 
     const colunas = [...container.querySelectorAll('.dashboard-grade')[0].querySelectorAll(':scope > .dashboard-coluna')];
     expect(colunas.map(c => c.querySelector('.dashboard-section-label')!.textContent)).toEqual(['Prazos vencendo em breve', 'Carga de prazos']);
-    // Cada coluna é uma seção com o título ligado, como a linha do histórico.
-    const secoes = [...container.querySelectorAll('.dashboard-grade > .dashboard-coluna')];
-    expect(secoes.map(c => [c.tagName, document.getElementById(c.getAttribute('aria-labelledby')!)?.textContent])).toEqual([
-      ['SECTION', 'Prazos vencendo em breve'], ['SECTION', 'Carga de prazos'], ['SECTION', 'Recebíveis'], ['SECTION', 'Agenda'],
+    // Cada painel é uma seção com o título ligado.
+    const secoes = [...container.querySelectorAll('section[aria-labelledby]')];
+    expect(secoes.map(c => document.getElementById(c.getAttribute('aria-labelledby')!)?.textContent)).toEqual([
+      'Prazos vencendo em breve', 'Carga de prazos', 'Recebíveis', 'Recebido nos últimos 6 meses', 'Agenda',
     ]);
     expect(colunas[0].classList.contains('dashboard-coluna-larga')).toBe(true);
     expect(container.textContent).toContain('Nenhum prazo vencido ou vencendo nos próximos 7 dias.');
@@ -309,9 +309,13 @@ describe('Dashboard', () => {
 
     await montar();
 
-    const secao = container.querySelector('section.dashboard-linha')!;
-    expect(secao.parentElement!.lastElementChild).toBe(secao);
-    expect(secao.closest('.dashboard-grade')).toBeNull();
+    // Na coluna do dinheiro, logo abaixo dos recebíveis; a agenda fica na outra.
+    const secao = container.querySelector('section[aria-labelledby="titulo-recebidos"]')!;
+    const coluna = secao.parentElement!;
+    expect(coluna.classList.contains('dashboard-coluna-larga')).toBe(true);
+    expect([...coluna.children].map(c => c.getAttribute('aria-labelledby'))).toEqual(['titulo-recebiveis', 'titulo-recebidos']);
+    expect(coluna.parentElement!.classList.contains('dashboard-grade-natural')).toBe(true);
+    expect(coluna.nextElementSibling!.getAttribute('aria-labelledby')).toBe('titulo-agenda');
     expect(secao.querySelector('.dashboard-section-label')!.textContent).toBe('Recebido nos últimos 6 meses');
     expect(secao.querySelector('.recebiveis-titulo')!.textContent!.replace(/\u00a0/g, ' ')).toBe('R$ 2.000,25 recebidos');
     expect(secao.querySelectorAll('.historico-ponto')).toHaveLength(6);
@@ -330,11 +334,11 @@ describe('Dashboard', () => {
     expect(valorDo('Clientes')).toBe('3');
     // Os painéis de recebíveis e do histórico avisam cada um, e deixam tentar de novo.
     expect(container.querySelector('ul[aria-label="Recebíveis por vencimento"]')).toBeNull();
-    expect(container.querySelector('section.dashboard-linha [role="alert"]')!.textContent).toContain('Não foi possível carregar o financeiro.');
+    expect(container.querySelector('section[aria-labelledby="titulo-recebidos"] [role="alert"]')!.textContent).toContain('Não foi possível carregar o financeiro.');
     getFinanceiros.mockResolvedValue(financeiros);
     await act(async () => { container.querySelectorAll('.dashboard-grade')[1].querySelector<HTMLButtonElement>('button.btn-repetir')!.click(); });
     expect(container.querySelectorAll('ul[aria-label="Recebíveis por vencimento"] > li')).toHaveLength(4);
     // O mesmo refresh: o histórico volta junto.
-    expect(container.querySelector('section.dashboard-linha [role="alert"]')).toBeNull();
+    expect(container.querySelector('section[aria-labelledby="titulo-recebidos"] [role="alert"]')).toBeNull();
   });
 });

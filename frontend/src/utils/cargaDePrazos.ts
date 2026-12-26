@@ -1,7 +1,6 @@
 import type { PrazoDaAgenda } from '../types/intimacao';
 import { diasNoMes, doisDigitos, fronteiraDaPagina, partesDaData, somarDias } from './agenda';
 import { diaDaSemana, mesDe, nomeDoMes, prazosCompletosAte } from './calendario';
-import { feriadosDoDia, type Feriado } from './feriados';
 
 // Carga de prazos do dashboard: os prazos abertos por semana de vencimento,
 // semana de segunda a domingo, a partir da semana de hoje (São Paulo). Datas
@@ -21,8 +20,6 @@ export interface SemanaDeCarga {
   completa: boolean;
   // A semana de hoje.
   atual: boolean;
-  // Feriados nacionais (não os pontos facultativos) da semana, em ordem de data.
-  feriados: Feriado[];
 }
 
 export interface CargaDePrazos {
@@ -68,14 +65,12 @@ export function cargaDePrazos(
   let inicio = segundaDaSemana(hoje);
   for (let i = 0; i < SEMANAS_DA_CARGA; i++) {
     const fim = somarDias(inicio, 6);
-    const dias = Array.from({ length: 7 }, (_, n) => somarDias(inicio, n));
     semanas.push({
       inicio,
       fim,
       prazos: abertos.filter(p => p.data_fim >= inicio && p.data_fim <= fim).length,
       completa: prazosCompletosAte(fim, truncada, fronteira),
       atual: i === 0,
-      feriados: dias.flatMap(feriadosDoDia).filter(f => f.tipo === 'feriado'),
     });
     inicio = somarDias(inicio, 7);
   }
@@ -117,28 +112,13 @@ export function tituloDaCarga(carga: CargaDePrazos): string {
     : 'Pode haver prazos nas próximas semanas além dos que a agenda mostra';
 }
 
-// Nome curto do feriado, para caber sob a barra. O nome inteiro vai para o
-// leitor de tela.
-const NOME_CURTO: Record<string, string> = {
-  'Confraternização Universal': 'Ano Novo',
-  'Sexta-feira Santa': 'Semana Santa',
-  'Dia do Trabalho': '1º de Maio',
-  'Independência do Brasil': 'Independência',
-  'Nossa Senhora Aparecida': 'Aparecida',
-  'Proclamação da República': 'República',
-  'Dia Nacional de Zumbi e da Consciência Negra': 'Consciência Negra',
-};
-
-export const nomeCurtoDoFeriado = (feriado: Feriado): string => NOME_CURTO[feriado.nome] ?? feriado.nome;
-
 // Frase da semana para o leitor de tela: 'Semana de 15 de março, esta semana,
-// 4 prazos' ou '…, 4 prazos, pode haver mais, com Sexta-feira Santa'.
+// 4 prazos' ou '…, 4 prazos, pode haver mais'.
 export function descricaoDaSemana(semana: SemanaDeCarga): string {
   const partes = [
     `Semana de ${diaPorExtenso(semana.inicio)}`,
     semana.atual ? 'esta semana' : null,
     `${semana.prazos} ${semana.prazos === 1 ? 'prazo' : 'prazos'}${semana.completa ? '' : ', pode haver mais'}`,
-    semana.feriados.length ? `com ${semana.feriados.map(f => f.nome).join(' e ')}` : null,
   ];
   return partes.filter(Boolean).join(', ');
 }
