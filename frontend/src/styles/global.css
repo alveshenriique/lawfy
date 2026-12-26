@@ -538,7 +538,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
 }
 
 .stat-icon-blue  { @apply bg-lawfy-info-soft text-lawfy-info; }
-.stat-icon-teal  { @apply bg-lawfy-primary-soft text-lawfy-primary-strong; }
 .stat-icon-red   { @apply bg-lawfy-error-soft text-lawfy-error; }
 .stat-icon-green { @apply bg-lawfy-success-soft text-lawfy-success; }
 

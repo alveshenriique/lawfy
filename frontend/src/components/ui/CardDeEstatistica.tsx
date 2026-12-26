@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom';
 // Com destino, o card inteiro é um link: clique, Enter ou Espaço, e o leitor de
 // tela ouve para onde vai. Sem destino, é só leitura, sem cara de clicável.
 
-export type CorDoIcone = 'blue' | 'teal' | 'red' | 'green';
+export type CorDoIcone = 'blue' | 'red' | 'green';
 
 interface Props {
   icone: ReactNode;

@@ -1,37 +1,11 @@
 import { api } from './api';
 
-export interface ParcelaVencendo {
-  id: number;
-  valor_parcela: number;
-  data_vencimento: string;
-  financeiro: {
-    tipo: string;
-    descricao: string;
-    processos: {
-      nome_partes: string;
-      clientes: {
-        nome: string;
-      };
-    };
-  };
-}
-
-export interface FinanceiroMensal {
-  mes: string;
-  receitas: number;
-  despesas: number;
-}
-
+// Só o que o dashboard lê do GET /dashboard: a contagem de processos. Parcelas,
+// valor a receber e clientes saem do GET /financeiro e do GET /clientes
+// (utils/dashboard.ts). O endpoint ainda devolve os campos do dashboard antigo.
 export interface DashboardResumo {
-  totalClientes: number;
   processosAtivos: number;
-  processosEncerrados: number;
-  processosArquivados: number;
   totalProcessos: number;
-  valorAReceber: number;
-  parcelasVencendo: ParcelaVencendo[];
-  totalParcelasVencendo: number;
-  financeiroPorMes: FinanceiroMensal[];
 }
 
 export const dashboardService = {

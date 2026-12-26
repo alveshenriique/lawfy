@@ -23,10 +23,7 @@ import { Dashboard } from './Dashboard';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const resumo: DashboardResumo = {
-  totalClientes: 3, processosAtivos: 2, processosEncerrados: 1, processosArquivados: 0, totalProcessos: 3,
-  valorAReceber: 0, parcelasVencendo: [], totalParcelasVencendo: 0, financeiroPorMes: [],
-};
+const resumo: DashboardResumo = { processosAtivos: 2, totalProcessos: 3 };
 
 // Hoje em São Paulo é 30/12/2026 (o relógio está em 31/12 02h30 UTC).
 const financeiros: Financeiro[] = [{

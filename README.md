@@ -36,7 +36,7 @@ O Lawfy resolve um problema recorrente em escritórios de advocacia: a gestão f
 - **Compartilhamento de clientes** — A responsável por um cliente pode compartilhá-lo com as demais advogadas do escritório, que passam a acessar seus processos e financeiro
 - **Exportação de dados** — Exportação de clientes, processos e financeiro em CSV e PDF com respeito aos filtros e ordenação ativos
 - **Ordenação de tabelas** — Ordenação por múltiplas colunas em todas as listagens, refletida nas exportações
-- **Dashboard executivo** — KPIs clicáveis com navegação direta para listas filtradas, parcelas vencendo nos próximos 30 dias, gráfico de evolução financeira mensal e distribuição de processos por status
+- **Dashboard** — Estatísticas clicáveis que levam às listas, prazos vencendo e carga de prazos por semana, recebíveis por faixa de vencimento, mini-calendário do mês com os itens de hoje e o recebido nos últimos 6 meses
 - **Interface responsiva** — Layout adaptado para dispositivos móveis com navegação inferior dedicada
 - **Perfil do usuário** — Atualização de nome e troca de senha com confirmação da senha atual
 
