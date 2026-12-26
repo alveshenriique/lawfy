@@ -1,10 +1,12 @@
 import { z } from 'zod';
 import { somarDias } from '../utils/financeiro';
+import { dataDeEntrada } from './dataSchema';
 
 // Compromissos da agenda (migration 009). data é 'YYYY-MM-DD' de dia
-// existente; horas são 'HH:MM' de 00:00 a 23:59. O banco confere o mesmo, pela
-// coluna date e pelas CHECK. Os corpos são estritos: chave desconhecida, como
-// processo_id em vez de processoId, é recusada em vez de descartada.
+// existente, com o ano de 1900 a 2100 (dataSchema); horas são 'HH:MM' de 00:00
+// a 23:59. O banco confere o formato, pela coluna date, e as horas, pelas
+// CHECK. Os corpos são estritos: chave desconhecida, como processo_id em vez
+// de processoId, é recusada em vez de descartada.
 export const TIPOS_DE_COMPROMISSO = ['audiencia', 'reuniao', 'pericia', 'sustentacao', 'outro'] as const;
 
 // A agenda carrega um mês, que na grade chega a seis semanas, ou a lista dos
@@ -16,7 +18,7 @@ const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const tipo = z.enum(TIPOS_DE_COMPROMISSO);
 const titulo = z.string().trim().min(1, 'Informe o título').max(200);
-const data = z.iso.date('Data inválida, use AAAA-MM-DD');
+const data = dataDeEntrada('Data');
 const hora = z.string().regex(HORA, 'Hora inválida, use HH:MM');
 const textoOpcional = (max: number) => z.string().trim().max(max).nullable().optional();
 const idDoVinculo = z.number().int().positive();
@@ -61,8 +63,8 @@ export const criarCompromissoSchema = z.object({
 // inicio e fim obrigatórios, as duas pontas incluídas.
 export const listarCompromissosSchema = z.object({
   query: z.object({
-    inicio: z.iso.date('Data inicial inválida, use AAAA-MM-DD'),
-    fim: z.iso.date('Data final inválida, use AAAA-MM-DD'),
+    inicio: dataDeEntrada('Data inicial'),
+    fim: dataDeEntrada('Data final'),
   })
     .refine((q) => q.inicio <= q.fim, {
       message: 'A data inicial deve ser igual ou anterior à final',

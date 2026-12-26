@@ -57,13 +57,20 @@ describe('criarCompromissoSchema', () => {
     ['16/03/2027', 'formato brasileiro'],
     ['2027-3-16', 'sem zero à esquerda'],
     ['2027-03-16T10:00', 'com hora'],
+    ['0202-01-10', 'ano "202" digitado no Chrome'],
+    ['0000-01-01', 'ano zero, que o Postgres recusa'],
+    ['1899-12-31', 'antes de 1900'],
+    ['2101-01-01', 'depois de 2100'],
+    ['20266-01-10', 'ano de 5 dígitos'],
   ])('recusa a data %s (%s)', (data) => {
-    expect(mensagens(criar({ ...minimo, data }))).toEqual(['Data inválida, use AAAA-MM-DD']);
+    expect(mensagens(criar({ ...minimo, data }))).toEqual(['Data inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']);
   });
 
-  it('aceita 29 de fevereiro em ano bissexto e a virada do ano', () => {
+  it('aceita 29 de fevereiro em ano bissexto, a virada do ano e as pontas da faixa', () => {
     expect(criar({ ...minimo, data: '2028-02-29' }).success).toBe(true);
     expect(criar({ ...minimo, data: '2027-12-31' }).success).toBe(true);
+    expect(criar({ ...minimo, data: '1900-01-01' }).success).toBe(true);
+    expect(criar({ ...minimo, data: '2100-12-31' }).success).toBe(true);
   });
 
   it.each(['24:00', '9:30', '09:60', '09:30:00', '0930', ''])('recusa a hora %j', (hora) => {
@@ -138,9 +145,15 @@ describe('listarCompromissosSchema', () => {
       .toEqual([`O período deve ter no máximo ${PERIODO_MAXIMO_DIAS} dias`]);
   });
 
+  it('ano fora de 1900 a 2100 é erro de validação, nas duas pontas', () => {
+    expect(mensagens(listar({ inicio: '0000-01-01', fim: '2027-03-01' }))).toEqual(['Data inicial inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']);
+    expect(mensagens(listar({ inicio: '2027-03-01', fim: '2101-01-01' }))).toEqual(['Data final inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']);
+    expect(listar({ inicio: '2100-10-01', fim: '2100-12-31' }).success).toBe(true);
+  });
+
   it('data inexistente é erro de validação, não exceção', () => {
-    expect(mensagens(listar({ inicio: '2027-02-30', fim: '2027-03-01' }))).toEqual(['Data inicial inválida, use AAAA-MM-DD']);
-    expect(mensagens(listar({ inicio: 'abc', fim: '2027-03-01' }))).toEqual(['Data inicial inválida, use AAAA-MM-DD']);
+    expect(mensagens(listar({ inicio: '2027-02-30', fim: '2027-03-01' }))).toEqual(['Data inicial inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']);
+    expect(mensagens(listar({ inicio: 'abc', fim: '2027-03-01' }))).toEqual(['Data inicial inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']);
   });
 });
 
@@ -152,6 +165,15 @@ describe('atualizarCompromissoSchema', () => {
   it('aceita null para apagar os opcionais', () => {
     const r = atualizar({ horaInicio: null, horaFim: null, local: null, descricao: null, processoId: null, clienteId: null, lembreteDias: null });
     expect(r.success).toBe(true);
+  });
+
+  it.each(['0202-01-10', '0000-01-01', '1899-12-31', '2101-01-01', '20266-01-10', '2027-02-29', 'amanhã'])('recusa a data %j ao editar', (data) => {
+    expect(mensagens(atualizar({ data }))).toEqual(['Data inválida, use AAAA-MM-DD, com o ano de 1900 a 2100']);
+  });
+
+  it('aceita as pontas da faixa ao editar', () => {
+    expect(atualizar({ data: '1900-01-01' }).success).toBe(true);
+    expect(atualizar({ data: '2100-12-31' }).success).toBe(true);
   });
 
   it('recusa null nos obrigatórios', () => {
