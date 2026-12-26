@@ -44,7 +44,7 @@ const pronto = (financeiros: Financeiro[]) => ({
   hoje: HOJE, loading: false, error: null, onTentarDeNovo: vi.fn(),
 });
 const faixas = () => [...container.querySelectorAll('ul[aria-label="Recebíveis por vencimento"] > li')];
-const parcelas = () => [...container.querySelectorAll('.recebiveis-parcela')];
+const parcelas = () => [...container.querySelectorAll('ul.dashboard-list > li > a.dashboard-list-item')];
 const larguras = () => faixas().map(li => (li.querySelector('.recebiveis-barra') as HTMLElement).style.width);
 
 describe('PainelDeRecebiveis', () => {
@@ -96,6 +96,19 @@ describe('PainelDeRecebiveis', () => {
     expect(parcelas()[0].querySelector('.dashboard-tag')!.classList.contains('tag-vencimento-vencido')).toBe(true);
     expect(parcelas()[1].querySelector('.dashboard-tag')!.classList.contains('tag-vencimento-urgente')).toBe(true);
     expect(texto(container.querySelector('.dashboard-mais'))).toBe('e mais 2 parcelas a receber');
+  });
+
+  it('cada parcela leva ao seu lançamento no Financeiro; o "Ver lançamentos" segue', async () => {
+    await montar(createElement(PainelDeRecebiveis, pronto([
+      receita(7, [[1, '2027-03-20', 100], [2, '2027-04-20', 100]]),
+      receita(42, [[3, '2027-03-25', 100]]),
+    ])));
+
+    expect(parcelas().map(a => a.getAttribute('href'))).toEqual([
+      '/financeiro?lancamento=7', '/financeiro?lancamento=42', '/financeiro?lancamento=7',
+    ]);
+    const verLancamentos = [...container.querySelectorAll('a')].find(a => texto(a) === 'Ver lançamentos');
+    expect(verLancamentos!.getAttribute('href')).toBe('/financeiro?tipo=receita&status=pendente');
   });
 
   it('sem "e mais" quando cabe tudo', async () => {

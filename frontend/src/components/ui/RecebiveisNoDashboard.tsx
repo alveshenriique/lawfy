@@ -2,12 +2,13 @@ import { useId } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, RotateCw } from 'lucide-react';
 import {
-  detalheDaParcela, formatarCentavos, plural, tagDaParcela, type FaixaDosRecebiveis, type ParcelaAReceber,
+  detalheDaParcela, financeiroNoLancamento, formatarCentavos, plural, tagDaParcela, type FaixaDosRecebiveis, type ParcelaAReceber,
 } from '../../utils/dashboard';
 
 // Painel "Recebíveis" do dashboard: o total a receber do card, decomposto por
-// vencimento em quatro faixas com barras em CSS, e as próximas parcelas. As
-// contas vêm de utils/dashboard; aqui só se desenha.
+// vencimento em quatro faixas com barras em CSS, e as próximas parcelas, cada
+// uma levando ao seu lançamento no Financeiro. As contas vêm de
+// utils/dashboard; aqui só se desenha.
 
 interface Props {
   // Nulos enquanto carrega ou depois de um erro.
@@ -68,19 +69,21 @@ function Proximas({ proximas, hoje }: { proximas: { itens: ParcelaAReceber[]; re
         {proximas.itens.map(parcela => {
           const tag = tagDaParcela(parcela.vencimento, hoje);
           return (
-            <li key={parcela.id} className="recebiveis-parcela">
-              <div className="dashboard-list-info">
-                <p className="dashboard-list-title">{parcela.titulo}</p>
-                <p className="dashboard-list-sub">
-                  {detalheDaParcela(parcela).map((parte, i) => (
-                    <span key={i}>
-                      {i > 0 && ' · '}
-                      <span className="whitespace-nowrap">{parte}</span>
-                    </span>
-                  ))}
-                </p>
-              </div>
-              <span className={`dashboard-tag ${tag.classe}`}>{tag.rotulo}</span>
+            <li key={parcela.id}>
+              <Link className="dashboard-list-item" to={financeiroNoLancamento(parcela.lancamento)}>
+                <div className="dashboard-list-info">
+                  <p className="dashboard-list-title">{parcela.titulo}</p>
+                  <p className="dashboard-list-sub">
+                    {detalheDaParcela(parcela).map((parte, i) => (
+                      <span key={i}>
+                        {i > 0 && ' · '}
+                        <span className="whitespace-nowrap">{parte}</span>
+                      </span>
+                    ))}
+                  </p>
+                </div>
+                <span className={`dashboard-tag ${tag.classe}`}>{tag.rotulo}</span>
+              </Link>
             </li>
           );
         })}

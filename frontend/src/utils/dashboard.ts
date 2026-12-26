@@ -168,6 +168,8 @@ export const PARCELAS_DO_PAINEL = 6;
 
 export interface ParcelaAReceber {
   id: number;
+  // O lançamento da parcela, para abrir no Financeiro.
+  lancamento: number;
   // Cliente do processo; sem ele, o número do processo ou as partes.
   titulo: string;
   centavos: number;
@@ -202,6 +204,7 @@ export function proximasParcelas(
     const doLancamento = [...(financeiro.parcelas ?? [])].sort(porData);
     return {
       id: parcela.id,
+      lancamento: financeiro.id,
       titulo: tituloDoLancamento(financeiro),
       centavos,
       vencimento: parcela.data_vencimento,
@@ -210,6 +213,9 @@ export function proximasParcelas(
   });
   return { itens, restantes: todas.length - itens.length };
 }
+
+// O Financeiro com o lançamento aberto e em foco.
+export const financeiroNoLancamento = (id: number) => `/financeiro?lancamento=${id}`;
 
 // ['DD/MM/AAAA', 'R$ 1.500,00', 'parcela 3 de 8'], para a tela juntar com " · ".
 export const detalheDaParcela = (p: ParcelaAReceber): string[] =>

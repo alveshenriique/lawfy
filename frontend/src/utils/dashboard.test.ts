@@ -293,7 +293,7 @@ describe('proximasParcelas', () => {
       lancamento(3, 'despesa', [{ id: 10, venc: '2027-01-01', valor: 5 }]),
     ]);
 
-    expect(itens.map(p => p.id)).toEqual([31, 20, 30]);
+    expect(itens.map(p => [p.id, p.lancamento])).toEqual([[31, 1], [20, 2], [30, 1]]);
     expect(restantes).toBe(0);
   });
 

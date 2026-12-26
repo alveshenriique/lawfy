@@ -218,7 +218,7 @@ describe('Dashboard', () => {
     expect(faixas).toEqual(['R$ 3.150,00', 'R$ 2.100,50', 'R$ 0,00', 'R$ 0,00']);
     expect(valorDo('Valor a receber')).toMatch(/^R\$\s5\.250,50$/);
 
-    const tags = [...container.querySelectorAll('.recebiveis-parcela .dashboard-tag')].map(t => t.textContent);
+    const tags = [...container.querySelectorAll('section[aria-labelledby="titulo-recebiveis"] .dashboard-list-item .dashboard-tag')].map(t => t.textContent);
     expect(tags).toEqual(['Em atraso', 'Vence hoje', 'Vence em 21d']);
   });
 
@@ -234,7 +234,7 @@ describe('Dashboard', () => {
 
     // A parcela segue no total e na lista, com a etiqueta neutra.
     expect(valorDo('Valor a receber')).toMatch(/^R\$\s5\.350,50$/);
-    expect([...container.querySelectorAll('.recebiveis-parcela .dashboard-tag')].map(t => t.textContent)).toContain('Data inválida');
+    expect([...container.querySelectorAll('section[aria-labelledby="titulo-recebiveis"] .dashboard-list-item .dashboard-tag')].map(t => t.textContent)).toContain('Data inválida');
     // Prazo e compromisso sem dia ficam fora da agenda.
     expect([...container.querySelectorAll('.agenda-hoje-item .dashboard-list-title')].map(t => t.textContent))
       .toEqual(['Prazo do processo processo-hoje', 'a']);

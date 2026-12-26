@@ -726,11 +726,6 @@ input[type='time']::-webkit-calendar-picker-indicator {
   @apply text-2xs font-semibold uppercase tracking-wide text-lawfy-text-soft px-4 pt-3 pb-1;
 }
 
-/* Linha de parcela: o layout da lista do dashboard, sem o hover de link. */
-.recebiveis-parcela {
-  @apply flex items-center justify-between gap-3 px-4 py-3;
-}
-
 .dashboard-mais {
   @apply text-xs text-lawfy-text-soft px-4 pb-3;
 }
@@ -978,6 +973,16 @@ input[type='time']::-webkit-calendar-picker-indicator {
 
 .table-row:hover {
   @apply bg-lawfy-surface-muted;
+}
+
+/* O lançamento que veio do dashboard (?lancamento=id), destacado e em foco. */
+.financeiro-destacado,
+.financeiro-destacado:hover {
+  @apply bg-lawfy-primary-soft/60;
+}
+
+.financeiro-destacado:focus-visible {
+  @apply outline-2 -outline-offset-2 outline-lawfy-primary-strong;
 }
 
 .table-cell {
