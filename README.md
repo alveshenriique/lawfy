@@ -144,7 +144,7 @@ lawfy/
 
 ## Qualidade e Testes
 
-A estratégia segue o modelo Testing Trophy: prioriza testes de integração de alto valor em vez de cobertura de linha. O foco é blindar as duas superfícies onde um erro causa dano real, o isolamento de dados entre escritórios e a aritmética financeira. Mais de 120 casos automatizados.
+A estratégia segue o modelo Testing Trophy: prioriza testes de integração de alto valor em vez de cobertura de linha. O foco é blindar as duas superfícies onde um erro causa dano real, o isolamento de dados entre escritórios e a aritmética financeira. Mais de 1.700 casos automatizados, somando backend e frontend.
 
 - **Testes de unidade** — A lógica financeira, do rateio de parcelas à conversão de valores e ao cálculo de vencimentos, vive em funções puras, cobertas por testes exaustivos de borda: arredondamento ao centavo, viradas de mês e de ano e entradas inválidas. Rodam offline, sem banco, em menos de um segundo.
 - **Testes de integração contra PostgreSQL real** — As políticas de Row Level Security são testadas contra o banco de verdade, nunca com mocks, autenticando como usuárias reais via JWT. Os testes provam que uma usuária não acessa, edita nem exclui dados de outra, que o compartilhamento propaga o acesso corretamente e que ninguém consegue elevar o próprio acesso.
