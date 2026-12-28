@@ -23,6 +23,6 @@ Instala o Playwright e o Chromium dentro do `node_modules` desta pasta, sem toca
 cd tools/demo-gif && DEMO_PASSWORD='senha-da-demo' npm run gravar
 ```
 
-O script sobe o backend e o frontend, grava o tour, para os dois servidores e grava `docs/demo.gif`, com 900 px de largura, no tema claro. A usuária padrão é `visualizacao@lawfy.test`; para outra, defina `DEMO_EMAIL`. O login é feito pela API antes da gravação, então o GIF abre no dashboard já carregado. O tour rola o dashboard painel por painel, abre a primeira das próximas parcelas no Financeiro e passa por Prazos, Agenda, Clientes e Processos. Com `DEMO_GIF_VERBOSO=1`, mostra a saída de erro dos servidores.
+O script sobe o backend e o frontend, grava o tour, para os dois servidores e grava `docs/demo.gif`, com 900 px de largura, no tema claro. A usuária padrão é `visualizacao@lawfy.test`; para outra, defina `DEMO_EMAIL`. O login é feito pela API antes da gravação, então o GIF abre no dashboard já carregado. O tour começa no dashboard e segue a ordem do menu lateral (Clientes, Processos, Financeiro, Intimações, Prazos e Agenda), com o mesmo tempo em cada página: uma pausa no topo, a rolagem devagar até o fim e uma pausa no fim. O carregamento de cada página é cortado na conversão. Com `DEMO_GIF_VERBOSO=1`, mostra a saída de erro dos servidores.
 
 O navegador só acessa localhost. Qualquer outra requisição é bloqueada, e uma chamada de API para fora de localhost descarta a gravação.

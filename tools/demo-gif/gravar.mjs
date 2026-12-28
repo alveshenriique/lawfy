@@ -174,12 +174,11 @@ await context.route('**/*', (route) => {
 
 // Espera os dados reais: nenhum skeleton de carregamento visível.
 const semSkeleton = () => page.waitForFunction(() => document.querySelectorAll('.skeleton').length === 0);
-// Rola a janela devagar até o topo do elemento, menos uma folga.
-const rolarAte = async (seletor, folga = 24, ms = 1400) => {
-  await page.evaluate(async ({ seletor, folga, ms }) => {
-    const alvo = document.querySelector(seletor).getBoundingClientRect().top + window.scrollY - folga;
+// Rola a janela devagar até o fim da página, com aceleração suave nas pontas.
+const rolarAteOFim = async (ms) => {
+  await page.evaluate(async (ms) => {
     const de = window.scrollY;
-    const ate = Math.max(0, Math.min(alvo, document.documentElement.scrollHeight - window.innerHeight));
+    const ate = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     const t0 = performance.now();
     await new Promise((fim) => {
       const passo = (agora) => {
@@ -190,27 +189,44 @@ const rolarAte = async (seletor, folga = 24, ms = 1400) => {
       };
       requestAnimationFrame(passo);
     });
-  }, { seletor, folga, ms });
+  }, ms);
 };
-// Abre uma página pelo menu lateral e espera o título e um item dos dados,
-// para a pausa não começar com a lista ainda vazia.
+// Cada página tem o mesmo tempo: pausa no topo, rolagem até o fim, pausa no fim.
+const PAUSA_NO_TOPO = 900;
+const ROLAGEM = 2600;
+const PAUSA_NO_FIM = 700;
+const percorrer = async () => {
+  await page.mouse.move(VIEWPORT.width - 5, VIEWPORT.height / 2); // longe do conteúdo, sem hover
+  await pausa(PAUSA_NO_TOPO);
+  await rolarAteOFim(ROLAGEM);
+  await pausa(PAUSA_NO_FIM);
+};
+// Abre uma página pelo menu lateral, volta ao topo e espera o título, um item
+// dos dados e a entrada das linhas. O trecho do clique até aqui é cortado na
+// conversão, para o GIF não mostrar a página carregando.
 const DADO_DA_PAGINA = {
-  Prazos: '.prazo-vencimento',
-  Agenda: '.agenda-marca-texto',
   Clientes: '.cliente-nome-btn',
   Processos: 'tbody tr.table-row',
+  Financeiro: 'tbody tr.table-row',
+  Intimações: '.intimacao-resumo',
+  Prazos: '.prazo-vencimento',
+  Agenda: '.agenda-marca-texto',
 };
+const cortes = []; // trechos do vídeo a tirar, em segundos desde o início
+const agora = () => (Date.now() - inicio) / 1000;
 const abrir = async (nome) => {
+  const de = agora();
   await page.locator('aside').getByRole('link', { name: nome }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page.getByRole('heading', { name: nome, level: 2 }).waitFor();
   await page.locator(DADO_DA_PAGINA[nome]).first().waitFor();
   await semSkeleton();
-  await pausa(300); // entrada em cascata das linhas
+  await pausa(500); // entrada em cascata das linhas
+  cortes.push([de, agora()]);
 };
 
 const page = await context.newPage();
 const inicio = Date.now(); // o vídeo começa junto com a página
-let corteInicial = 0;
 try {
   // Dashboard. Tudo antes dos dados pintados é cortado na conversão, para o
   // primeiro quadro do GIF já ter conteúdo.
@@ -221,38 +237,13 @@ try {
   await semSkeleton();
   await pausa(600); // animação de entrada dos cards
   await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  corteInicial = (Date.now() - inicio) / 1000 + 0.25;
-  await page.mouse.move(VIEWPORT.width - 5, 5); // longe dos painéis, sem hover
+  cortes.push([0, agora() + 0.25]);
+  await percorrer();
 
-  // Estatísticas, prazos em breve e carga de prazos
-  await pausa(3200);
-  // Recebíveis e agenda
-  await rolarAte('[aria-labelledby="titulo-recebiveis"]');
-  await pausa(2800);
-  // Histórico de 6 meses, com a dica de um ponto
-  await rolarAte('[aria-labelledby="titulo-recebidos"]', 140);
-  await pausa(1200);
-  await page.locator('.historico-ponto').last().hover();
-  await pausa(2000);
-  await page.mouse.move(VIEWPORT.width - 5, 5);
-
-  // Destaque: a próxima parcela abre o lançamento dela no Financeiro
-  await rolarAte('[aria-labelledby="titulo-recebiveis"] .dashboard-subsecao', 24, 1000);
-  const parcela = page.locator('[aria-labelledby="titulo-recebiveis"] a.dashboard-list-item').first();
-  await pausa(700);
-  await parcela.hover();
-  await pausa(900);
-  await parcela.click();
-  await page.getByRole('heading', { name: 'Financeiro', level: 2 }).waitFor();
-  await page.locator('tr.financeiro-destacado').waitFor();
-  await semSkeleton();
-  await page.mouse.move(VIEWPORT.width - 5, 5);
-  await pausa(3200);
-
-  // As telas principais, uma por vez
-  for (const nome of ['Prazos', 'Agenda', 'Clientes', 'Processos']) {
+  // As páginas na ordem do menu lateral
+  for (const nome of Object.keys(DADO_DA_PAGINA)) {
     await abrir(nome);
-    await pausa(nome === 'Agenda' ? 3800 : 2800);
+    await percorrer();
   }
 } finally {
   await context.close(); // finaliza o vídeo
@@ -270,13 +261,18 @@ if (bloqueados.size) console.log(`[demo-gif] hosts externos bloqueados: ${[...bl
 
 const video = (await page.video()?.path()) ?? falhar('Vídeo não encontrado.');
 mkdirSync(path.dirname(SAIDA_GIF), { recursive: true });
+// O select tira os cortes (o começo e cada carregamento) e o setpts emenda o resto.
 // O mpdecimate tira os quadros parados, que o ruído do webm faria custar no GIF;
-// o max segura um quadro a cada 2s, para a pausa final não sumir.
+// o max segura um quadro a cada 2s, para as pausas não sumirem. A rolagem muda o
+// quadro inteiro, então 8 quadros por segundo e 48 cores, sem pontilhado, seguram
+// o peso sem borrar o texto.
+const foraDosCortes = cortes.map(([a, b]) => `between(t,${a.toFixed(2)},${b.toFixed(2)})`).join('+');
 const filtro =
-  `fps=10,scale=${LARGURA_GIF}:-1:flags=lanczos,mpdecimate=hi=1024:lo=512:frac=0.5:max=20,split[a][b];` +
-  '[a]palettegen=max_colors=128:stats_mode=full[p];' +
-  '[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle';
-const conv = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-ss', corteInicial.toFixed(2), '-i', video, '-vf', filtro, '-fps_mode', 'vfr', '-loop', '0', SAIDA_GIF], {
+  `fps=8,select='not(${foraDosCortes})',setpts=N/8/TB,` +
+  `scale=${LARGURA_GIF}:-1:flags=lanczos,mpdecimate=hi=1024:lo=512:frac=0.5:max=16,split[a][b];` +
+  '[a]palettegen=max_colors=48:stats_mode=full[p];' +
+  '[b][p]paletteuse=dither=none:diff_mode=rectangle';
+const conv = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', '-i', video, '-vf', filtro, '-fps_mode', 'vfr', '-loop', '0', SAIDA_GIF], {
   stdio: 'inherit',
 });
 if (conv.status !== 0) falhar('ffmpeg falhou ao converter o vídeo.');
